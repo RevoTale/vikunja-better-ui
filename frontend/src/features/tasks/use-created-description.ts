@@ -1,5 +1,6 @@
 import { useApolloClient } from "@apollo/client/react";
 import { useRef, useState } from "react";
+import { permitVoice } from "@/features/task-discussion/voice-retry";
 import {
   TaskDetailsDocument,
   UpdateTaskDocument,
@@ -37,6 +38,8 @@ export function useCreatedDescription(
     setUncertain(false);
     try {
       await saveDescription(work, csrfToken, setUncertain);
+      for (const entry of work.draft.entries)
+        void entry.recording?.discard().catch(() => undefined);
       if (!work.payload.labelError)
         await openTask(work.payload.task.id, "Open the task to view the saved description.");
       else setTaskId("");
@@ -91,6 +94,7 @@ function useDescriptionSave() {
         const source = upload.data?.uploadTaskMedia.sourceUrl;
         if (!source) throw new Error("Upload confirmation missing.");
         entry.source = source;
+        if (entry.recording) permitVoice(entry.recording.userId, source, entry.recording.provider);
         version = upload.data?.uploadTaskMedia.confirmedTaskVersion ?? version;
       } catch (cause) {
         setUncertain(mutationOutcomeUncertain(cause));

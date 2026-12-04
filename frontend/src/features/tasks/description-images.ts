@@ -1,6 +1,13 @@
 import { createContext } from "react";
+import type { VoiceRecording } from "@/features/task-discussion/voice-capture";
+import { type VoiceMetadata, voiceLink } from "@/features/task-discussion/voice-html";
 
-export type DraftImage = { file: File; source?: string };
+export type DraftImage = {
+  file: File;
+  source?: string;
+  recording?: VoiceRecording;
+  voice?: VoiceMetadata;
+};
 export const DraftImagesContext = createContext<Map<string, DraftImage> | null>(null);
 
 // Markers travel only between the local editor and the form. Resolve them
@@ -21,6 +28,10 @@ export function descriptionImages(html: string, files: Map<string, DraftImage>) 
       if (!entry) continue;
       if (!entry.source) {
         node.remove();
+        continue;
+      }
+      if (entry.voice) {
+        node.replaceWith(voiceLink(entry.source, entry.voice));
         continue;
       }
       const image = document.createElement("img");

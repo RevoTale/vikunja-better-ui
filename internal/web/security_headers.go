@@ -19,7 +19,7 @@ func SecurityHeaders(hsts bool) func(http.Handler) http.Handler {
 				return
 			}
 			writer.Header().Set("Content-Security-Policy",
-				"default-src 'self'; connect-src 'self'; img-src 'self' data:; "+
+				"default-src 'self'; connect-src 'self'; media-src 'self' blob:; img-src 'self' data:; "+
 					"style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'nonce-"+nonce+"'; "+
 					"style-src-attr 'unsafe-inline'; script-src 'self'; base-uri 'none'; "+
 					"form-action 'self'; frame-ancestors 'none'")

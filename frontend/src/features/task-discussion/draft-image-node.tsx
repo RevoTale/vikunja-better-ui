@@ -46,20 +46,31 @@ export class DraftImageNode extends DecoratorNode<ReactNode> {
 }
 
 function DraftImagePreview({ id, nodeKey, alt }: { id: string; nodeKey: string; alt: string }) {
-  const file = useContext(DraftImagesContext)?.get(id)?.file;
+  const entry = useContext(DraftImagesContext)?.get(id);
+  const file = entry?.file;
+  const voice = entry?.voice;
   const [editor] = useLexicalComposerContext();
   const inputId = useId();
   const [preview, setPreview] = useState("");
   useEffect(() => {
     if (!file) return;
+    if (voice) {
+      const source = URL.createObjectURL(file);
+      setPreview(source);
+      return () => URL.revokeObjectURL(source);
+    }
     const reader = new FileReader();
     reader.onload = () => setPreview(typeof reader.result === "string" ? reader.result : "");
     reader.readAsDataURL(file);
     return () => reader.abort();
-  }, [file]);
+  }, [file, voice]);
   return (
     <figure contentEditable={false}>
-      {preview && (
+      {preview && voice && (
+        // biome-ignore lint/a11y/useMediaCaption: The transcript is generated separately when configured.
+        <audio controls src={preview} aria-label="Voice message" />
+      )}
+      {preview && !voice && (
         <img
           src={preview}
           alt={alt || file?.name || "Selected image"}
@@ -67,26 +78,31 @@ function DraftImagePreview({ id, nodeKey, alt }: { id: string; nodeKey: string; 
         />
       )}
       <figcaption>{file?.name} · Uploads when you create the task</figcaption>
-      <label htmlFor={inputId}>
-        Image alternative text
-        <Input
-          id={inputId}
-          value={alt}
-          onChange={(event) => {
-            const value = event.currentTarget.value;
-            editor.update(() => {
-              const node = $getNodeByKey(nodeKey);
-              if (node instanceof DraftImageNode) $setState(node, alternativeText, value);
-            });
-          }}
-        />
-      </label>
+      {!voice && (
+        <label htmlFor={inputId}>
+          Image alternative text
+          <Input
+            id={inputId}
+            value={alt}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              editor.update(() => {
+                const node = $getNodeByKey(nodeKey);
+                if (node instanceof DraftImageNode) $setState(node, alternativeText, value);
+              });
+            }}
+          />
+        </label>
+      )}
       <Button
         type="button"
         variant="ghost"
-        onClick={() => editor.update(() => $getNodeByKey(nodeKey)?.remove())}
+        onClick={() => {
+          editor.update(() => $getNodeByKey(nodeKey)?.remove());
+          void entry?.recording?.discard().catch(() => undefined);
+        }}
       >
-        Remove image
+        {voice ? "Remove recording" : "Remove image"}
       </Button>
     </figure>
   );

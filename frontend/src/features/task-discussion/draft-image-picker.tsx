@@ -4,7 +4,9 @@ import { useState } from "react";
 import type { DraftImage } from "@/features/tasks/description-images";
 import { DraftImageNode } from "./draft-image-node";
 import { mediaKind } from "./media-reference";
+import { useDraftVoice } from "./use-draft-voice";
 import { useMediaClipboard } from "./use-media-clipboard";
+import { VoiceCapture } from "./voice-capture";
 
 export function DraftImagePicker({ files }: { files: Map<string, DraftImage> }) {
   const [editor] = useLexicalComposerContext();
@@ -15,8 +17,11 @@ export function DraftImagePicker({ files }: { files: Map<string, DraftImage> }) 
       setMessage("Choose a PNG, JPEG, GIF or WebP image up to 20 MiB.");
       return;
     }
+    insertDraft({ file });
+  }
+  function insertDraft(entry: DraftImage) {
     const key = `draft-image-${crypto.getRandomValues(new Uint32Array(4)).join("-")}`;
-    files.set(key, { file });
+    files.set(key, entry);
     editor.update(() => {
       if (!$getSelection()) $getRoot().selectEnd();
       const node = new DraftImageNode().setFileKey(key);
@@ -28,8 +33,10 @@ export function DraftImagePicker({ files }: { files: Map<string, DraftImage> }) 
     setMessage("");
   }
   useMediaClipboard(editor, add, setMessage);
+  const addVoice = useDraftVoice(insertDraft, setMessage);
   return (
     <div className="border-b p-2">
+      <VoiceCapture target="new-description" onRecording={addVoice} />
       <label>
         Add image
         <input

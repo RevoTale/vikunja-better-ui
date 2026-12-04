@@ -1,0 +1,19 @@
+query VoiceProviders {
+  voiceProviders {
+    id
+    label
+  }
+}
+
+mutation SaveVoiceDescription($input: SaveVoiceDescriptionInput!) {
+  saveVoiceDescription(input: $input)
+}
+
+mutation TranscribeVoice($input: TranscribeVoiceInput!) {
+  transcribeVoice(input: $input) {
+    text
+    message
+    retryable
+    retryAfterSeconds
+  }
+}

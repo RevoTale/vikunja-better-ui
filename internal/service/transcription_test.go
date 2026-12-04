@@ -1,0 +1,78 @@
+package service
+
+import (
+	"bytes"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestTranscriberPreservesAudioAndUsesConfiguredModel(t *testing.T) {
+	t.Parallel()
+	audio := []byte("RIFF\x24\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x80\x3e\x00\x00")
+	upstream := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.Header.Get("Authorization") != "Bearer testing" || request.Method != http.MethodPost {
+			writer.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		file, metadata, err := request.FormFile("file")
+		if err != nil {
+			writer.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		defer func() { _ = file.Close() }()
+		uploaded, err := io.ReadAll(file)
+		if err != nil || !bytes.Equal(uploaded, audio) || metadata.Filename != "voice.wav" ||
+			request.FormValue("model") != "speech" || request.FormValue("response_format") != "json" {
+			writer.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		_, _ = io.WriteString(writer, `{"text":"Привіт. Друге речення."}`)
+	}))
+	t.Cleanup(upstream.Close)
+	visible := SpeechProvider{ID: "local", Label: "Local"}
+	client := NewTranscriber([]SpeechProvider{
+		{ID: visible.ID, Label: visible.Label, Endpoint: upstream.URL, Model: "speech", Token: "testing"},
+	})
+	if available := client.Providers(); len(available) != 1 || available[0] != visible {
+		t.Fatal("unexpected provider metadata")
+	}
+	result := client.Transcribe(t.Context(), "local", "voice.wav", "audio/wav", int64(len(audio)), bytes.NewReader(audio))
+	if result != (Transcription{Text: "Привіт. Друге речення."}) {
+		t.Fatalf("unexpected transcription: %+v", result)
+	}
+}
+
+func TestTranscriptionRetryClassification(t *testing.T) {
+	t.Parallel()
+	for _, example := range []struct {
+		name   string
+		status int
+		body   string
+		retry  bool
+	}{
+		{"rate limit", http.StatusTooManyRequests, `{"error":{"code":"rate_limit"}}`, true},
+		{"quota", http.StatusTooManyRequests, `{"error":{"code":"insufficient_quota"}}`, false},
+		{"restart", http.StatusServiceUnavailable, "", true},
+		{"credentials", http.StatusUnauthorized, "", false},
+	} {
+		t.Run(example.name, func(t *testing.T) {
+			t.Parallel()
+			response := httptest.NewRecorder()
+			response.Header().Set("Retry-After", "42")
+			response.WriteHeader(example.status)
+			_, _ = io.WriteString(response, example.body)
+			upstream := response.Result()
+			t.Cleanup(func() { _ = upstream.Body.Close() })
+			result := transcriptionResponse(upstream)
+			expectedDelay := 0
+			if example.retry {
+				expectedDelay = 42
+			}
+			if result.Retryable != example.retry || result.RetryAfterSeconds != expectedDelay {
+				t.Fatalf("unexpected retry classification: %+v", result)
+			}
+		})
+	}
+}

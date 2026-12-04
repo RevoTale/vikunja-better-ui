@@ -5,6 +5,7 @@ import { mediaFromElement } from "./media-html";
 import { MediaPreview } from "./media-preview";
 import { mediaReference } from "./media-reference";
 import { ReplyQuote } from "./reply-quote";
+import { VoiceTranscript } from "./voice-transcript";
 import "./discussion.css";
 
 const CodeBlock = lazy(() =>
@@ -58,6 +59,13 @@ function renderNode(node: ChildNode, key: number): ReactNode {
   if (node.nodeType === Node.TEXT_NODE) return renderText(node);
   if (!(node instanceof HTMLElement)) return null;
   const media = mediaFromElement(node);
+  if (media?.voice)
+    return (
+      <div key={key} className="space-y-2">
+        <MediaPreview {...media} />
+        <VoiceTranscript source={media.source} voice={media.voice} />
+      </div>
+    );
   if (media) return <MediaPreview key={key} {...media} />;
   if (/^H[1-6]$/.test(node.tagName))
     return createElement(

@@ -12,7 +12,7 @@ import { EditorLoading } from "@/features/task-discussion/discussion-loading";
 import { hasUnsupportedContent } from "@/features/task-discussion/html";
 import { InlineEditorActions } from "./inline-editor-actions";
 import type { InlineTask, InlineTaskField } from "./inline-task-input";
-import { TaskDescription } from "./task-description";
+import { TaskDescriptionVoice } from "./task-description-voice";
 import type { InlineTaskEditing } from "./use-inline-task-editing";
 
 const Editor = lazy(() =>
@@ -132,7 +132,7 @@ export function InlineTaskContent({
           </form>
         ) : (
           <div className="min-h-12 min-w-0">
-            <TaskDescription description={task.description} compact />
+            <TaskDescriptionVoice task={task} enabled={!disabled} />
             {unsupported && !task.isDone ? (
               <p className="mt-2 text-xs text-muted-foreground">
                 Edit this description in Vikunja to preserve its unsupported formatting.
