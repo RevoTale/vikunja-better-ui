@@ -5,6 +5,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"net/http"
 	"sync"
 	"time"
 
@@ -41,6 +42,10 @@ type commentClient interface {
 type attachmentClient interface {
 	TaskAttachments(context.Context, int64, int64) (vikunja.AttachmentPage, error)
 	UploadTaskAttachment(context.Context, int64, string, io.Reader) (vikunja.TaskAttachment, error)
+}
+
+type voiceAudioReader interface {
+	AttachmentContent(context.Context, int64, int64, string) (*http.Response, error)
 }
 
 type avatarReader interface {
@@ -80,6 +85,8 @@ type labelClient interface {
 
 // Dependencies supplies the authenticated transports and stateless workflow services.
 type Dependencies struct {
+	Transcriber     *service.Transcriber
+	VoiceAudio      voiceAudioReader
 	Use12HourTime   bool
 	LoginUser       func(context.Context, string) (vikunja.User, error)
 	Sessions        *auth.SessionManager
@@ -101,6 +108,8 @@ type Dependencies struct {
 
 // Resolver wires one caller's GraphQL operation to application services.
 type Resolver struct {
+	transcriber     *service.Transcriber
+	voiceAudio      voiceAudioReader
 	use12HourTime   bool
 	loginUser       func(context.Context, string) (vikunja.User, error)
 	sessions        *auth.SessionManager
@@ -128,6 +137,8 @@ type Resolver struct {
 // New constructs a resolver with the supplied request dependencies.
 func New(dependencies Dependencies) *Resolver {
 	return &Resolver{
+		transcriber:     dependencies.Transcriber,
+		voiceAudio:      dependencies.VoiceAudio,
 		use12HourTime:   dependencies.Use12HourTime,
 		loginUser:       dependencies.LoginUser,
 		sessions:        dependencies.Sessions,

@@ -5,10 +5,10 @@ import type { DiscussionCommentFragment } from "@/graphql/graphql";
 import { displayTimestamp } from "@/lib/time-format";
 import { useTwelveHourTime } from "@/lib/time-format-context";
 import { AuthorAvatar } from "./author-avatar";
-import { CommentBody } from "./comment-body";
 import { CommentComposer } from "./comment-composer";
 import { CommentDeleteDialog } from "./comment-delete-dialog";
 import { CommentMenu } from "./comment-menu";
+import { CommentVoiceAccess } from "./comment-voice-access";
 import { hasUnsupportedContent } from "./html";
 
 export type DiscussionAccess = { authorId: string; csrfToken: string };
@@ -100,7 +100,13 @@ export function CommentCard({
         />
       ) : (
         <>
-          <CommentBody html={comment.bodyHtml} taskId={taskId} onOriginal={onOriginal} />
+          <CommentVoiceAccess
+            taskId={taskId}
+            comment={comment}
+            access={access}
+            onOriginal={onOriginal}
+            onChanged={onChanged}
+          />
           {unsupported ? (
             <p className="text-sm text-muted-foreground">
               This comment contains content not supported here. Open native Vikunja to view or edit

@@ -18,6 +18,7 @@ import (
 
 const (
 	audioMP4Type  = "audio/mp4"
+	oggMediaType  = "application/ogg"
 	audioWebMType = "audio/webm"
 	videoMP4Type  = "video/mp4"
 	videoWebMType = "video/webm"
@@ -38,7 +39,7 @@ type MediaUploader interface {
 func InlineMediaType(mime string) bool {
 	switch mime {
 	case "image/png", "image/jpeg", "image/gif", "image/webp",
-		"audio/mpeg", "audio/wave", "audio/wav", "audio/x-wav", "audio/ogg", "application/ogg",
+		"audio/mpeg", "audio/wave", "audio/wav", "audio/x-wav", "audio/ogg", oggMediaType,
 		"audio/flac", audioMP4Type, audioWebMType, videoMP4Type, videoWebMType, "video/ogg":
 		return true
 	default:
@@ -137,7 +138,7 @@ func compatibleMediaType(detected, declared string) bool {
 		return declared == audioMP4Type
 	case videoWebMType:
 		return declared == audioWebMType
-	case "application/ogg":
+	case oggMediaType:
 		return declared == "audio/ogg" || declared == "video/ogg"
 	case "audio/wave":
 		return declared == "audio/wav" || declared == "audio/x-wav"

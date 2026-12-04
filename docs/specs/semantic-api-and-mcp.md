@@ -141,3 +141,11 @@ Detailed module specs must identify files, exact container commands, acceptance
 cases and review checkpoints before implementation. Existing full checks are
 `task validate`, `task test`, and `task gen:check`, executed in the matching Dev
 Container after code changes; see AGENTS.md and Taskfile.yml.
+
+### Voice messages
+
+The existing task description and discussion data carry native attachment
+links and saved transcripts. Voice capture, provider selection and retry are
+implemented through browser GraphQL using the browser's session and CSRF
+protection. MCP has no equivalent recording or transcription action. See
+[Voice messages](voice-messages.md) before changing that boundary.

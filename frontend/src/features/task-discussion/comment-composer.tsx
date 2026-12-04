@@ -7,6 +7,8 @@ import { DraftRecovery } from "./draft-recovery";
 import { hasCommentContent, maxCommentBytes } from "./html";
 import { useCommentDraft } from "./use-comment-draft";
 import { useCommentSave } from "./use-comment-save";
+import { VoiceCapture } from "./voice-capture";
+import { useVoiceComment } from "./voice-comment";
 
 const DiscussionEditor = lazy(() =>
   import("./editor").then((module) => ({ default: module.DiscussionEditor })),
@@ -37,7 +39,7 @@ export function CommentComposer({
   const [uploading, setUploading] = useState(false);
   const { save, error, uncertain, pending, allowRetry } = useCommentSave();
   const tooLong = new TextEncoder().encode(bodyHtml).length > maxCommentBytes;
-  const SubmitIcon = commentId ? SaveIcon : SendIcon;
+  const SubmitIcon = submitIcon(commentId);
   const submitLabel = commentId ? "Save comment" : "Post comment";
 
   async function submit() {
@@ -103,6 +105,14 @@ export function CommentComposer({
         uncertain={uncertain}
         allowRetry={allowRetry}
       />
+      <CommentVoiceControl
+        taskId={taskId}
+        csrfToken={csrfToken}
+        quote={content.quote ?? ""}
+        onSaved={onSaved}
+        included={!commentId}
+        disabled={pending || uploading}
+      />
       <div className="flex flex-wrap gap-2">
         <Button
           className="min-h-11 transition-colors"
@@ -126,6 +136,36 @@ export function CommentComposer({
       </p>
     </section>
   );
+}
+
+function submitIcon(commentId: string | undefined) {
+  return commentId ? SaveIcon : SendIcon;
+}
+
+function CommentVoiceControl({
+  taskId,
+  csrfToken,
+  quote,
+  onSaved,
+  included,
+  disabled,
+}: {
+  taskId: string;
+  csrfToken: string;
+  quote: string;
+  onSaved: () => void;
+  included: boolean;
+  disabled: boolean;
+}) {
+  const voice = useVoiceComment(taskId, csrfToken, quote, onSaved);
+  return included ? (
+    <VoiceCapture
+      target={`discussion:${taskId}`}
+      disabled={disabled}
+      onRecording={voice.post}
+      onCheckpoint={voice.checkpoint}
+    />
+  ) : null;
 }
 
 function CommentSaveFeedback({

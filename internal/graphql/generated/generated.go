@@ -134,9 +134,11 @@ type ComplexityRoot struct {
 		Logout                  func(childComplexity int, csrfToken string) int
 		RepairTaskMetadata      func(childComplexity int, input model.RepairTaskMetadataInput) int
 		RepairTaskReferences    func(childComplexity int, input model.RepairTaskReferencesInput) int
+		SaveVoiceDescription    func(childComplexity int, input model.SaveVoiceDescriptionInput) int
 		SetRecurringKeepDueTime func(childComplexity int, input model.SetRecurringKeepDueTimeInput) int
 		SetTaskRelation         func(childComplexity int, input model.SetTaskRelationInput) int
 		SkipRecurringTask       func(childComplexity int, input model.SkipRecurringTaskInput) int
+		TranscribeVoice         func(childComplexity int, input model.TranscribeVoiceInput) int
 		UndoTaskCompletion      func(childComplexity int, input model.UndoTaskCompletionInput) int
 		UpdateTask              func(childComplexity int, input model.UpdateTaskInput) int
 		UpdateTaskComment       func(childComplexity int, input model.UpdateTaskCommentInput) int
@@ -191,6 +193,7 @@ type ComplexityRoot struct {
 		TaskReuseValues       func(childComplexity int, job bool, recurring bool) int
 		Tasks                 func(childComplexity int, input model.TaskListInput) int
 		TodayTaskCount        func(childComplexity int) int
+		VoiceProviders        func(childComplexity int) int
 		Week                  func(childComplexity int, input model.WeekInput) int
 	}
 
@@ -369,6 +372,18 @@ type ComplexityRoot struct {
 		WeekStart        func(childComplexity int) int
 	}
 
+	VoiceProvider struct {
+		ID    func(childComplexity int) int
+		Label func(childComplexity int) int
+	}
+
+	VoiceTranscription struct {
+		Message           func(childComplexity int) int
+		RetryAfterSeconds func(childComplexity int) int
+		Retryable         func(childComplexity int) int
+		Text              func(childComplexity int) int
+	}
+
 	WeekDay struct {
 		Date        func(childComplexity int) int
 		Projections func(childComplexity int) int
@@ -417,6 +432,8 @@ type MutationResolver interface {
 	RepairTaskReferences(ctx context.Context, input model.RepairTaskReferencesInput) (*model.TaskReferenceResult, error)
 	SetTaskRelation(ctx context.Context, input model.SetTaskRelationInput) (*model.TaskRelationships, error)
 	CreateSubtask(ctx context.Context, input model.CreateSubtaskInput) (*model.CreateSubtaskPayload, error)
+	TranscribeVoice(ctx context.Context, input model.TranscribeVoiceInput) (*model.VoiceTranscription, error)
+	SaveVoiceDescription(ctx context.Context, input model.SaveVoiceDescriptionInput) (bool, error)
 }
 type QueryResolver interface {
 	ActionableTaskCount(ctx context.Context) (int, error)
@@ -439,6 +456,7 @@ type QueryResolver interface {
 	TaskAttachments(ctx context.Context, taskID string, page int) (*model.TaskAttachmentPage, error)
 	TaskRelationships(ctx context.Context, taskID string) (*model.TaskRelationships, error)
 	RelationCandidates(ctx context.Context, taskID string, search string, page int) (*model.RelationCandidatePage, error)
+	VoiceProviders(ctx context.Context) ([]*model.VoiceProvider, error)
 }
 
 // endregion ************************** generated!.gotpl **************************
@@ -862,6 +880,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.RepairTaskReferences(childComplexity, args["input"].(model.RepairTaskReferencesInput)), true
+	case "Mutation.saveVoiceDescription":
+		if e.ComplexityRoot.Mutation.SaveVoiceDescription == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_saveVoiceDescription_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SaveVoiceDescription(childComplexity, args["input"].(model.SaveVoiceDescriptionInput)), true
 	case "Mutation.setRecurringKeepDueTime":
 		if e.ComplexityRoot.Mutation.SetRecurringKeepDueTime == nil {
 			break
@@ -895,6 +924,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.SkipRecurringTask(childComplexity, args["input"].(model.SkipRecurringTaskInput)), true
+	case "Mutation.transcribeVoice":
+		if e.ComplexityRoot.Mutation.TranscribeVoice == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_transcribeVoice_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.TranscribeVoice(childComplexity, args["input"].(model.TranscribeVoiceInput)), true
 	case "Mutation.undoTaskCompletion":
 		if e.ComplexityRoot.Mutation.UndoTaskCompletion == nil {
 			break
@@ -1210,6 +1250,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.TodayTaskCount(childComplexity), true
+	case "Query.voiceProviders":
+		if e.ComplexityRoot.Query.VoiceProviders == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Query.VoiceProviders(childComplexity), true
 	case "Query.week":
 		if e.ComplexityRoot.Query.Week == nil {
 			break
@@ -1966,6 +2012,44 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.VikunjaUser.WeekStart(childComplexity), true
 
+	case "VoiceProvider.id":
+		if e.ComplexityRoot.VoiceProvider.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.VoiceProvider.ID(childComplexity), true
+	case "VoiceProvider.label":
+		if e.ComplexityRoot.VoiceProvider.Label == nil {
+			break
+		}
+
+		return e.ComplexityRoot.VoiceProvider.Label(childComplexity), true
+
+	case "VoiceTranscription.message":
+		if e.ComplexityRoot.VoiceTranscription.Message == nil {
+			break
+		}
+
+		return e.ComplexityRoot.VoiceTranscription.Message(childComplexity), true
+	case "VoiceTranscription.retryAfterSeconds":
+		if e.ComplexityRoot.VoiceTranscription.RetryAfterSeconds == nil {
+			break
+		}
+
+		return e.ComplexityRoot.VoiceTranscription.RetryAfterSeconds(childComplexity), true
+	case "VoiceTranscription.retryable":
+		if e.ComplexityRoot.VoiceTranscription.Retryable == nil {
+			break
+		}
+
+		return e.ComplexityRoot.VoiceTranscription.Retryable(childComplexity), true
+	case "VoiceTranscription.text":
+		if e.ComplexityRoot.VoiceTranscription.Text == nil {
+			break
+		}
+
+		return e.ComplexityRoot.VoiceTranscription.Text(childComplexity), true
+
 	case "WeekDay.date":
 		if e.ComplexityRoot.WeekDay.Date == nil {
 			break
@@ -2071,11 +2155,13 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			graphql.NewInputUnmarshaler("RecurrenceInput", ec.unmarshalInputRecurrenceInput),
 			graphql.NewInputUnmarshaler("RepairTaskMetadataInput", ec.unmarshalInputRepairTaskMetadataInput),
 			graphql.NewInputUnmarshaler("RepairTaskReferencesInput", ec.unmarshalInputRepairTaskReferencesInput),
+			graphql.NewInputUnmarshaler("SaveVoiceDescriptionInput", ec.unmarshalInputSaveVoiceDescriptionInput),
 			graphql.NewInputUnmarshaler("SetRecurringKeepDueTimeInput", ec.unmarshalInputSetRecurringKeepDueTimeInput),
 			graphql.NewInputUnmarshaler("SetTaskRelationInput", ec.unmarshalInputSetTaskRelationInput),
 			graphql.NewInputUnmarshaler("SkipRecurringTaskInput", ec.unmarshalInputSkipRecurringTaskInput),
 			graphql.NewInputUnmarshaler("TaskListInput", ec.unmarshalInputTaskListInput),
 			graphql.NewInputUnmarshaler("TaskReminderInput", ec.unmarshalInputTaskReminderInput),
+			graphql.NewInputUnmarshaler("TranscribeVoiceInput", ec.unmarshalInputTranscribeVoiceInput),
 			graphql.NewInputUnmarshaler("UndoTaskCompletionInput", ec.unmarshalInputUndoTaskCompletionInput),
 			graphql.NewInputUnmarshaler("UpdateTaskCommentInput", ec.unmarshalInputUpdateTaskCommentInput),
 			graphql.NewInputUnmarshaler("UpdateTaskInput", ec.unmarshalInputUpdateTaskInput),
@@ -3036,6 +3122,51 @@ input PlanningWindowInput {
   endsOn: LocalDate!
 }
 `, BuiltIn: false},
+	{Name: "../schema/voice.graphqls", Input: `"Only server-configured provider choices are exposed to the signed-in browser."
+type VoiceProvider {
+  id: ID!
+  label: String!
+}
+
+"One transcription attempt. Success returns text, including an empty string for silence."
+type VoiceTranscription {
+  text: String
+  message: String
+  retryable: Boolean!
+  retryAfterSeconds: Int!
+}
+
+"A local draft upload or a stored task attachment. Supply exactly one source."
+input TranscribeVoiceInput {
+  csrfToken: String!
+  providerId: ID!
+  file: Upload
+  taskId: ID
+  attachmentId: ID
+}
+
+"Add a transcript to the current description of an active task."
+input SaveVoiceDescriptionInput {
+  csrfToken: String!
+  taskId: ID!
+  "Exact current HTML. A concurrent description edit causes a conflict."
+  expectedDescription: String!
+  "Description HTML with the transcript. Other fields are preserved."
+  description: String!
+}
+
+extend type Query {
+  "Return configured transcription providers for this session. An empty list still permits voice recording."
+  voiceProviders: [VoiceProvider!]!
+}
+
+extend type Mutation {
+  "Transcribe one file using the selected provider. Existing attachments are fetched with the current caller's access."
+  transcribeVoice(input: TranscribeVoiceInput!): VoiceTranscription!
+  "Save the updated description only when the current HTML still matches and the task is active."
+  saveVoiceDescription(input: SaveVoiceDescriptionInput!): Boolean!
+}
+`, BuiltIn: false},
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
@@ -3615,6 +3746,30 @@ func (ec *executionContext) childFields_VikunjaUser(ctx context.Context, field g
 	return nil, fmt.Errorf("no field named %q was found under type VikunjaUser", field.Name)
 }
 
+func (ec *executionContext) childFields_VoiceProvider(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_VoiceProvider_id(ctx, field)
+	case "label":
+		return ec.fieldContext_VoiceProvider_label(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type VoiceProvider", field.Name)
+}
+
+func (ec *executionContext) childFields_VoiceTranscription(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "text":
+		return ec.fieldContext_VoiceTranscription_text(ctx, field)
+	case "message":
+		return ec.fieldContext_VoiceTranscription_message(ctx, field)
+	case "retryable":
+		return ec.fieldContext_VoiceTranscription_retryable(ctx, field)
+	case "retryAfterSeconds":
+		return ec.fieldContext_VoiceTranscription_retryAfterSeconds(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type VoiceTranscription", field.Name)
+}
+
 func (ec *executionContext) childFields_WeekDay(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "date":
@@ -3965,6 +4120,20 @@ func (ec *executionContext) field_Mutation_repairTaskReferences_args(ctx context
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_saveVoiceDescription_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (model.SaveVoiceDescriptionInput, error) {
+			return ec.unmarshalNSaveVoiceDescriptionInput2githubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐSaveVoiceDescriptionInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_setRecurringKeepDueTime_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -3999,6 +4168,20 @@ func (ec *executionContext) field_Mutation_skipRecurringTask_args(ctx context.Co
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
 		func(ctx context.Context, v any) (model.SkipRecurringTaskInput, error) {
 			return ec.unmarshalNSkipRecurringTaskInput2githubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐSkipRecurringTaskInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_transcribeVoice_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (model.TranscribeVoiceInput, error) {
+			return ec.unmarshalNTranscribeVoiceInput2githubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐTranscribeVoiceInput(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -6269,6 +6452,94 @@ func (ec *executionContext) fieldContext_Mutation_createSubtask(ctx context.Cont
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_transcribeVoice(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_transcribeVoice(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().TranscribeVoice(ctx, fc.Args["input"].(model.TranscribeVoiceInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.VoiceTranscription) graphql.Marshaler {
+			return ec.marshalNVoiceTranscription2ᚖgithubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐVoiceTranscription(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_transcribeVoice(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_VoiceTranscription(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_transcribeVoice_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_saveVoiceDescription(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_saveVoiceDescription(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SaveVoiceDescription(ctx, fc.Args["input"].(model.SaveVoiceDescriptionInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_saveVoiceDescription(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_saveVoiceDescription_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Project_id(ctx context.Context, field graphql.CollectedField, obj *model.Project) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -7435,6 +7706,38 @@ func (ec *executionContext) fieldContext_Query_relationCandidates(ctx context.Co
 	if fc.Args, err = ec.field_Query_relationCandidates_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_voiceProviders(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_voiceProviders(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Query().VoiceProviders(ctx)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.VoiceProvider) graphql.Marshaler {
+			return ec.marshalNVoiceProvider2ᚕᚖgithubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐVoiceProviderᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_voiceProviders(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_VoiceProvider(ctx, field)
+		},
 	}
 	return fc, nil
 }
@@ -10487,6 +10790,144 @@ func (ec *executionContext) fieldContext_VikunjaUser_defaultProjectId(_ context.
 	return graphql.NewScalarFieldContext("VikunjaUser", field, false, false, "ID")
 }
 
+func (ec *executionContext) _VoiceProvider_id(ctx context.Context, field graphql.CollectedField, obj *model.VoiceProvider) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_VoiceProvider_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_VoiceProvider_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("VoiceProvider", field, false, false, "ID")
+}
+
+func (ec *executionContext) _VoiceProvider_label(ctx context.Context, field graphql.CollectedField, obj *model.VoiceProvider) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_VoiceProvider_label(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Label, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_VoiceProvider_label(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("VoiceProvider", field, false, false, "String")
+}
+
+func (ec *executionContext) _VoiceTranscription_text(ctx context.Context, field graphql.CollectedField, obj *model.VoiceTranscription) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_VoiceTranscription_text(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Text, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_VoiceTranscription_text(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("VoiceTranscription", field, false, false, "String")
+}
+
+func (ec *executionContext) _VoiceTranscription_message(ctx context.Context, field graphql.CollectedField, obj *model.VoiceTranscription) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_VoiceTranscription_message(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Message, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_VoiceTranscription_message(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("VoiceTranscription", field, false, false, "String")
+}
+
+func (ec *executionContext) _VoiceTranscription_retryable(ctx context.Context, field graphql.CollectedField, obj *model.VoiceTranscription) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_VoiceTranscription_retryable(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Retryable, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_VoiceTranscription_retryable(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("VoiceTranscription", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _VoiceTranscription_retryAfterSeconds(ctx context.Context, field graphql.CollectedField, obj *model.VoiceTranscription) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_VoiceTranscription_retryAfterSeconds(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.RetryAfterSeconds, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_VoiceTranscription_retryAfterSeconds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("VoiceTranscription", field, false, false, "Int")
+}
+
 func (ec *executionContext) _WeekDay_date(ctx context.Context, field graphql.CollectedField, obj *model.WeekDay) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -13041,6 +13482,69 @@ func UnmarshalRepairTaskReferencesInput(ctx context.Context, raw any) (model.Rep
 	return out, err
 }
 
+func (ec *executionContext) unmarshalInputSaveVoiceDescriptionInput(ctx context.Context, obj any) (model.SaveVoiceDescriptionInput, error) {
+	var it model.SaveVoiceDescriptionInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"csrfToken", "taskId", "expectedDescription", "description"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "csrfToken":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("csrfToken"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.CsrfToken = data
+		case "taskId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("taskId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TaskID = data
+		case "expectedDescription":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("expectedDescription"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ExpectedDescription = data
+		case "description":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("description"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Description = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalSaveVoiceDescriptionInput unmarshals raw into the SaveVoiceDescriptionInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalSaveVoiceDescriptionInput(ctx context.Context, raw any) (model.SaveVoiceDescriptionInput, error) {
+	var out model.SaveVoiceDescriptionInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "SaveVoiceDescriptionInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputSetRecurringKeepDueTimeInput(ctx context.Context, obj any) (model.SetRecurringKeepDueTimeInput, error) {
 	var it model.SetRecurringKeepDueTimeInput
 	if obj == nil {
@@ -13399,6 +13903,76 @@ func (ec *executionContext) unmarshalInputTaskReminderInput(ctx context.Context,
 func UnmarshalTaskReminderInput(ctx context.Context, raw any) (model.TaskReminderInput, error) {
 	var out model.TaskReminderInput
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "TaskReminderInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputTranscribeVoiceInput(ctx context.Context, obj any) (model.TranscribeVoiceInput, error) {
+	var it model.TranscribeVoiceInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"csrfToken", "providerId", "file", "taskId", "attachmentId"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "csrfToken":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("csrfToken"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.CsrfToken = data
+		case "providerId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("providerId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ProviderID = data
+		case "file":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("file"))
+			data, err := ec.unmarshalOUpload2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚐUpload(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.File = data
+		case "taskId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("taskId"))
+			data, err := ec.unmarshalOID2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TaskID = data
+		case "attachmentId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("attachmentId"))
+			data, err := ec.unmarshalOID2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.AttachmentID = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalTranscribeVoiceInput unmarshals raw into the TranscribeVoiceInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalTranscribeVoiceInput(ctx context.Context, raw any) (model.TranscribeVoiceInput, error) {
+	var out model.TranscribeVoiceInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "TranscribeVoiceInput", raw, &out)
 	return out, err
 }
 
@@ -14537,6 +15111,20 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "transcribeVoice":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_transcribeVoice(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "saveVoiceDescription":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_saveVoiceDescription(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -14884,6 +15472,12 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				true, true,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_relationCandidates(ctx, field)
+				})
+		case "voiceProviders":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_voiceProviders(ctx, field)
 				})
 		case "__type":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
@@ -16025,6 +16619,92 @@ func (ec *executionContext) _VikunjaUser(ctx context.Context, sel ast.SelectionS
 	return out
 }
 
+var voiceProviderImplementors = []string{"VoiceProvider"}
+
+func (ec *executionContext) _VoiceProvider(ctx context.Context, sel ast.SelectionSet, obj *model.VoiceProvider) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, voiceProviderImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("VoiceProvider")
+		case "id":
+			out.Values[i] = ec._VoiceProvider_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "label":
+			out.Values[i] = ec._VoiceProvider_label(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var voiceTranscriptionImplementors = []string{"VoiceTranscription"}
+
+func (ec *executionContext) _VoiceTranscription(ctx context.Context, sel ast.SelectionSet, obj *model.VoiceTranscription) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, voiceTranscriptionImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("VoiceTranscription")
+		case "text":
+			out.Values[i] = ec._VoiceTranscription_text(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "message":
+			out.Values[i] = ec._VoiceTranscription_message(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "retryable":
+			out.Values[i] = ec._VoiceTranscription_retryable(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "retryAfterSeconds":
+			out.Values[i] = ec._VoiceTranscription_retryAfterSeconds(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var weekDayImplementors = []string{"WeekDay"}
 
 func (ec *executionContext) _WeekDay(ctx context.Context, sel ast.SelectionSet, obj *model.WeekDay) graphql.Marshaler {
@@ -17103,6 +17783,11 @@ func (ec *executionContext) unmarshalNRepairTaskReferencesInput2githubᚗcomᚋR
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) unmarshalNSaveVoiceDescriptionInput2githubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐSaveVoiceDescriptionInput(ctx context.Context, v any) (model.SaveVoiceDescriptionInput, error) {
+	res, err := ec.unmarshalInputSaveVoiceDescriptionInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) marshalNSession2ᚖgithubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐSession(ctx context.Context, sel ast.SelectionSet, v *model.Session) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "Session!")
@@ -17378,6 +18063,11 @@ func (ec *executionContext) marshalNTaskScope2githubᚗcomᚋRevoTaleᚋvikunja�
 	return v
 }
 
+func (ec *executionContext) unmarshalNTranscribeVoiceInput2githubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐTranscribeVoiceInput(ctx context.Context, v any) (model.TranscribeVoiceInput, error) {
+	res, err := ec.unmarshalInputTranscribeVoiceInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) unmarshalNUndoTaskCompletionInput2githubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐUndoTaskCompletionInput(ctx context.Context, v any) (model.UndoTaskCompletionInput, error) {
 	res, err := ec.unmarshalInputUndoTaskCompletionInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -17410,6 +18100,38 @@ func (ec *executionContext) marshalNUpload2githubᚗcomᚋ99designsᚋgqlgenᚋg
 func (ec *executionContext) unmarshalNUploadTaskMediaInput2githubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐUploadTaskMediaInput(ctx context.Context, v any) (model.UploadTaskMediaInput, error) {
 	res, err := ec.unmarshalInputUploadTaskMediaInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNVoiceProvider2ᚕᚖgithubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐVoiceProviderᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.VoiceProvider) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNVoiceProvider2ᚖgithubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐVoiceProvider(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNVoiceProvider2ᚖgithubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐVoiceProvider(ctx context.Context, sel ast.SelectionSet, v *model.VoiceProvider) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "VoiceProvider!")
+		return graphql.Null
+	}
+	return ec._VoiceProvider(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNVoiceTranscription2ᚖgithubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐVoiceTranscription(ctx context.Context, sel ast.SelectionSet, v *model.VoiceTranscription) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "VoiceTranscription!")
+		return graphql.Null
+	}
+	return ec._VoiceTranscription(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNWeekDay2ᚕᚖgithubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐWeekDayᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.WeekDay) graphql.Marshaler {
@@ -17927,6 +18649,24 @@ func (ec *executionContext) marshalOTaskReuseValues2ᚖgithubᚗcomᚋRevoTale�
 		return graphql.Null
 	}
 	return ec._TaskReuseValues(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOUpload2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚐUpload(ctx context.Context, v any) (*graphql.Upload, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := graphql.UnmarshalUpload(v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOUpload2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚐUpload(ctx context.Context, sel ast.SelectionSet, v *graphql.Upload) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	_ = sel
+	_ = ctx
+	res := graphql.MarshalUpload(*v)
+	return res
 }
 
 func (ec *executionContext) marshalOVikunjaUser2ᚖgithubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐVikunjaUser(ctx context.Context, sel ast.SelectionSet, v *model.VikunjaUser) graphql.Marshaler {
