@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.2.0](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.2.0) - 2026-12-04
+
+### ❤️ Thanks to all contributors! ❤️
+
+@l-you
+
+### ✨ Features
+
+- feat(voice): add task recordings and transcription recovery [[#175](https://github.com/RevoTale/vikunja-better-ui/pull/175)]
+
 ## [4.1.0](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.1.0) - 2026-12-04
 
 ### ❤️ Thanks to all contributors! ❤️
