@@ -16,6 +16,7 @@ const prChromiumSmoke = new RegExp(
     "daily navigation supports real and computed days",
     "pinned Vikunja accepts concurrent comment and relation writes",
     "task creation and display use the Vikunja timezone",
+    "History keeps the previous page visible",
     "PWA caches only the build",
     "discussion supports bare code fences with Enter",
     "discussion supports comments, replies, edits, drafts and deletion",
@@ -35,6 +36,7 @@ const prWebKitSmoke = new RegExp(
     "PWA keeps authenticated reads",
     "PWA caches only the build",
     "PWA keeps Today below the sticky header",
+    "creation and editing keep their headings",
     "discussion supports bare code fences with Enter",
     "discussion supports code and table controls on mobile and desktop",
     "token login keeps its controls stable",
@@ -69,6 +71,7 @@ export default defineConfig({
       name: "pr-chromium",
       testMatch: [
         "calendar-navigation.spec.ts",
+        "form-history-loading.spec.ts",
         "daily-navigation.spec.ts",
         "relations-contract.spec.ts",
         "app-creation.ts",
@@ -90,6 +93,7 @@ export default defineConfig({
     {
       name: "pr-webkit",
       testMatch: [
+        "form-history-loading.spec.ts",
         "personal-token.spec.ts",
         "pwa-authenticated.spec.ts",
         "pwa.spec.ts",
@@ -108,6 +112,7 @@ export default defineConfig({
       name: "phone-320",
       testMatch: [
         "app-navigation-more.spec.ts",
+        "loading-shell.spec.ts",
         "pwa-safe-area.spec.ts",
         "task-discussion-rich-text.spec.ts",
         "task-discussion-toolbar.spec.ts",
@@ -128,6 +133,8 @@ export default defineConfig({
       name: "phone-webkit",
       testMatch: [
         "app-navigation-more.spec.ts",
+        "form-history-loading.spec.ts",
+        "loading-shell.spec.ts",
         "planning-clock.spec.ts",
         "task-reminders.spec.ts",
         "planning-full-edit.spec.ts",

@@ -7,7 +7,7 @@ import {
 import { useEffect } from "react";
 export function useMediaClipboard(
   editor: LexicalEditor,
-  uploadFile: (file: File) => Promise<void>,
+  uploadFile: (file: File) => void | Promise<void>,
   setMessage: (message: string) => void,
 ) {
   useEffect(() => {

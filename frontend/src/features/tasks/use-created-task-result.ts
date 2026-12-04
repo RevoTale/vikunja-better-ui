@@ -1,6 +1,6 @@
 import { useMutation } from "@apollo/client/react";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { RepairTaskMetadataDocument } from "@/graphql/graphql";
 import { graphQLErrorMessage } from "@/lib/user-error";
 import type { CreatePayload } from "./use-create-task-mutation";
@@ -17,6 +17,8 @@ export function useCreatedTaskResult(csrfToken: string | null | undefined, retur
   const [labelWarning, setLabelWarning] = useState<CreationLabelWarning>();
   const [repairInfo, setRepairInfo] = useState<CreationRepair>();
 
+  const afterRepair = useRef<(() => Promise<void>) | undefined>(undefined);
+
   async function openTask(taskId: string, message: string) {
     try {
       await navigate({ to: "/tasks/$taskId", params: { taskId }, search: { returnTo } });
@@ -25,11 +27,12 @@ export function useCreatedTaskResult(csrfToken: string | null | undefined, retur
     }
   }
 
-  async function acceptCreated(payload: CreatePayload) {
+  async function acceptCreated(payload: CreatePayload, afterReady?: () => Promise<void>) {
     referenceFeedback(payload.task.referenceLinking, csrfToken);
     if (payload.labelError)
       setLabelWarning({ taskId: payload.task.id, message: payload.labelError });
     if (payload.status === "REPAIR_REQUIRED" && payload.repairCapability) {
+      afterRepair.current = afterReady;
       setRepairInfo({
         capability: payload.repairCapability,
         taskId: payload.task.id,
@@ -37,6 +40,7 @@ export function useCreatedTaskResult(csrfToken: string | null | undefined, retur
       });
       return;
     }
+    if (afterReady) return afterReady();
     if (payload.labelError) return;
     await openTask(
       payload.task.id,
@@ -57,6 +61,13 @@ export function useCreatedTaskResult(csrfToken: string | null | undefined, retur
           taskId: payload.task.id,
           steps: payload.remainingRepairSteps,
         });
+        return;
+      }
+      if (afterRepair.current) {
+        const resume = afterRepair.current;
+        afterRepair.current = undefined;
+        setRepairInfo(undefined);
+        await resume();
         return;
       }
       if (labelWarning) {
@@ -84,6 +95,7 @@ export function useCreatedTaskResult(csrfToken: string | null | undefined, retur
     repairInfo,
     repairing: repairState.loading,
     acceptCreated,
+    openTask,
     continueRepair,
   };
 }

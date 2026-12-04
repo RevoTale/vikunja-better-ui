@@ -1,5 +1,5 @@
 import { CombinedGraphQLErrors } from "@apollo/client/errors";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { graphQLErrorMessage } from "@/lib/user-error";
 import {
   type CreationBaseType,
@@ -13,13 +13,15 @@ import { type CreatePayload, useCreateTaskMutation } from "./use-create-task-mut
 export function useTaskCreation(
   baseType: CreationBaseType,
   csrfToken: string | null | undefined,
-  onCreated: (payload: CreatePayload) => Promise<void>,
+  prepare: (form: FormData) => (payload: CreatePayload) => Promise<void>,
   setError: (error: string) => void,
 ) {
   const { createValidatedTask, loading } = useCreateTaskMutation(baseType);
+  const lock = useRef(false);
   const [fieldErrors, setFieldErrors] = useState<TaskFormErrors>({});
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (lock.current) return;
     setError("");
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
@@ -35,11 +37,15 @@ export function useTaskCreation(
       return;
     }
     try {
+      lock.current = true;
+      const onCreated = prepare(form);
       const payload: CreatePayload | undefined = await createValidatedTask(form, csrfToken);
       if (!payload) throw new Error("empty result");
       await onCreated(payload);
     } catch (caught) {
       showCreationError(caught, form, formElement);
+    } finally {
+      lock.current = false;
     }
   }
 

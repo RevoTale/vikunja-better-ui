@@ -1,6 +1,5 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { LoadFailure } from "@/components/load-failure";
-import { LoadingPlaceholder } from "@/components/loading-placeholder";
 import { Button } from "@/components/ui/button";
 import type { ProjectsQuery, TaskPriority } from "@/graphql/graphql";
 import { graphQLErrorMessage } from "@/lib/user-error";
@@ -14,6 +13,7 @@ import { creationReminderAnchors } from "./reminder-anchors";
 import { ReminderFields } from "./reminder-fields";
 import { ScheduleShift } from "./schedule-shift";
 import { type ChangeTaskCreationField, defaultTaskCreationValues } from "./task-creation-values";
+import { TaskFormLoading } from "./task-form-loading";
 import { TaskFormSections } from "./task-form-sections";
 import {
   type CreationBaseType,
@@ -69,9 +69,8 @@ export function CreateTaskForm({
     if (!initialLabelsLoading) setLabelsResolved(true);
   }, [initialLabelsLoading]);
   const hasSettings = Boolean(timezone && defaultDate && projects.length > 0);
-  if (initialLabelsLoading && !labelsResolved)
-    return <LoadingPlaceholder className="mt-6 h-96 w-full" />;
-  if (settingsLoading && !hasSettings) return <p className="mt-6">Loading task settings…</p>;
+  if ((initialLabelsLoading && !labelsResolved) || (settingsLoading && !hasSettings))
+    return <TaskFormLoading mode="create" />;
   if (settingsError && !hasSettings) {
     return (
       <LoadFailure className="mt-6">

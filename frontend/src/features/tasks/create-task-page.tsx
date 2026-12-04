@@ -1,7 +1,6 @@
 import { useQuery } from "@apollo/client/react";
-import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import {
   ProjectsDocument,
@@ -9,18 +8,20 @@ import {
   TaskLabelsDocument,
   type TaskPriority,
 } from "@/graphql/graphql";
-import { cn } from "@/lib/utils";
 import { CreateTaskForm } from "./create-task-form";
 import { CreationLabelWarningPanel, CreationRepairPanel } from "./creation-outcome";
 import { taskTypeLabel } from "./creation-type";
+import { DraftImagesContext } from "./description-images";
 import { defaultJobStart } from "./job-title";
 import { currentDateInTimeZone } from "./local-date-time";
+import { TaskBackLink } from "./task-back-link";
 import {
   type CreationBaseType,
   type CreationType,
   hasTaskFormErrors,
 } from "./task-form-validation";
 import { isInternalTaskLabel } from "./task-label-options";
+import { useCreatedDescription } from "./use-created-description";
 import { useCreatedTaskResult } from "./use-created-task-result";
 import { useTaskCreation } from "./use-task-creation";
 
@@ -47,10 +48,11 @@ export function CreateTaskPage({
   const result = useCreatedTaskResult(csrfToken, returnTo);
   const { error, setError, labelWarning, repairInfo, repairing, continueRepair } = result;
   const [baseType, setBaseType] = useState<CreationBaseType>(type === "job" ? "one-time" : type);
+  const images = useCreatedDescription(csrfToken, result.acceptCreated, result.openTask);
   const { loading, fieldErrors, setFieldErrors, submit } = useTaskCreation(
     baseType,
     csrfToken,
-    result.acceptCreated,
+    images.prepare,
     setError,
   );
 
@@ -63,17 +65,13 @@ export function CreateTaskPage({
         continueRepair={continueRepair}
       />
     );
+  if (images.taskId) return <DescriptionProgress images={images} />;
   if (labelWarning)
     return <CreationLabelWarningPanel labelWarning={labelWarning} returnTo={returnTo} />;
 
   return (
     <section className="mx-auto max-w-2xl">
-      <a
-        href={returnTo}
-        className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-4 px-0")}
-      >
-        <ArrowLeft /> Back
-      </a>
+      <TaskBackLink returnTo={returnTo} className="mb-4" />
       <h1 className="font-serif text-3xl font-semibold">New {taskTypeLabel(baseType)}</h1>
       {error ? (
         <div
@@ -83,31 +81,28 @@ export function CreateTaskPage({
           <FieldError>{error}</FieldError>
         </div>
       ) : null}
-      {hasTaskFormErrors(fieldErrors) ? (
-        <div
-          className="mt-5 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
-          role="alert"
-        >
-          Check the highlighted fields below.
-        </div>
-      ) : null}
-      <CreateTaskForm
-        key={`${initialDate ?? ""}:${initialProjectID ?? ""}:${initialLabelID ?? ""}:${initialPriority ?? ""}`}
-        type={baseType}
-        onFrequencyChange={(recurring) => {
-          setError("");
-          setFieldErrors({});
-          setBaseType(recurring ? "recurring" : "one-time");
-        }}
-        initialJob={type === "job"}
-        {...settings}
-        initialDate={initialDate}
-        initialPriority={initialPriority}
-        fieldErrors={fieldErrors}
-        loading={loading}
-        onSubmit={submit}
-        onFieldErrorsChange={setFieldErrors}
-      />
+      <p className="min-h-5 text-sm text-destructive" role="status">
+        {hasTaskFormErrors(fieldErrors) ? "Check the highlighted fields below." : ""}
+      </p>
+      <DraftImagesContext.Provider value={images.files}>
+        <CreateTaskForm
+          key={`${initialDate ?? ""}:${initialProjectID ?? ""}:${initialLabelID ?? ""}:${initialPriority ?? ""}`}
+          type={baseType}
+          onFrequencyChange={(recurring) => {
+            setError("");
+            setFieldErrors({});
+            setBaseType(recurring ? "recurring" : "one-time");
+          }}
+          initialJob={type === "job"}
+          {...settings}
+          initialDate={initialDate}
+          initialPriority={initialPriority}
+          fieldErrors={fieldErrors}
+          loading={loading}
+          onSubmit={submit}
+          onFieldErrorsChange={setFieldErrors}
+        />
+      </DraftImagesContext.Provider>
     </section>
   );
 }
@@ -161,4 +156,24 @@ function useCreationSettings(
     initialLabels,
     initialLabelsLoading: Boolean(initialLabelID && labelsLoading && !labelsData && !labelsError),
   };
+}
+
+function DescriptionProgress({ images }: { images: ReturnType<typeof useCreatedDescription> }) {
+  return (
+    <section>
+      <h1>Task created</h1>
+      <a href={`/tasks/${images.taskId}`} target="_blank" rel="noreferrer">
+        Open task #{images.taskId}
+      </a>
+      {images.busy && <p role="status">Saving description images…</p>}
+      {images.error && <p role="alert">{images.error}</p>}
+      {!images.busy && images.error && (
+        <Button type="button" onClick={() => void images.finish()}>
+          {images.uncertain
+            ? "I checked the task attachments; retry upload"
+            : "Retry saving description"}
+        </Button>
+      )}
+    </section>
+  );
 }

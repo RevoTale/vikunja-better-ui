@@ -27,14 +27,17 @@ export function EditTaskForm({
   projects,
   pending,
   onSave,
+  csrfToken,
 }: {
   task: Task;
+  csrfToken: string | undefined;
   projects: ProjectsQuery["projects"]["items"];
   pending: boolean;
   onSave: (input: Omit<UpdateTaskInput, "csrfToken">) => Promise<void>;
 }) {
-  const [expectedVersion] = useState(task.version);
+  const [uploading, setUploading] = useState(false);
   const [labelsPending, setLabelsPending] = useState(false);
+  const [expectedVersion, setExpectedVersion] = useState(task.version);
   const today = currentDateInTimeZone(task.timezone) ?? "";
   const [recurring, setRecurring] = useState(Boolean(task.recurrenceRule));
   const [values, setValues] = useState(() => ({
@@ -49,32 +52,11 @@ export function EditTaskForm({
   );
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (labelsPending || invalidPlanning) return;
+    if (uploading || labelsPending || invalidPlanning) return;
     await onSave(readDraft(event.currentTarget));
   }
-  function readDraft(element: HTMLFormElement): Omit<UpdateTaskInput, "csrfToken"> {
-    const form = new FormData(element);
-    return {
-      reminders: formReminders(form),
-      taskId: task.id,
-      expectedVersion,
-      ...editScheduleInput(schedule, !values.job && !recurring),
-      labelIds: form.getAll("labelIds").map(String),
-      title: values.title,
-      description: String(form.get("description") ?? ""),
-      projectId: values.projectId,
-      priority: values.priority,
-      job: values.job,
-      recurrence: recurring
-        ? {
-            interval: Number(form.get("interval")),
-            unit: String(form.get("unit")) as RecurrenceUnit,
-            mode: String(form.get("mode")) as RecurrenceMode,
-            keepDueTime: form.get("keepDueTime") === "on",
-          }
-        : null,
-    };
-  }
+  const readDraft = (element: HTMLFormElement) =>
+    editDraft(element, task.id, expectedVersion, schedule, values, recurring);
   return (
     <form onSubmit={submit} className="mt-5">
       <fieldset disabled={pending} className="grid min-w-0 grid-cols-1 gap-5">
@@ -89,6 +71,12 @@ export function EditTaskForm({
           type={recurring ? "recurring" : "one-time"}
           titlePlaceholder=""
           values={values}
+          media={{
+            taskId: task.id,
+            csrfToken,
+            onBusyChange: setUploading,
+            editVersion: { expected: expectedVersion, confirm: setExpectedVersion },
+          }}
           description={task.description}
           titleRequired
           onFieldChange={(field, value) => setValues((current) => ({ ...current, [field]: value }))}
@@ -120,7 +108,7 @@ export function EditTaskForm({
             anchors={editReminderAnchors(schedule, values.job)}
           />
         </TaskFormSections>
-        <Button type="submit" disabled={labelsPending || Boolean(invalidPlanning)}>
+        <Button type="submit" disabled={uploading || labelsPending || Boolean(invalidPlanning)}>
           {pending ? "Saving…" : "Save changes"}
         </Button>
         <StoragePreview
@@ -134,4 +122,35 @@ export function EditTaskForm({
       </fieldset>
     </form>
   );
+}
+
+function editDraft(
+  element: HTMLFormElement,
+  taskId: string,
+  expectedVersion: string,
+  schedule: ReturnType<typeof usePlanningSchedule>["schedule"],
+  values: Pick<Task, "title" | "priority"> & { job: boolean; projectId: string },
+  recurring: boolean,
+): Omit<UpdateTaskInput, "csrfToken"> {
+  const form = new FormData(element);
+  return {
+    reminders: formReminders(form),
+    taskId,
+    expectedVersion,
+    ...editScheduleInput(schedule, !values.job && !recurring),
+    labelIds: form.getAll("labelIds").map(String),
+    title: values.title,
+    description: String(form.get("description") ?? ""),
+    projectId: values.projectId,
+    priority: values.priority,
+    job: values.job,
+    recurrence: recurring
+      ? {
+          interval: Number(form.get("interval")),
+          unit: String(form.get("unit")) as RecurrenceUnit,
+          mode: String(form.get("mode")) as RecurrenceMode,
+          keepDueTime: form.get("keepDueTime") === "on",
+        }
+      : null,
+  };
 }

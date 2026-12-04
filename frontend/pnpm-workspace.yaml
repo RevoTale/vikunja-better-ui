@@ -1,6 +1,10 @@
 onlyBuiltDependencies: []
 
 minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - lucide-react@1.84.0
+  - "@tanstack/router-plugin@1.170.0"
+  - "@tanstack/router-generator@1.169.0"
 
 peerDependencyRules:
   allowedVersions:

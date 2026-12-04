@@ -137,7 +137,7 @@ func validateEditTarget(before vikunja.Task, input EditTaskInput, projects []int
 	if !containsID(projects, before.ProjectID) || !containsID(projects, input.ProjectID) {
 		return ErrTaskNotAccessible
 	}
-	if input.ExpectedVersion == "" || input.ExpectedVersion != TaskVersion(before) {
+	if !MatchesEditVersion(before, input.ExpectedVersion) {
 		return vikunja.ErrConditionFailed
 	}
 	return nil

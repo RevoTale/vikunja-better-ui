@@ -17,6 +17,17 @@ flowchart LR
     mcp -->|"AI client's token"| vik
 ```
 
+
+## Where to make a change
+
+| Change | Owner and entry point |
+| --- | --- |
+| Scheduling, completion or recurrence | [Shared Go workflows](../internal/service/) implement the rules used by the [GraphQL resolvers](../internal/graphql/resolver/) and [MCP tools](../internal/mcp/). Start with the [scheduling examples](specs/task-scheduling-examples.md). |
+| Browser interaction or its data contract | [React features](../frontend/src/features/) own the UI and its named operations. Edit the [GraphQL schema](../internal/graphql/schema/) for contract changes and regenerate the bindings. |
+| Upstream API compatibility | The [Vikunja client](../internal/vikunja/) maps REST requests and responses. Vikunja owns stored tasks and route permissions. See the [compatibility decision](decisions/0012-vikunja-2.8-compatibility.md). |
+| Build and publish Better UI | This repository owns the [image](../Dockerfile), [CI workflow](../.woodpecker.yaml) and [dependency pins](dependency-updates.md). |
+| Roll out the image on RevoTale | [RevoTale/backend Compose](https://github.com/RevoTale/backend/blob/main/docker/compose.self-host.yml) selects the deployed image and supplies environment settings. Check the running version on the installation. |
+
 ## Who can read or change what
 
 | Entry point | Authority in the current application | What to check |

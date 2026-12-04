@@ -11,6 +11,7 @@ fragment DiscussionAttachment on TaskAttachment {
 mutation UploadDiscussionMedia($input: UploadTaskMediaInput!) {
   uploadTaskMedia(input: $input) {
     ...DiscussionAttachment
+    confirmedTaskVersion
   }
 }
 

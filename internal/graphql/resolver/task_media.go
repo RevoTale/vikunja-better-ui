@@ -1,6 +1,7 @@
 package resolver
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -49,4 +50,20 @@ func (resolver *Resolver) mediaError(err error, uploading bool) error {
 		"The attachment could not be confirmed. "+
 			"Check the task attachments before retrying; the file may already be uploaded.",
 	)
+}
+
+func (resolver *Resolver) mediaEditSnapshot(
+	ctx context.Context, id int64, version *string,
+) (*vikunja.Task, error) {
+	if version == nil {
+		return nil, nil
+	}
+	task, _, err := resolver.tasks.Task(ctx, id)
+	if err != nil {
+		return nil, resolver.mediaError(err, false)
+	}
+	if !service.MatchesEditVersion(task, *version) {
+		return nil, clientError("CONFLICT", "The task changed. Reload it before uploading an attachment.")
+	}
+	return &task, nil
 }

@@ -16,7 +16,7 @@ async function installBuild() {
       assets.map(async (path) => {
         const response = await fetch(path, {
           credentials: "omit",
-          cache: "reload",
+          cache: path.startsWith("/assets/") ? "default" : "reload",
           redirect: "error",
         });
         if (!response.ok) throw new Error("Build unavailable");

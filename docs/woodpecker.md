@@ -80,7 +80,8 @@ when a manual version is required.
 
 The release helper is pinned to `2.1.1`. Its newer `4.x` ARM64 images contain
 an amd64-only esbuild binary and fail before the plugin starts on the Raspberry
-Pi agent. Renovate must not advance this image until an upstream ARM64 image
+Pi agent. A local ARM64 smoke test reproduced the platform mismatch in
+`4.1.5` on 2026-12-04. Renovate must not advance this image until an upstream ARM64 image
 starts successfully; the pin is an agent-compatibility constraint, not a
 general preference for an older release.
 
@@ -96,7 +97,7 @@ are needed. Nothing is published from PRs or from separate tag events.
 
 ## Vikunja test service
 
-PostgreSQL 18.6 runs as a digest-pinned Woodpecker service. The Go readiness
+PostgreSQL 19.0 runs as a digest-pinned Woodpecker service. The Go readiness
 command waits for a ready database session after the required checks. Vikunja 2.8.0
 then starts as a native detached step named `vikunja`, using the official
 non-root image. This is Woodpecker's service mechanism with explicit startup

@@ -1,16 +1,15 @@
 import { useQuery } from "@apollo/client/react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowUpRight, MessageSquare } from "lucide-react";
+import { ArrowUpRight, MessageSquare } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { LoadFailure } from "@/components/load-failure";
-import { buttonVariants } from "@/components/ui/button";
 import { CommentsLoading } from "@/features/task-discussion/discussion-loading";
 import { TaskDetailsDocument } from "@/graphql/graphql";
 import { graphQLErrorMessage } from "@/lib/user-error";
-import { cn } from "@/lib/utils";
 import { InlineEditorFeedback } from "./inline-editor-actions";
 import { InlineTaskContent } from "./inline-task-content";
 import type { InlineTask } from "./inline-task-input";
+import { TaskBackLink } from "./task-back-link";
 import { TaskDetailActions } from "./task-detail-actions";
 import { TaskDetailCompletion } from "./task-detail-completion";
 import { TaskDetailLoading } from "./task-detail-loading";
@@ -66,9 +65,7 @@ function TaskDetailContent({
         <InlineEditorFeedback editor={editor} />
       ) : null}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-        <a href={returnTo} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "px-0")}>
-          <ArrowLeft /> Back
-        </a>
+        <TaskBackLink returnTo={returnTo} />
         <div className="flex w-full max-w-full flex-wrap items-start gap-2 sm:w-auto">
           <TaskDetailCompletion task={task} editor={editor} onChanged={refetch} />
           <div inert={editor.active !== null || editor.pending || editor.blocked}>

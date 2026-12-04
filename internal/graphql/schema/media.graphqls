@@ -10,6 +10,8 @@ type TaskAttachment {
   sizeBytes: Float!
   contentUrl: String!
   sourceUrl: String!
+  "After a confirmed version-checked upload, use this token for the next upload or save. It checks the original task fields while allowing Vikunja to advance its upload timestamp asynchronously. Null on list reads or uploads without an edit token."
+  confirmedTaskVersion: String
 }
 
 "One upstream attachment metadata page; binary contents are fetched separately."
@@ -25,6 +27,8 @@ input UploadTaskMediaInput {
   csrfToken: String!
   taskId: ID!
   file: Upload!
+  "Optional original edit token. A stale token rejects the upload before storing the file. Omit for standalone attachment uploads."
+  expectedTaskVersion: String
 }
 
 extend type Query {

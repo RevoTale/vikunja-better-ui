@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"path"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/RevoTale/vikunja-better-ui/internal/vikunja"
@@ -182,4 +183,26 @@ func validMediaFilename(name string) bool {
 	return name != "" && len(name) <= 255 &&
 		!strings.ContainsAny(name, "/\\") &&
 		strings.IndexFunc(name, unicode.IsControl) == -1
+}
+
+// AttachmentEditVersion identifies the task state an attachment editor opened.
+// Vikunja can advance Updated asynchronously after returning an upload response.
+func AttachmentEditVersion(task vikunja.Task) string {
+	task.Updated = time.Time{}
+	version := TaskVersion(task)
+	if version == "" {
+		return ""
+	}
+	return "attachment:" + version
+}
+
+// MatchesEditVersion checks ordinary snapshots and snapshots issued after an editor's upload.
+func MatchesEditVersion(task vikunja.Task, version string) bool {
+	if version == "" {
+		return false
+	}
+	if strings.HasPrefix(version, "attachment:") {
+		return AttachmentEditVersion(task) == version
+	}
+	return TaskVersion(task) == version
 }

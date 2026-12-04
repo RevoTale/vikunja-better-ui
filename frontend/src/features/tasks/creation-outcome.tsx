@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { CreationLabelWarning, CreationRepair } from "./use-created-task-result";
@@ -44,12 +45,14 @@ export function CreationLabelWarningPanel({
       <p role="alert" className="mt-4">
         {labelWarning.message}
       </p>
-      <a
+      <Link
         className={cn(buttonVariants({ variant: "outline" }), "mt-4")}
-        href={`/tasks/${labelWarning.taskId}/edit?returnTo=${encodeURIComponent(returnTo)}`}
+        to="/tasks/$taskId/edit"
+        params={{ taskId: labelWarning.taskId }}
+        search={{ returnTo }}
       >
         Review task labels
-      </a>
+      </Link>
     </section>
   );
 }
