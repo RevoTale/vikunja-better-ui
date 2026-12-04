@@ -146,6 +146,7 @@ export default defineConfig({
         "task-discussion-media.spec.ts",
         "task-discussion-rich-text.spec.ts",
         "time-format.spec.ts",
+        "voice-messages.spec.ts",
       ],
       // route.fetch() does not preserve a multipart upload on WebKit, so its
       // lost-response simulation belongs to the Chromium transport suite.

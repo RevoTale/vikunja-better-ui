@@ -1,0 +1,44 @@
+"Only server-configured provider choices are exposed to the signed-in browser."
+type VoiceProvider {
+  id: ID!
+  label: String!
+}
+
+"One transcription attempt. Success returns text, including an empty string for silence."
+type VoiceTranscription {
+  text: String
+  message: String
+  retryable: Boolean!
+  retryAfterSeconds: Int!
+}
+
+"A local draft upload or a stored task attachment. Supply exactly one source."
+input TranscribeVoiceInput {
+  csrfToken: String!
+  providerId: ID!
+  file: Upload
+  taskId: ID
+  attachmentId: ID
+}
+
+"Add a transcript to the current description of an active task."
+input SaveVoiceDescriptionInput {
+  csrfToken: String!
+  taskId: ID!
+  "Exact current HTML. A concurrent description edit causes a conflict."
+  expectedDescription: String!
+  "Description HTML with the transcript. Other fields are preserved."
+  description: String!
+}
+
+extend type Query {
+  "Return configured transcription providers for this session. An empty list still permits voice recording."
+  voiceProviders: [VoiceProvider!]!
+}
+
+extend type Mutation {
+  "Transcribe one file using the selected provider. Existing attachments are fetched with the current caller's access."
+  transcribeVoice(input: TranscribeVoiceInput!): VoiceTranscription!
+  "Save the updated description only when the current HTML still matches and the task is active."
+  saveVoiceDescription(input: SaveVoiceDescriptionInput!): Boolean!
+}

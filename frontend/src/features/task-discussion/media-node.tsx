@@ -1,3 +1,4 @@
+import { useQuery } from "@apollo/client/react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import {
   $getNodeByKey,
@@ -9,12 +10,15 @@ import {
   type DOMExportOutput,
   type NodeKey,
 } from "lexical";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useContext, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SessionDocument } from "@/graphql/graphql";
 import { type MediaData, mediaFromElement } from "./media-html";
 import { MediaPreview } from "./media-preview";
 import { mediaReference } from "./media-reference";
+import { type VoiceMetadata, voiceAttributes } from "./voice-html";
+import { EditorVoiceContext, VoiceAccessContext, VoiceTranscript } from "./voice-transcript";
 
 const mediaState = createState("media", {
   parse(value: unknown): MediaData {
@@ -29,6 +33,10 @@ const mediaState = createState("media", {
       kind: candidate.kind === "audio" || candidate.kind === "video" ? candidate.kind : "image",
       name: typeof candidate.name === "string" ? candidate.name : "",
       alt: typeof candidate.alt === "string" ? candidate.alt : "",
+      voice:
+        candidate.voice && typeof candidate.voice.provider === "string"
+          ? candidate.voice
+          : undefined,
     };
   },
 });
@@ -80,6 +88,7 @@ export class MediaNode extends DecoratorNode<ReactNode> {
     const element = document.createElement("a");
     element.href = data.source;
     element.setAttribute("data-media-kind", data.kind);
+    voiceAttributes(element, data.voice);
     element.textContent = data.name || `${data.kind} attachment`;
     return { element };
   }
@@ -99,6 +108,9 @@ function EditableMedia({ nodeKey, data }: { nodeKey: NodeKey; data: MediaData })
   return (
     <figure className="my-3 space-y-2 rounded-md border p-2" contentEditable={false}>
       {data.source ? <MediaPreview {...data} /> : <p role="status">Uploading {data.name}…</p>}
+      {data.source && data.voice && (
+        <EditableVoice nodeKey={nodeKey} source={data.source} voice={data.voice} />
+      )}
       {data.kind === "image" && data.source ? (
         <label className="block text-sm" htmlFor={altInputId}>
           Image alternative text
@@ -127,5 +139,46 @@ function EditableMedia({ nodeKey, data }: { nodeKey: NodeKey; data: MediaData })
         Removing this reference does not delete the task attachment.
       </p>
     </figure>
+  );
+}
+
+function EditableVoice({
+  nodeKey,
+  source,
+  voice,
+}: {
+  nodeKey: NodeKey;
+  source: string;
+  voice: VoiceMetadata;
+}) {
+  const csrfToken = useContext(EditorVoiceContext);
+  const { data } = useQuery(SessionDocument, { skip: !csrfToken, fetchPolicy: "cache-first" });
+  const userId = data?.session.vikunjaUser?.id;
+  const [editor] = useLexicalComposerContext();
+  return (
+    <VoiceAccessContext.Provider
+      value={
+        csrfToken && userId
+          ? {
+              csrfToken,
+              draft: true,
+              userId,
+              persist: (_source, transcript) =>
+                new Promise<void>((resolve) => {
+                  editor.update(
+                    () => {
+                      const node = $getNodeByKey(nodeKey);
+                      if (node instanceof MediaNode && node.isAttached())
+                        node.setMedia({ ...node.getMedia(), voice: { ...voice, transcript } });
+                    },
+                    { onUpdate: resolve },
+                  );
+                }),
+            }
+          : null
+      }
+    >
+      <VoiceTranscript source={source} voice={voice} />
+    </VoiceAccessContext.Provider>
   );
 }

@@ -16,6 +16,7 @@ import { EditorMedia } from "./editor-media";
 import { EditorToolbar } from "./editor-toolbar";
 import { cleanComment } from "./html";
 import type { UploadEditVersion } from "./use-media-upload";
+import { EditorVoiceContext } from "./voice-transcript";
 import "./discussion.css";
 
 export function DiscussionEditor({
@@ -59,53 +60,55 @@ export function DiscussionEditor({
     }),
   );
   return (
-    <LexicalExtensionComposer extension={extension} contentEditable={null}>
-      <fieldset
-        disabled={disabled}
-        className={compact ? "min-w-0" : "min-w-0 rounded-lg border bg-background"}
-      >
-        <legend className="sr-only">{label} editor</legend>
-        {compact ? null : <EditorToolbar />}
-        {taskId && csrfToken && onBusyChange ? (
-          <EditorMedia
-            editVersion={editVersion}
-            taskId={taskId}
-            csrfToken={csrfToken}
-            onBusyChange={onBusyChange}
+    <EditorVoiceContext.Provider value={editVersion ? csrfToken : undefined}>
+      <LexicalExtensionComposer extension={extension} contentEditable={null}>
+        <fieldset
+          disabled={disabled}
+          className={compact ? "min-w-0" : "min-w-0 rounded-lg border bg-background"}
+        >
+          <legend className="sr-only">{label} editor</legend>
+          {compact ? null : <EditorToolbar />}
+          {taskId && csrfToken && onBusyChange ? (
+            <EditorMedia
+              editVersion={editVersion}
+              taskId={taskId}
+              csrfToken={csrfToken}
+              onBusyChange={onBusyChange}
+            />
+          ) : null}
+          {draftImages && <DraftImagePicker files={draftImages} />}
+          {pasteNotice ? (
+            <p role="status" className="p-2 text-sm">
+              {pasteNotice}
+            </p>
+          ) : null}
+          <ContentEditable
+            aria-label={label}
+            aria-multiline
+            className={
+              compact
+                ? "discussion-rich-text min-h-12 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                : "discussion-rich-text min-h-32 rounded-b-lg p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            }
           />
-        ) : null}
-        {draftImages && <DraftImagePicker files={draftImages} />}
-        {pasteNotice ? (
-          <p role="status" className="p-2 text-sm">
-            {pasteNotice}
-          </p>
-        ) : null}
-        <ContentEditable
-          aria-label={label}
-          aria-multiline
-          className={
-            compact
-              ? "discussion-rich-text min-h-12 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              : "discussion-rich-text min-h-32 rounded-b-lg p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          }
+        </fieldset>
+        <EditorBehavior
+          mediaEnabled={Boolean(draftImages || (taskId && csrfToken && onBusyChange))}
+          disabled={disabled}
+          focusOnMount={focusOnMount}
+          onPasteNotice={setPasteNotice}
         />
-      </fieldset>
-      <EditorBehavior
-        mediaEnabled={Boolean(draftImages || (taskId && csrfToken && onBusyChange))}
-        disabled={disabled}
-        focusOnMount={focusOnMount}
-        onPasteNotice={setPasteNotice}
-      />
-      <HorizontalRulePlugin />
-      <EditorMarkdown />
-      <EditorEmojiShortcodes />
-      <OnChangePlugin
-        ignoreSelectionChange
-        onChange={(_, editor, tags) => {
-          if (tags.has("vbu:initial-content")) return;
-          editor.read(() => onChange(cleanComment($generateHtmlFromNodes(editor))));
-        }}
-      />
-    </LexicalExtensionComposer>
+        <HorizontalRulePlugin />
+        <EditorMarkdown />
+        <EditorEmojiShortcodes />
+        <OnChangePlugin
+          ignoreSelectionChange
+          onChange={(_, editor, tags) => {
+            if (tags.has("vbu:initial-content")) return;
+            editor.read(() => onChange(cleanComment($generateHtmlFromNodes(editor))));
+          }}
+        />
+      </LexicalExtensionComposer>
+    </EditorVoiceContext.Provider>
   );
 }

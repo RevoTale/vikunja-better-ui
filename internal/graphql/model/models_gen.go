@@ -326,6 +326,16 @@ type RepairTaskReferencesInput struct {
 	TargetIds []string `json:"targetIds"`
 }
 
+// Add a transcript to the current description of an active task.
+type SaveVoiceDescriptionInput struct {
+	CsrfToken string `json:"csrfToken"`
+	TaskID    string `json:"taskId"`
+	// Exact current HTML. A concurrent description edit causes a conflict.
+	ExpectedDescription string `json:"expectedDescription"`
+	// Description HTML with the transcript. Other fields are preserved.
+	Description string `json:"description"`
+}
+
 // State of the personal-token browser session. The upstream credential is never returned.
 type Session struct {
 	Use12HourTime bool         `json:"use12HourTime"`
@@ -543,6 +553,15 @@ type TaskReuseValues struct {
 	StartTime               *LocalTime   `json:"startTime,omitempty"`
 }
 
+// A local draft upload or a stored task attachment. Supply exactly one source.
+type TranscribeVoiceInput struct {
+	CsrfToken    string          `json:"csrfToken"`
+	ProviderID   string          `json:"providerId"`
+	File         *graphql.Upload `json:"file,omitempty"`
+	TaskID       *string         `json:"taskId,omitempty"`
+	AttachmentID *string         `json:"attachmentId,omitempty"`
+}
+
 // Use the unexpired session-bound capability from a supported completion; no arbitrary task reopening.
 type UndoTaskCompletionInput struct {
 	CsrfToken  string `json:"csrfToken"`
@@ -595,6 +614,20 @@ type VikunjaUser struct {
 	Timezone         string  `json:"timezone"`
 	WeekStart        int     `json:"weekStart"`
 	DefaultProjectID *string `json:"defaultProjectId,omitempty"`
+}
+
+// Only server-configured provider choices are exposed to the signed-in browser.
+type VoiceProvider struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+}
+
+// One transcription attempt. Success returns text, including an empty string for silence.
+type VoiceTranscription struct {
+	Text              *string `json:"text,omitempty"`
+	Message           *string `json:"message,omitempty"`
+	Retryable         bool    `json:"retryable"`
+	RetryAfterSeconds int     `json:"retryAfterSeconds"`
 }
 
 // One local calendar day containing persisted tasks and separately identified recurrence projections.

@@ -1,66 +1,60 @@
 # Voice messages
 
-## Requested on 2026-12-04
+[ADR-015](../decisions/0015-voice-messages.md) records the accepted workflow.
 
-- The microphone belongs in task comments and replies, the creation form, and
-  inline and full description editing. Use Telegram's documented microphone,
-  hands-free recording, and pause/resume as interaction references.
-- Keep the full audio available for playback, including material captured before
-  an interruption. Reacquire the microphone while the recording page can still
-  run. Keep a local recovery draft when server storage is unavailable and show
-  the actual save state.
-- Request transcription immediately on intentional release. Use the same provider
-  contract for local and hosted services. Show the full transcript as an
-  expandable quote below the player.
+## Record and save
 
-## Hold to record and release to send
+- Hold the microphone and release to send. Space provides the same gesture on
+  the keyboard. Slide up to keep recording hands-free. Then pause or resume
+  with the separate button, and press the square to send.
+- In discussion, release creates a standalone voice comment or reply. Typed
+  text stays in the composer. In a description, release inserts the playable
+  recording. Save changes or create the task to publish the description.
+- While recording, Better UI checkpoints PCM in browser IndexedDB. On a
+  disconnected microphone the open page attempts to reacquire it. If recording
+  must end, existing tasks receive a native audio attachment when Vikunja is
+  reachable. The editor offers the recovered recording for explicit sending.
+  Before task creation and when upload fails, recovery uses this browser.
+  A closed or suspended page can only recover checkpoints already saved.
+- The generated WAV plays through the existing authenticated attachment stream.
+  Each recording is bounded by the existing 20 MiB attachment limit. Uncertain
+  uploads can be reconciled by filename and size before another upload.
 
-Clarified on 2026-12-04. Holding the microphone starts recording. Releasing
-it after speaking sends the voice message without a confirmation or playback
-step. The release is an explicit send action, including for transcription.
+Browser recording needs a trusted HTTPS origin and microphone permission.
+Localhost also works in supported browsers. Private WireGuard HTTP on an IP
+address can still play saved attachments but browsers restrict its microphone.
 
-- In discussion, release sends the voice message to the current task or reply.
-  Any separately typed text stays in the composer.
-- In task forms, release inserts the voice message into the description and
-  starts transcription. Creating the task or saving its other fields still
-  follows the form's own action.
-- If the microphone disconnects or the browser interrupts the recording,
-  recover and autosave the captured audio. Only an intentional send publishes
-  a discussion message.
+## Transcribe
 
-## Proposed storage and request flow
+Go sends multipart audio and the configured model to
+`POST /v1/audio/transcriptions` with `response_format=json`. The response
+contains a text field. Configure one or more endpoints using
+`APP_TRANSCRIPTION_PROVIDERS`. A provider sees the audio if selected. An
+authenticated provider uses HTTPS and its credential stays on the server.
+With no providers the microphone still records and saves audio.
 
-1. Checkpoint audio in browser storage during recording. A disconnected
-   microphone ends the current segment. Reacquisition can start a new segment
-   while the page can run. Test that recovered sound is playable before treating
-   the draft as a valid attachment. A closed or suspended page can only recover
-   previously checkpointed data.
-2. For an existing task, finalize and try to upload the recording through the
-   existing authenticated GraphQL attachment flow. Keep the local draft until
-   upload is confirmed. Retain an existing attachment reference when retrying a
-   failed comment or description write. For an uncertain upload, reconcile
-   attachment metadata before sending the file again. The editor should indicate
-   whether the recording is local or saved as a Vikunja attachment.
-3. Before task creation there is no task ID for the upstream attachment route.
-   Keep the audio and its transcript in the browser draft until creation
-   succeeds, then attach the file and save both in the description. An
-   interruption alone does not create a task or publish a comment.
-4. On release, Go sends the audio to a configured OpenAI-compatible
-   `POST /v1/audio/transcriptions` endpoint and reads its full text response.
-   The provider supplies the model. Provider configuration and credentials stay
-   on the server. Preserve audio when transcription fails and allow a retry.
-5. Persist the attachment reference and the transcript in the corresponding
-   Vikunja comment or description. Verify the HTML round trip through the
-   supported Vikunja API before choosing its markup. Better UI renders the
-   transcript as a collapsible quote linked to the recording.
+The first request starts on release. A transient failure can retry after
+10, 30 and 90 seconds with up to 1.5 seconds of jitter and respect for a longer
+`Retry-After`. The browser saves the attempt count and next time. When the
+task is open and the browser reconnects, or when the same browser opens it
+again after a restart, pending recordings can resume with the original file.
+Errors such as invalid credentials, invalid audio and exhausted quota stop
+automatic retries. After correcting the problem, Retry transcription reuses
+the original attachment. Native audio playback remains available.
 
-## Evidence and acceptance
+Vikunja stores the transcript as HTML metadata on the audio attachment link in
+the task description or comment. Better UI shows its full text in an expandable
+quote. Pending work resumes using the caller's current Vikunja session and the
+browser that authorized using the provider. An existing transcript is checked
+before saving. Where Web Locks are available they serialize competing attempts
+for a recording across tabs. An ambiguous provider response can still repeat
+compute if the provider lacks idempotency support.
 
-This is a proposed workflow. The existing
-[attachment contract](task-discussion-api.md) handles
-completed files for tasks with a known ID. It has no append operation. Production
-microphone recovery and the transcript HTML round trip have yet to be verified.
-Acceptance should cover disconnect and reconnect, tab suspension or closure,
-upload ambiguity, release-to-send without confirmation, task creation without
-an ID, and provider failure with the
-original audio still playable.
+## Evidence
+
+The repository implements recording, attachment streaming, and browser-driven
+retry. The focused Playwright scenario runs against Vikunja 2.8.0 with
+synthetic microphone audio and a simulated transcription failure. It checks the
+native attachment and transcript round trip across reload. The Go service test
+verifies multipart audio and the provider's retry response. Physical microphone
+and deployment acceptance are separate from those checks.

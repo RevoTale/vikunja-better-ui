@@ -1,6 +1,14 @@
 import { type MediaKind, mediaReference } from "./media-reference";
 
-export type MediaData = { source: string; kind: MediaKind; name: string; alt: string };
+import { type VoiceMetadata, voiceFromElement } from "./voice-html";
+
+export type MediaData = {
+  source: string;
+  kind: MediaKind;
+  name: string;
+  alt: string;
+  voice?: VoiceMetadata | undefined;
+};
 
 export function mediaFromElement(element: HTMLElement): MediaData | null {
   if (element.tagName === "IMG") {
@@ -12,7 +20,13 @@ export function mediaFromElement(element: HTMLElement): MediaData | null {
   const kind = element.getAttribute("data-media-kind");
   const source = element.getAttribute("href") ?? "";
   return element.tagName === "A" && (kind === "audio" || kind === "video") && mediaReference(source)
-    ? { source, kind, name: element.textContent ?? "", alt: "" }
+    ? {
+        source,
+        kind,
+        name: element.textContent ?? "",
+        alt: "",
+        voice: kind === "audio" ? voiceFromElement(element) : undefined,
+      }
     : null;
 }
 

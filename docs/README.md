@@ -19,6 +19,7 @@ Where only part of a decision has shipped, the record identifies that boundary.
 
 | ADR | Decision |
 | --- | --- |
+| [015](decisions/0015-voice-messages.md) | Keep voice audio and transcripts in Vikunja and resume transcription through the browser session. |
 | [014](decisions/0014-description-images.md) | Insert native task attachments into descriptions during creation and editing. |
 | [013](decisions/0013-personal-token-login.md) | Use a personal Vikunja token for each browser session, including over private HTTP. |
 | [012](decisions/0012-vikunja-2.8-compatibility.md) | Require Vikunja 2.8 and follow its task deletion, reminders and MCP contracts. |

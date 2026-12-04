@@ -497,6 +497,8 @@ See the [token login configuration](docs/specs/personal-token-login.md#deploymen
 | `APP_VIKUNJA_PUBLIC_URL` | With HTTP transport in production | Public native Vikunja base URL, including its base path, for task references and stored image URLs. Defaults to `APP_VIKUNJA_URL`. HTTPS is required in production. |
 | `APP_VIKUNJA_API_TOKEN` | For anonymous activity | Dedicated read-only token for enabled public activity snapshots. Private reads, writes and downloads use the signed-in user's token. |
 | `APP_SESSION_SECRET` | Yes | Base64 value decoding to at least 32 random bytes. |
+| `APP_TRANSCRIPTION_PROVIDERS` | No | JSON array of OpenAI-compatible speech providers. See [Voice messages](#voice-messages). |
+| `APP_TRANSCRIPTION_KEY_*` | For providers that name a key | Bearer token selected by the provider’s `tokenEnv`. |
 | `APP_HTTP_ADDR` | No | Listen address; defaults to `:8080`. |
 | `APP_LOG_LEVEL` | No | `debug`, `info`, `warn`, or `error`; defaults to `info`. |
 | `APP_MCP_ENABLED` | No | `true` enables the in-development remote `/mcp` endpoint; `false` by default. Uses each caller's Vikunja API token, never the app token. |
@@ -1333,3 +1335,28 @@ Share next to Reply; Copy link remains in the comment menu. Supported devices op
 their share sheet; other browsers copy the link or offer manual copying. Shared
 links retain existing access requirements and do not publish private data.
 See [Share links](docs/specs/share-links.md) for behavior and limitations.
+
+## Voice messages
+
+Use a trusted HTTPS origin and grant microphone permission. Hold the
+microphone and release to send in a discussion or insert audio into a task
+description. Playback works with or without transcription.
+
+For LocalAI, set `APP_TRANSCRIPTION_PROVIDERS` to JSON like this. Use the
+address reachable from the Better UI container and your configured model name.
+
+```json
+[
+  {
+    "id": "local",
+    "label": "LocalAI",
+    "endpoint": "http://localai:8080/v1/audio/transcriptions",
+    "model": "whisper"
+  }
+]
+```
+
+For an authenticated provider, use HTTPS, add
+`"tokenEnv": "APP_TRANSCRIPTION_KEY_PROVIDER"` and set that variable on the
+server. Select **Audio only** in the editor to skip transcription. See
+[recording and retry behavior](docs/specs/voice-messages.md).

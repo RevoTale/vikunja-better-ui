@@ -56,6 +56,7 @@ type Config struct {
 	Use12HourTime                bool
 	MCPEnabled                   bool
 	MCPFallbackTimezone          string
+	TranscriptionProviders       []TranscriptionProvider
 }
 
 // LookupFunc reads an environment variable without coupling validation to the process.
@@ -122,7 +123,7 @@ func Load(lookup LookupFunc) (Config, error) {
 		return Config{}, errors.New("APP_VIKUNJA_API_TOKEN is required for anonymous activity")
 	}
 
-	return configuration, nil
+	return loadTranscription(configuration, lookup)
 }
 
 func parseApplicationPublicURL(lookup LookupFunc, environment Environment) (*url.URL, error) {
