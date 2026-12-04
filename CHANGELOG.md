@@ -1,9 +1,18 @@
 # Changelog
 
-## [4.0.2](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.0.2) - 2026-11-21
+## [4.1.0](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.1.0) - 2026-12-04
+
+### ❤️ Thanks to all contributors! ❤️
+
+@l-you
+
+### ✨ Features
+
+- feat(tasks): smooth loading and add description images [[#173](https://github.com/RevoTale/vikunja-better-ui/pull/173)]
 
 ### Misc
 
+- fix(deps): update dependency @apollo/client to v4.3.8 [[#163](https://github.com/RevoTale/vikunja-better-ui/pull/163)]
 - chore(deps): update postgres:18.6-trixie docker digest to e3d24f6 [[#156](https://github.com/RevoTale/vikunja-better-ui/pull/156)]
 - fix(deps): update dependency graphql to v17.1.0 [[#154](https://github.com/RevoTale/vikunja-better-ui/pull/154)]
 - chore(deps): update dependency @biomejs/biome to v2.6.7 [[#153](https://github.com/RevoTale/vikunja-better-ui/pull/153)]
