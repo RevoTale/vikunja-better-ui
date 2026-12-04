@@ -3,6 +3,23 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { Plugin } from "vite";
 
+type ShellAsset = { type: "asset" } | { type: "chunk"; imports: string[] };
+
+function shellAssets(html: string, bundle: Partial<Record<string, ShellAsset>>) {
+  const files = new Set<string>();
+  function include(file: string) {
+    const item = bundle[file];
+    if (files.has(file) || !item) return;
+    files.add(file);
+    if (item.type === "chunk") item.imports.forEach(include);
+  }
+  // The built HTML names the entry scripts, preloads and styles needed offline.
+  for (const match of html.matchAll(/\b(?:src|href)="\/(assets\/[^"]+)"/g)) {
+    if (match[1]) include(match[1]);
+  }
+  return [...files].map((file) => `/${file}`);
+}
+
 export function offlineShellPlugin(): Plugin {
   let root = "";
   return {
@@ -36,9 +53,7 @@ export function offlineShellPlugin(): Plugin {
       );
       const assets = [
         "/index.html",
-        ...Object.keys(bundle)
-          .filter((name) => name.startsWith("assets/") && !name.endsWith(".map"))
-          .map((name) => `/${name}`),
+        ...shellAssets(html.source, bundle),
         ...publicFiles.map((name) => `/${name}`),
       ];
       this.emitFile({

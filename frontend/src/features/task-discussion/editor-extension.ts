@@ -15,6 +15,7 @@ import {
   configExtension,
   defineExtension,
 } from "lexical";
+import { DraftImageNode } from "./draft-image-node";
 import { registerDiscussionLinks } from "./editor-autolinks";
 import { editorDocument, safeLink } from "./html";
 import { MediaNode } from "./media-node";
@@ -27,7 +28,7 @@ export function createDiscussionExtension(
     name: "vbu/discussion",
     // Register before HTML import; late transforms reprocess existing code blocks.
     register: (editor) => registerDiscussionLinks(editor, links.origin, links.resolveTitle),
-    nodes: [HorizontalRuleNode, MediaNode],
+    nodes: [HorizontalRuleNode, MediaNode, DraftImageNode],
     dependencies: [
       RichTextExtension,
       HistoryExtension,

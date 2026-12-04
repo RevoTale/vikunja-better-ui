@@ -397,6 +397,8 @@ type TaskAttachment struct {
 	SizeBytes  float64 `json:"sizeBytes"`
 	ContentURL string  `json:"contentUrl"`
 	SourceURL  string  `json:"sourceUrl"`
+	// After a confirmed version-checked upload, use this token for the next upload or save. It checks the original task fields while allowing Vikunja to advance its upload timestamp asynchronously. Null on list reads or uploads without an edit token.
+	ConfirmedTaskVersion *string `json:"confirmedTaskVersion,omitempty"`
 }
 
 // One upstream attachment metadata page; binary contents are fetched separately.
@@ -582,6 +584,8 @@ type UploadTaskMediaInput struct {
 	CsrfToken string         `json:"csrfToken"`
 	TaskID    string         `json:"taskId"`
 	File      graphql.Upload `json:"file"`
+	// Optional original edit token. A stale token rejects the upload before storing the file. Omit for standalone attachment uploads.
+	ExpectedTaskVersion *string `json:"expectedTaskVersion,omitempty"`
 }
 
 // The signed-in token owner's Vikunja profile and calendar preferences.

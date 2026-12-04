@@ -157,3 +157,11 @@ or recursively fetching ancestors. This does not block the quoted text.
 
 No database, server-side reply table, attachment deletion, reaction mutation or
 cross-task comment query belongs in this module.
+
+Description editors can include an expected task version in an attachment
+upload. The resolver reads the task once to check that version before uploading.
+A confirmed upload returns a version for the next upload or description save.
+It still checks the task's editable fields when Vikunja advances its update
+timestamp asynchronously after storing the attachment. Standalone uploads omit
+the expected version. Description HTML stores the native attachment reference,
+and the browser displays the image through the authenticated media route.

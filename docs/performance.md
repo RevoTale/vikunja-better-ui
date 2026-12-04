@@ -101,11 +101,17 @@ The Vite production bundle is generated under the ignored
 build. The frontend source, public metadata, and lockfile are the canonical
 inputs; production chunks are not committed generated source.
 
-The measured arm64 bundle is 912,859 bytes across 48 files, or 286,918 bytes
-when each file is gzip-compressed. Embedding it adds about 896 KiB to the
-stripped binary. Go emits embedded files as read-only binary data, so this is
-not a matching permanent Go heap allocation. The 2.7 KiB `index.html` is read
-once at handler construction; other assets are streamed from `embed.FS`.
+On 2026-12-04, using the combined release branch and Vite 8.4.1, the entry
+script fell from 769.30 kB to 739.71 kB minified (233.55 to 224.59 kB gzip as
+reported by Vite). The frontend uses the same shadcn class merger in application
+wrappers and generated components. The offline install manifest fell from
+82 paths and 2.30 MB of listed files to 10 paths and 0.88 MB. This includes HTML
+and icons and is counted before compression, HTTP cache reuse or redirects.
+It measures eligible resources rather than browser transfer time. Browser tests
+cover delayed startup, client-side Back and opening a task link offline.
+
+Go emits embedded files as read-only binary data. The server reads
+`index.html` once at handler construction and streams other assets from `embed.FS`.
 
 Moving the same files beside the binary would reduce the binary by roughly the
 bundle size but would not remove them from the container image or Linux page
@@ -193,7 +199,7 @@ diagnostic listener only as an explicitly reviewed change.
 | Group Week pages directly instead of copying all tasks into an aggregate slice | Keeps bounded concurrent page loading while removing a second full task array and intermediate candidate list | Kept |
 | Coalesce identical metadata reads only while in flight | Concurrent GraphQL/session work shares an upstream call without retaining data after completion | Kept; zero TTL |
 | Add a server-side TTL task cache | Would reduce repeat traffic but could show completed or newly scheduled tasks as current | Rejected; Apollo performs a mandatory background refresh instead |
-| Serve the Vite bundle outside the Go binary | Saves about 896 KiB in the binary but leaves equivalent image and file-cache storage while adding version-skew risk | Rejected; keep one atomic embedded artifact |
+| Serve the Vite bundle outside the Go binary | Reduces binary size by the static asset size with equivalent image and file-cache storage and increased version-skew risk | Rejected; keep one atomic embedded artifact |
 | Use `bytes.Reader` for decoded session and capability payloads | Removed one session allocation without changing token formats | Kept |
 | Replace URL string join and parse with `URL.JoinPath` | Only a few hundred bytes changed on a 3.4 MiB operation; timing stayed inside noise | Reverted |
 | Use `encoding/json/v2` | Go 1.26 still marks it experimental and outside the Go 1 compatibility promise | Rejected |

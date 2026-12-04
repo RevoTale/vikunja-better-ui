@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { safeLink } from "./html";
+import { describe, expect, it, vi } from "vitest";
+import { cleanComment, hasUnsupportedContent, safeLink } from "./html";
+
+vi.mock("dompurify", () => ({ default: { sanitize: () => null } }));
+
+it("keeps an existing draft read-only when the sanitizer cannot produce a fragment", () => {
+  expect(hasUnsupportedContent("<p>Existing description</p>")).toBe(true);
+  expect(hasUnsupportedContent("")).toBe(false);
+  expect(cleanComment("<p>Existing description</p>")).toBe("");
+});
 
 describe("discussion links", () => {
   it.each([

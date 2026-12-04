@@ -31,7 +31,7 @@ export function EditorBehavior({
             if (event.clipboardData.files.length) {
               if (mediaEnabled) return false;
               event.preventDefault();
-              onPasteNotice("Upload media in the task discussion after creation.");
+              onPasteNotice("File insertion is unavailable in this editor.");
               return true;
             }
             event.preventDefault();
@@ -45,7 +45,7 @@ export function EditorBehavior({
           (event) => {
             if (mediaEnabled || !event.dataTransfer?.files.length) return false;
             event.preventDefault();
-            onPasteNotice("Upload media in the task discussion after creation.");
+            onPasteNotice("File insertion is unavailable in this editor.");
             return true;
           },
           COMMAND_PRIORITY_CRITICAL,

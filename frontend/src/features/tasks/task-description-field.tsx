@@ -9,12 +9,21 @@ const Editor = lazy(() =>
   })),
 );
 
+export type ExistingDescriptionMedia = {
+  editVersion: { expected: string; confirm: (version: string) => void };
+  taskId: string;
+  csrfToken: string | undefined;
+  onBusyChange: (busy: boolean) => void;
+};
+
 export function TaskDescriptionField({
   initialHtml = "",
   disabled = false,
+  media,
 }: {
   initialHtml?: string;
   disabled?: boolean;
+  media?: ExistingDescriptionMedia | undefined;
 }) {
   // Preserve the exact upstream value until a content edit, including while the editor loads.
   const [html, setHtml] = useState(initialHtml);
@@ -43,6 +52,7 @@ export function TaskDescriptionField({
       ) : activated ? (
         <Suspense fallback={<EditorLoading media={false} />}>
           <Editor
+            {...media}
             initialHtml={initialHtml}
             label="Description"
             disabled={disabled}
@@ -50,9 +60,6 @@ export function TaskDescriptionField({
           />
         </Suspense>
       ) : null}
-      <p className="text-xs text-muted-foreground">
-        Media uploads are available in the task discussion after creation.
-      </p>
     </details>
   );
 }

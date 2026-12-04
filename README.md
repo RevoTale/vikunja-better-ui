@@ -281,8 +281,7 @@ AM/PM. Time inputs accept `HH:mm` or four digits (for example `2107`); in 12h
 mode, select AM/PM beside the hour/minute field. Stored values remain canonical
 24h times. Invalid or incomplete input cannot submit the previous valid time.
 
-The description keeps the same rich-text styling without a large formatting
-toolbar; existing formatting and keyboard shortcuts remain available. Links and
+The description editor includes the formatting toolbar and keyboard shortcuts. Links and
 media controls stay interactive. Title Enter saves and Escape cancels; description
 newlines never submit. **Save** confirms an edit; Cancel leaves the task unchanged.
 Click Properties values to edit priority, project, labels, Job/recurrence and dates
@@ -729,7 +728,10 @@ the existing task editing workflow. Creation and editing use the shared rich-tex
 editor for descriptions, including emoji, code, tables and formatting. An untouched
 description is submitted exactly as loaded, not reserialized on focus. Unsupported
 native formatting is read-only here so other field edits cannot discard it; edit
-that description in Vikunja. Media uploads remain in Discussion after creation.
+that description in Vikunja. Paste, drop or choose an image directly in the description. During creation the image
+stays in the browser until you submit. If an upload fails, keep the tab open and
+retry on the created task. In an existing task the upload creates an attachment
+immediately. Save inserts it into the description.
 
 The creation mutations accept `descriptionFormat: HTML` for rich descriptions.
 Omitting it keeps the existing `MARKDOWN` conversion behavior for API callers.
@@ -1108,32 +1110,7 @@ the complete E2E entrypoint.
 
 ### Automated dependency updates
 
-Renovate extends the RevoTale organization preset, which follows the official
-`config:best-practices` preset. In particular, npm releases must be at least
-three days old before Renovate creates a branch; pnpm independently rejects
-packages newer than one day during every frozen install. The Dependency
-Dashboard shows updates waiting for either policy. This repository uses only
-Renovate's built-in Dockerfile, Dev Container, npm, and Go module managers.
-
-Renovate groups runtime updates so Go, Node.js, and pnpm pins change together.
-Go module updates run `go mod tidy`, npm updates deduplicate the pnpm lockfile,
-and major upgrades stay in separate PRs labeled `breaking`. Renovate-hosted
-does not run arbitrary repository generation commands, so CI still requires
-committed GraphQL and route output to remain unchanged. The Vite production
-bundle is built during CI and is deliberately not committed; dependency
-updates that only change chunk contents or hashes therefore do not create
-generated-source drift. A tool upgrade that changes committed generated source
-still needs a reviewed follow-up commit rather than bypassing `task gen:check`.
-
-The production and development images copy pnpm from the official,
-digest-pinned pnpm image. The frontend build runs on the separately pinned
-Node.js image, also used by Woodpecker checks. Task and golangci-lint are
-isolated as standard Go tool dependencies in `tools/go.mod`; the Dev Container
-installs those exact versions with `go install tool`. Woodpecker builds the
-pinned Task command and copies the matching official, digest-pinned
-golangci-lint binary instead of recompiling every linter for each pipeline.
-Gqlgen remains a tool of the application module. No global npm, Corepack,
-custom Renovate manager, or version-check script is required.
+See [Updating dependencies](docs/dependency-updates.md) for version pins, Renovate policy and checks for a combined update.
 
 ### Frontend components
 
@@ -1158,7 +1135,7 @@ separately; `style-src` includes that allowance as a WebKit fallback, while
 
 Locally, `task e2e` downloads the official Vikunja 2.8.0 binary for Linux amd64 or
 arm64, verifies its pinned SHA-256 digest and detached signature, and runs it
-directly with a temporary PostgreSQL 18.6 container. Docker access from the
+directly with a temporary PostgreSQL 19.0 container. Docker access from the
 existing Dev Container is required. PostgreSQL shares its network namespace,
 listens only on a random loopback port, and stores data in tmpfs. Every run
 creates deterministic fixtures and a short-lived scoped token, then removes

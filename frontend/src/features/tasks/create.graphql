@@ -7,6 +7,7 @@ mutation CreateOneTimeTask($input: CreateOneTimeTaskInput!) {
         ...ReferenceLinkingResult
       }
       id
+      description
       title
       kind
       isDone
@@ -40,6 +41,7 @@ mutation CreateRecurringTask($input: CreateRecurringTaskInput!) {
         ...ReferenceLinkingResult
       }
       id
+      description
       title
       kind
       isDone
@@ -79,6 +81,7 @@ mutation CreateJob($input: CreateJobInput!) {
         ...ReferenceLinkingResult
       }
       id
+      description
       title
       kind
       isDone

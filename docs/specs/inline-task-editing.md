@@ -54,3 +54,11 @@ Implement save snapshot tests first, then title/description and property editors
 then real-browser tests for keyboard, formatting, cancellation, conflict and
 mobile overflow. Run focused tests, `task gen:check`, `task validate`, `task test`
 and `task e2e` through the running Dev Container after the final changes.
+
+## Description images
+
+The creation form, full edit form and inline editor accept pasted screenshots,
+dropped images and files chosen from disk. The editor shows the image at the
+insertion point. Save is unavailable while an existing task upload is pending.
+Creation stages files until the task has an ID. See [ADR-014](../decisions/0014-description-images.md)
+for cancellation and retry behavior.

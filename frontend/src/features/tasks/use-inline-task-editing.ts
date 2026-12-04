@@ -91,6 +91,7 @@ export function useInlineTaskEditing(task: InlineTask, refetch: () => Promise<un
   }
   return {
     active,
+    csrfToken: session.data?.session.csrfToken,
     input,
     setInput,
     pending,
