@@ -34,7 +34,9 @@ export function ValidatedField({
         {action}
       </div>
       {children(attributes)}
-      <FieldError id={errorID}>{error}</FieldError>
+      <div className="min-h-5">
+        <FieldError id={errorID}>{error}</FieldError>
+      </div>
     </Field>
   );
 }

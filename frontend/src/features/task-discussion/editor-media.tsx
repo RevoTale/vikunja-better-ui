@@ -6,13 +6,15 @@ import type { DiscussionAttachmentFragment } from "@/graphql/graphql";
 import { AttachmentPicker } from "./attachment-picker";
 import { mediaKind } from "./media-reference";
 import { useMediaClipboard } from "./use-media-clipboard";
-import { useMediaUpload } from "./use-media-upload";
+import { type UploadEditVersion, useMediaUpload } from "./use-media-upload";
 
 export function EditorMedia({
   taskId,
   csrfToken,
   onBusyChange,
+  editVersion,
 }: {
+  editVersion?: UploadEditVersion | undefined;
   taskId: string;
   csrfToken: string;
   onBusyChange: (busy: boolean) => void;
@@ -20,7 +22,7 @@ export function EditorMedia({
   const fileInputId = useId();
   const [showAttachments, setShowAttachments] = useState(false);
   const { editor, insert, uploadFile, busy, uncertain, message, setMessage, allowRetry } =
-    useMediaUpload(taskId, csrfToken, onBusyChange);
+    useMediaUpload(taskId, csrfToken, onBusyChange, editVersion);
   useMediaClipboard(editor, uploadFile, setMessage);
   function insertAttachment(attachment: DiscussionAttachmentFragment) {
     const kind = mediaKind(attachment.mimeType);
@@ -56,7 +58,7 @@ export function EditorMedia({
           <Button
             type="button"
             variant="outline"
-            className="min-h-11"
+            className="min-h-11 transition-colors"
             disabled={busy}
             aria-expanded={showAttachments}
             onClick={() => setShowAttachments(!showAttachments)}

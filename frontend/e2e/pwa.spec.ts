@@ -45,6 +45,9 @@ test("PWA caches only the build and opens deep links offline", async ({ page, ba
     });
     expect(cached).toContain("/index.html");
     expect(cached.some((path) => /^\/(graphql|media|tasks|login)(\/|$)/.test(path))).toBe(false);
+    expect(
+      cached.some((path) => /\/assets\/(?:editor-|Lexical|_virtual_vbu-emoji)/.test(path)),
+    ).toBe(false);
     origin.setAvailable(true);
     await page.getByRole("button", { name: "Retry connection" }).click();
     await expect(page.getByRole("heading", { name: "You're offline" })).toHaveCount(0);

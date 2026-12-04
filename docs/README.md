@@ -6,8 +6,9 @@
 | Trace a request or diagnose an access failure | [Architecture and access](architecture.md) |
 | Set up personal token login over WireGuard | [Login, migration and acceptance](specs/personal-token-login.md) |
 | Work on scheduling or recurrence | [Scheduling examples](specs/task-scheduling-examples.md), [planning UI](specs/task-planning-ui-proposal.md) and [recurring Jobs](specs/recurring-jobs.md) |
-| Change task editing, discussion or sharing | [Inline editing](specs/inline-task-editing.md), [discussion](specs/task-discussion.md) and [share links](specs/share-links.md) |
+| Change task editing, discussion or sharing | [Inline editing](specs/inline-task-editing.md), [discussion](specs/task-discussion.md) and [share links](specs/share-links.md) and [voice messages](specs/voice-messages.md) |
 | Integrate a dashboard or an AI client | [Jobs HTTP API](../README.md#read-only-jobs-integration), [semantic API](specs/semantic-api-and-mcp.md) and [MCP transport](specs/mcp-interface.md) |
+| Update packages or build tools | [Version pins and combined update checks](dependency-updates.md) |
 | Check API compatibility, resource use or a release | [Upstream API audit](specs/upstream-api-audit.md), [performance](performance.md), [quality gates](quality-gates.md) and [CI](woodpecker.md) |
 
 ## Decisions
@@ -18,6 +19,7 @@ Where only part of a decision has shipped, the record identifies that boundary.
 
 | ADR | Decision |
 | --- | --- |
+| [014](decisions/0014-description-images.md) | Insert native task attachments into descriptions during creation and editing. |
 | [013](decisions/0013-personal-token-login.md) | Use a personal Vikunja token for each browser session, including over private HTTP. |
 | [012](decisions/0012-vikunja-2.8-compatibility.md) | Require Vikunja 2.8 and follow its task deletion, reminders and MCP contracts. |
 | [011](decisions/0011-share-links.md) | Share links to existing pages with the recipient's own access. |

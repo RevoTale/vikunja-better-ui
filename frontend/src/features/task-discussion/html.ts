@@ -99,6 +99,7 @@ export function hasUnsupportedContent(html: string): boolean {
     // save. cleanComment uses a separate, restricted rendering allowlist.
     ALLOW_UNKNOWN_PROTOCOLS: true,
   });
+  if (!fragment) return Boolean(html.trim());
   return (
     Array.from(fragment.querySelectorAll("*")).some(unsupportedElement) ||
     fragment.querySelector(
@@ -145,6 +146,7 @@ export function cleanComment(html: string): string {
     ALLOW_DATA_ATTR: false,
     RETURN_DOM_FRAGMENT: true,
   });
+  if (!fragment) return "";
   normalizeRichText(fragment);
   normalizeMedia(fragment);
   for (const link of fragment.querySelectorAll("a")) {

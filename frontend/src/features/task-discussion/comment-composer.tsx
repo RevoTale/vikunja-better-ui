@@ -105,7 +105,7 @@ export function CommentComposer({
       />
       <div className="flex flex-wrap gap-2">
         <Button
-          className="min-h-11"
+          className="min-h-11 transition-colors"
           disabled={
             pending || uploading || uncertain || tooLong || !hasCommentContent(content.body)
           }

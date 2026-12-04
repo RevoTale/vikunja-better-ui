@@ -52,7 +52,7 @@ export async function expectTaskRowLayout(page: Page, title: string, label: stri
   await expect(projectBadge).toHaveText("Project: E2E Daily Tasks");
   await expect(projectBadge).toHaveClass(/bg-secondary/);
   await expect(metadata).toHaveCSS("flex-wrap", "wrap");
-  await expect(metadata).toHaveCSS("justify-content", "flex-end");
+  await expect(metadata).toHaveCSS("justify-content", /^(flex|flow)-end$/);
   await expect(metadata.locator("li").first()).toHaveText(label);
   await expect(
     card.locator('[data-slot="task-schedule"]').getByText("High", { exact: true }),

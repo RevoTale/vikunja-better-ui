@@ -63,6 +63,22 @@ confirmation that every existing loading state implements it.
 
 ### Implemented loading treatments
 
+- Added 2026-12-04. The static document reserves shell geometry while React and
+  the first route are loading. The header and desktop sidebar edges align with
+  the application shell. Back links from task creation and details use client
+  routing, retain the destination's search parameters and keep the shell
+  mounted while the fresh task read runs.
+- Added 2026-12-04. Creation and full editing show the same form-shaped loading
+  treatment. Each route keeps its heading and exit control visible while its
+  initial read runs. Validation reserves a line below the field and reports a
+  summary without moving the form. Failed saves leave the draft mounted, and a
+  confirmed edit stays pending until navigation completes.
+- History keeps the last completed page visible on a page change within the
+  same project. The pending status names the requested and displayed pages,
+  and links from retained rows return to the displayed page. A project change
+  uses the list skeleton while its first result is unavailable.
+  [Reserve layout space](https://web.dev/articles/optimize-cls) and
+  [announce status without changing focus](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA22).
 - Reserve the timezone line before the session arrives. Show an inline skeleton
   while pending and “Timezone unavailable” when no value can be loaded.
 - Use content-shaped placeholders for the initial task list, task details,

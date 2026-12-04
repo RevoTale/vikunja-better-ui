@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-const postgresImage = "postgres:18.6-trixie@sha256:979bccfde35445db618c65107d27d08c6c21339d8dc3ad4c830c6633947be0e4"
+const postgresImage = "postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e"
 
 func (h *harness) startPostgres(ctx context.Context) error {
 	address, err := freeAddress(ctx)
@@ -27,6 +27,8 @@ func (h *harness) startPostgres(ctx context.Context) error {
 	h.databaseContainer = "vbu-e2e-postgres-" + strings.ToLower(rand.Text())
 	// Only this disposable loopback fixture uses trust authentication.
 	if err = h.command(ctx, "docker", "run", "--detach", "--rm", "--name", h.databaseContainer,
+		"--label", "io.l-you.project=vikunja-better-ui", "--label", "io.l-you.run-id="+h.databaseContainer,
+		"--label", "io.l-you.purpose=playwright-postgres", "--label", "io.l-you.data=reproducible",
 		"--network", "container:"+host, "--tmpfs", "/var/lib/postgresql:rw,size=512m",
 		"--env", "POSTGRES_HOST_AUTH_METHOD=trust", "--env", "POSTGRES_USER=vikunja_test",
 		"--env", "POSTGRES_DB=vikunja_test", postgresImage,

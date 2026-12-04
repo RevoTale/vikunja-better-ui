@@ -4,8 +4,10 @@ import { ContentEditable } from "@lexical/react/LexicalContentEditable";
 import { LexicalExtensionComposer } from "@lexical/react/LexicalExtensionComposer";
 import { HorizontalRulePlugin } from "@lexical/react/LexicalHorizontalRulePlugin";
 import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { DraftImagesContext } from "@/features/tasks/description-images";
 import { DiscussionTaskLinkDocument } from "@/graphql/graphql";
+import { DraftImagePicker } from "./draft-image-picker";
 import { EditorBehavior } from "./editor-behavior";
 import { EditorEmojiShortcodes } from "./editor-emoji-shortcodes";
 import { createDiscussionExtension } from "./editor-extension";
@@ -13,6 +15,7 @@ import { EditorMarkdown } from "./editor-markdown";
 import { EditorMedia } from "./editor-media";
 import { EditorToolbar } from "./editor-toolbar";
 import { cleanComment } from "./html";
+import type { UploadEditVersion } from "./use-media-upload";
 import "./discussion.css";
 
 export function DiscussionEditor({
@@ -24,6 +27,7 @@ export function DiscussionEditor({
   taskId,
   csrfToken,
   onBusyChange,
+  editVersion,
   compact = false,
 }: {
   initialHtml: string;
@@ -32,11 +36,13 @@ export function DiscussionEditor({
   onChange: (html: string) => void;
   focusOnMount?: boolean;
   taskId?: string;
-  csrfToken?: string;
+  csrfToken?: string | undefined;
+  editVersion?: UploadEditVersion | undefined;
   onBusyChange?: (busy: boolean) => void;
   compact?: boolean;
 }) {
   const [pasteNotice, setPasteNotice] = useState("");
+  const draftImages = useContext(DraftImagesContext);
   const client = useApolloClient();
   // Initial content is consumed once. Only an explicit reset/restore remounts this editor.
   const [extension] = useState(() =>
@@ -61,8 +67,14 @@ export function DiscussionEditor({
         <legend className="sr-only">{label} editor</legend>
         {compact ? null : <EditorToolbar />}
         {taskId && csrfToken && onBusyChange ? (
-          <EditorMedia taskId={taskId} csrfToken={csrfToken} onBusyChange={onBusyChange} />
+          <EditorMedia
+            editVersion={editVersion}
+            taskId={taskId}
+            csrfToken={csrfToken}
+            onBusyChange={onBusyChange}
+          />
         ) : null}
+        {draftImages && <DraftImagePicker files={draftImages} />}
         {pasteNotice ? (
           <p role="status" className="p-2 text-sm">
             {pasteNotice}
@@ -79,7 +91,7 @@ export function DiscussionEditor({
         />
       </fieldset>
       <EditorBehavior
-        mediaEnabled={Boolean(taskId && csrfToken && onBusyChange)}
+        mediaEnabled={Boolean(draftImages || (taskId && csrfToken && onBusyChange))}
         disabled={disabled}
         focusOnMount={focusOnMount}
         onPasteNotice={setPasteNotice}

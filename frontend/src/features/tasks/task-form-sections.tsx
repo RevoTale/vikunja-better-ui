@@ -3,7 +3,7 @@ import { AppInput } from "@/components/app-input";
 import { AppSelect } from "@/components/app-select";
 import { Button } from "@/components/ui/button";
 import type { TaskCreationValues } from "./task-creation-values";
-import { TaskDescriptionField } from "./task-description-field";
+import { type ExistingDescriptionMedia, TaskDescriptionField } from "./task-description-field";
 import { TaskFormSection } from "./task-form-section";
 import type { CreationBaseType, TaskFormErrors } from "./task-form-validation";
 import type { TaskLabel } from "./task-label-options";
@@ -31,6 +31,7 @@ export function TaskFormSections({
   values,
   onFieldChange,
   description,
+  media,
   disabled = false,
   titleRequired = false,
   children,
@@ -42,6 +43,7 @@ export function TaskFormSections({
   initialLabels: readonly TaskLabel[];
   onLabelsPending: (pending: boolean) => void;
   description?: string;
+  media?: ExistingDescriptionMedia;
   disabled?: boolean;
   titleRequired?: boolean;
   children: ReactNode;
@@ -82,7 +84,7 @@ export function TaskFormSections({
             />
           )}
         </ValidatedField>
-        <TaskDescriptionField initialHtml={description ?? ""} disabled={disabled} />
+        <TaskDescriptionField media={media} initialHtml={description ?? ""} disabled={disabled} />
         <OrganizationFields
           projects={projects}
           values={values}

@@ -246,13 +246,14 @@ type ComplexityRoot struct {
 	}
 
 	TaskAttachment struct {
-		ContentURL func(childComplexity int) int
-		ID         func(childComplexity int) int
-		MimeType   func(childComplexity int) int
-		Name       func(childComplexity int) int
-		SizeBytes  func(childComplexity int) int
-		SourceURL  func(childComplexity int) int
-		TaskID     func(childComplexity int) int
+		ConfirmedTaskVersion func(childComplexity int) int
+		ContentURL           func(childComplexity int) int
+		ID                   func(childComplexity int) int
+		MimeType             func(childComplexity int) int
+		Name                 func(childComplexity int) int
+		SizeBytes            func(childComplexity int) int
+		SourceURL            func(childComplexity int) int
+		TaskID               func(childComplexity int) int
 	}
 
 	TaskAttachmentPage struct {
@@ -1442,6 +1443,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.Task.Version(childComplexity), true
 
+	case "TaskAttachment.confirmedTaskVersion":
+		if e.ComplexityRoot.TaskAttachment.ConfirmedTaskVersion == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TaskAttachment.ConfirmedTaskVersion(childComplexity), true
 	case "TaskAttachment.contentUrl":
 		if e.ComplexityRoot.TaskAttachment.ContentURL == nil {
 			break
@@ -2303,6 +2310,8 @@ type TaskAttachment {
   sizeBytes: Float!
   contentUrl: String!
   sourceUrl: String!
+  "After a confirmed version-checked upload, use this token for the next upload or save. It checks the original task fields while allowing Vikunja to advance its upload timestamp asynchronously. Null on list reads or uploads without an edit token."
+  confirmedTaskVersion: String
 }
 
 "One upstream attachment metadata page; binary contents are fetched separately."
@@ -2318,6 +2327,8 @@ input UploadTaskMediaInput {
   csrfToken: String!
   taskId: ID!
   file: Upload!
+  "Optional original edit token. A stale token rejects the upload before storing the file. Omit for standalone attachment uploads."
+  expectedTaskVersion: String
 }
 
 extend type Query {
@@ -3372,6 +3383,8 @@ func (ec *executionContext) childFields_TaskAttachment(ctx context.Context, fiel
 		return ec.fieldContext_TaskAttachment_contentUrl(ctx, field)
 	case "sourceUrl":
 		return ec.fieldContext_TaskAttachment_sourceUrl(ctx, field)
+	case "confirmedTaskVersion":
+		return ec.fieldContext_TaskAttachment_confirmedTaskVersion(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type TaskAttachment", field.Name)
 }
@@ -8554,6 +8567,29 @@ func (ec *executionContext) fieldContext_TaskAttachment_sourceUrl(_ context.Cont
 	return graphql.NewScalarFieldContext("TaskAttachment", field, false, false, "String")
 }
 
+func (ec *executionContext) _TaskAttachment_confirmedTaskVersion(ctx context.Context, field graphql.CollectedField, obj *model.TaskAttachment) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TaskAttachment_confirmedTaskVersion(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ConfirmedTaskVersion, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TaskAttachment_confirmedTaskVersion(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TaskAttachment", field, false, false, "String")
+}
+
 func (ec *executionContext) _TaskAttachmentPage_items(ctx context.Context, field graphql.CollectedField, obj *model.TaskAttachmentPage) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -13636,7 +13672,7 @@ func (ec *executionContext) unmarshalInputUploadTaskMediaInput(ctx context.Conte
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"csrfToken", "taskId", "file"}
+	fieldsInOrder := [...]string{"csrfToken", "taskId", "file", "expectedTaskVersion"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -13664,6 +13700,13 @@ func (ec *executionContext) unmarshalInputUploadTaskMediaInput(ctx context.Conte
 				return it, err
 			}
 			it.File = data
+		case "expectedTaskVersion":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("expectedTaskVersion"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ExpectedTaskVersion = data
 		}
 	}
 	return it, nil
@@ -15237,6 +15280,11 @@ func (ec *executionContext) _TaskAttachment(ctx context.Context, sel ast.Selecti
 		case "sourceUrl":
 			out.Values[i] = ec._TaskAttachment_sourceUrl(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "confirmedTaskVersion":
+			out.Values[i] = ec._TaskAttachment_confirmedTaskVersion(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		default:

@@ -1,5 +1,13 @@
 import { Pencil } from "lucide-react";
-import { type KeyboardEvent, lazy, Suspense, useCallback, useEffect, useRef } from "react";
+import {
+  type KeyboardEvent,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { EditorLoading } from "@/features/task-discussion/discussion-loading";
 import { hasUnsupportedContent } from "@/features/task-discussion/html";
 import { InlineEditorActions } from "./inline-editor-actions";
@@ -22,6 +30,7 @@ export function InlineTaskContent({
   task: InlineTask;
   editor: InlineTaskEditing;
 }) {
+  const [uploading, setUploading] = useState(false);
   const disabled = task.isDone || editor.pending || editor.blocked || editor.active !== null;
   const unsupported = hasUnsupportedContent(task.description);
   const { focusTitle, titleTrigger, descriptionTrigger } = useContentFocus(editor.active);
@@ -95,7 +104,7 @@ export function InlineTaskContent({
             className="min-w-0 space-y-3"
             onSubmit={(event) => {
               event.preventDefault();
-              void editor.save();
+              if (!uploading) void editor.save();
             }}
           >
             <Suspense fallback={<EditorLoading media={false} />}>
@@ -104,14 +113,21 @@ export function InlineTaskContent({
                   initialHtml={editor.input.description}
                   label="Task description"
                   disabled={editor.pending}
-                  compact
+                  editVersion={{
+                    expected: editor.input.expectedVersion,
+                    confirm: (expectedVersion) =>
+                      editor.setInput((input) => ({ ...input, expectedVersion })),
+                  }}
+                  taskId={task.id}
+                  csrfToken={editor.csrfToken ?? undefined}
+                  onBusyChange={setUploading}
                   focusOnMount
                   onChange={(description) =>
                     editor.setInput((input) => ({ ...input, description }))
                   }
                 />
               </div>
-              <InlineEditorActions editor={editor} />
+              <InlineEditorActions editor={editor} disabled={uploading} />
             </Suspense>
           </form>
         ) : (

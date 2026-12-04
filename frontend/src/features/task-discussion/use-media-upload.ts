@@ -15,10 +15,13 @@ import type { MediaData } from "./media-html";
 import { $createMediaNode, MediaNode } from "./media-node";
 import { mediaKind } from "./media-reference";
 
+export type UploadEditVersion = { expected: string; confirm: (version: string) => void };
+
 export function useMediaUpload(
   taskId: string,
   csrfToken: string,
   onBusyChange: (busy: boolean) => void,
+  editVersion?: UploadEditVersion,
 ) {
   const [editor] = useLexicalComposerContext();
   const insert = useMediaInsertion(editor);
@@ -44,12 +47,22 @@ export function useMediaUpload(
 
   const uploadSource = useCallback(
     async (file: File) => {
-      const result = await upload({ variables: { input: { taskId, csrfToken, file } } });
+      const result = await upload({
+        variables: {
+          input: {
+            taskId,
+            csrfToken,
+            file,
+            ...(editVersion && { expectedTaskVersion: editVersion.expected }),
+          },
+        },
+      });
       const attachment = result.data?.uploadTaskMedia;
       if (!attachment) throw new Error("Missing upload confirmation");
+      if (attachment.confirmedTaskVersion) editVersion?.confirm(attachment.confirmedTaskVersion);
       return attachment.sourceUrl;
     },
-    [csrfToken, taskId, upload],
+    [csrfToken, taskId, upload, editVersion],
   );
 
   const uploadFile = useCallback(

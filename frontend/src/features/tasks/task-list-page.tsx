@@ -24,8 +24,18 @@ import { TaskListHeader } from "./task-list-header";
 import { TaskListLoading } from "./task-list-loading";
 import { TaskPagination } from "./task-pagination";
 import { type TaskItem, TaskRow } from "./task-row";
+import { useHistoryPage } from "./use-history-page";
 import { useTaskListActions } from "./use-task-list-actions";
 import { useTaskRefreshFeedback } from "./use-task-refresh-feedback";
+
+const labelScopes = new Set<TaskScope>([
+  "TODAY",
+  "UNSCHEDULED",
+  "LONG_TERM",
+  "ACTIVE",
+  "PERIOD",
+  "RECURRING",
+]);
 
 const groupedLists: Partial<Record<TaskScope, typeof LongTermTasks>> = {
   UNSCHEDULED: ProjectTaskGroups,
@@ -55,45 +65,33 @@ export function TaskListPage({
   period,
 }: TaskListPageProps) {
   const location = useLocation();
-  const supportsLabels = [
-    "TODAY",
-    "UNSCHEDULED",
-    "LONG_TERM",
-    "ACTIVE",
-    "PERIOD",
-    "RECURRING",
-  ].includes(scope);
+  const supportsLabels = labelScopes.has(scope);
   const supportsPriority = supportsLabels || scope === "JOBS";
   const { data: sessionData, error: sessionError } = useQuery(SessionDocument);
   const { data: projectData, error: projectError } = useQuery(ProjectsDocument);
   const { data, loading, error, refetch } = useQuery(TaskListDocument, {
-    variables: {
-      input: {
-        scope,
-        ...(activeOrder ? { activeOrder } : {}),
-        ...period,
-        page: search.page,
-        pageSize: 30,
-        projectId: search.project === "all" ? null : search.project,
-        ...(supportsLabels && search.label ? { labelId: search.label } : {}),
-        ...(supportsPriority && search.priority ? { priority: search.priority } : {}),
-      },
-    },
+    variables: { input: listInput(scope, search, activeOrder, period) },
     fetchPolicy: "cache-and-network",
     pollInterval: ["TODAY", "ACTIVE", "PERIOD", "RECURRING"].includes(scope) ? 60_000 : 0,
     skipPollAttempt: () => document.visibilityState !== "visible",
     notifyOnNetworkStatusChange: true,
   });
-  const returnTo = `${location.pathname}${location.searchStr}`;
   const actions = useTaskListActions(sessionData?.session.csrfToken ?? undefined, refetch);
 
-  const taskPage = data?.tasks;
+  const previousHistoryPage = useHistoryPage(
+    scope === "HISTORY" ? search.project : undefined,
+    search.page,
+    error ? undefined : data?.tasks,
+    loading,
+  );
+  const taskPage = data?.tasks ?? previousHistoryPage;
+  const returnTo = listReturnURL(location.pathname, location.searchStr, previousHistoryPage?.page);
   const backgroundError =
     error && taskPage
       ? graphQLErrorMessage(error, "Tasks could not be refreshed. Showing previously loaded data.")
       : undefined;
   useTaskRefreshFeedback({
-    refreshing: loading && Boolean(taskPage),
+    refreshing: loading && Boolean(data?.tasks),
     errorMessage: backgroundError,
   });
 
@@ -112,6 +110,11 @@ export function TaskListPage({
         search={search}
         setSearch={setSearch}
       />
+      <HistoryPageStatus
+        scope={scope}
+        requested={search.page}
+        previous={previousHistoryPage?.page}
+      />
       <div className="mt-4 sm:mt-6" aria-busy={loading}>
         <ListSettingsError
           taskError={error}
@@ -121,7 +124,7 @@ export function TaskListPage({
         />
         <TaskListContent
           emptyMessage={emptyListMessage(scope, search)}
-          dataLoaded={Boolean(data)}
+          dataLoaded={Boolean(taskPage)}
           error={error}
           loading={loading}
           scope={scope}
@@ -234,4 +237,49 @@ function emptyListMessage(scope: TaskScope, search: ListSearch): string {
   if (scope === "ACTIVE")
     return "No active planning windows. Add a planning window to a task to find it here.";
   return "No tasks here.";
+}
+
+function listInput(
+  scope: TaskScope,
+  search: ListSearch,
+  activeOrder: ActiveWorkOrderInput | undefined,
+  period: PlanningPeriod | undefined,
+) {
+  const supportsLabels = labelScopes.has(scope);
+  return {
+    scope,
+    ...(activeOrder ? { activeOrder } : {}),
+    ...period,
+    page: search.page,
+    pageSize: 30,
+    projectId: search.project === "all" ? null : search.project,
+    ...(supportsLabels && search.label ? { labelId: search.label } : {}),
+    ...((supportsLabels || scope === "JOBS") && search.priority
+      ? { priority: search.priority }
+      : {}),
+  };
+}
+
+function HistoryPageStatus({
+  scope,
+  requested,
+  previous,
+}: {
+  scope: TaskScope;
+  requested: number;
+  previous: number | undefined;
+}) {
+  if (scope !== "HISTORY") return null;
+  return (
+    <p className="mt-2 min-h-5 text-sm text-muted-foreground" role="status">
+      {previous === undefined ? "" : `Loading page ${requested}. Showing page ${previous}.`}
+    </p>
+  );
+}
+
+function listReturnURL(path: string, search: string, previousPage: number | undefined) {
+  if (previousPage === undefined) return path + search;
+  const parameters = new URLSearchParams(search);
+  parameters.set("page", String(previousPage));
+  return `${path}?${parameters}`;
 }

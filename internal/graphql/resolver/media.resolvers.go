@@ -24,6 +24,10 @@ func (r *mutationResolver) UploadTaskMedia(
 	if err != nil {
 		return nil, clientError("VALIDATION_FAILED", "Task ID is invalid.")
 	}
+	before, err := r.mediaEditSnapshot(ctx, taskID, input.ExpectedTaskVersion)
+	if err != nil {
+		return nil, err
+	}
 	attachment, err := service.UploadTaskMedia(
 		ctx,
 		r.attachments,
@@ -36,7 +40,12 @@ func (r *mutationResolver) UploadTaskMedia(
 	if err != nil {
 		return nil, r.mediaError(err, true)
 	}
-	return attachmentModel(attachment), nil
+	result := attachmentModel(attachment)
+	if before != nil {
+		version := service.AttachmentEditVersion(*before)
+		result.ConfirmedTaskVersion = &version
+	}
+	return result, nil
 }
 
 // TaskAttachments is the resolver for the taskAttachments field.

@@ -29,8 +29,9 @@ sharing is unavailable.
 
 The production build attempts worker registration when the browser exposes the
 API (typically HTTPS or localhost).
-It downloads a versioned copy of the public app shell and build assets after
-the page loads. Repeat visits reuse cached JavaScript, CSS, fonts and icons.
+After the page loads, the worker downloads the versioned offline shell, its
+static imports and the app icons. Lazy route, editor and emoji chunks use normal
+HTTP caching as they are requested.
 HTML remains network-first so online navigation receives current HTML and
 security headers. The favicon and manifest keep their 10-minute HTTP cache
 policy online; offline they can use the installed build's copy.
