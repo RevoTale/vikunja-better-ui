@@ -555,7 +555,8 @@ type TaskReuseValues struct {
 
 // A local draft upload or a stored task attachment. Supply exactly one source.
 type TranscribeVoiceInput struct {
-	CsrfToken    string          `json:"csrfToken"`
+	CsrfToken string `json:"csrfToken"`
+	// The current configuration ID. Rejects stale requests after a change of destination or model.
 	ProviderID   string          `json:"providerId"`
 	File         *graphql.Upload `json:"file,omitempty"`
 	TaskID       *string         `json:"taskId,omitempty"`
@@ -616,7 +617,7 @@ type VikunjaUser struct {
 	DefaultProjectID *string `json:"defaultProjectId,omitempty"`
 }
 
-// Only server-configured provider choices are exposed to the signed-in browser.
+// Public identity of the instance transcription configuration. The ID changes with the endpoint or model.
 type VoiceProvider struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`

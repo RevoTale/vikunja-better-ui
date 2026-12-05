@@ -17,14 +17,8 @@ import (
 func browserGraphQL(
 	c config.Config, logger *slog.Logger, upstream *vikunja.Client, sessions *auth.SessionManager, now func() time.Time,
 ) http.Handler {
-	providers := make([]service.SpeechProvider, 0, len(c.TranscriptionProviders))
-	for _, provider := range c.TranscriptionProviders {
-		providers = append(providers, service.SpeechProvider{
-			ID: provider.ID, Label: provider.Label, Endpoint: provider.Endpoint, Model: provider.Model, Token: provider.Token,
-		})
-	}
 	base := resolver.Dependencies{
-		Transcriber:   service.NewTranscriber(providers),
+		Transcriber:   configuredTranscriber(c.TranscriptionProvider),
 		Use12HourTime: c.Use12HourTime, Sessions: sessions, Limiter: auth.NewLoginLimiter(now),
 		Capabilities: service.NewCapabilityManager(c.SessionSecret, now), Logger: logger, Now: now,
 		ReferencePolicy: service.TaskReferencePolicy{Vikunja: c.VikunjaPublicURL},
@@ -46,4 +40,13 @@ func browserGraphQL(
 		deps.AllTimeActivity = service.NewCurrentAllTimeActivity(client, now)
 		return resolver.New(deps)
 	}, c.Environment == config.EnvironmentProduction, logger)
+}
+
+func configuredTranscriber(provider *config.TranscriptionProvider) *service.Transcriber {
+	if provider == nil {
+		return nil
+	}
+	return service.NewTranscriber(service.SpeechProvider{
+		Endpoint: provider.Endpoint, Model: provider.Model, Secret: provider.Secret,
+	})
 }

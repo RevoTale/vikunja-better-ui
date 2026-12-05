@@ -1,7 +1,6 @@
-query VoiceProviders {
-  voiceProviders {
+query VoiceProvider {
+  voiceProvider {
     id
-    label
   }
 }
 

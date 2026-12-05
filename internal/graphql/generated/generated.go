@@ -193,6 +193,7 @@ type ComplexityRoot struct {
 		TaskReuseValues       func(childComplexity int, job bool, recurring bool) int
 		Tasks                 func(childComplexity int, input model.TaskListInput) int
 		TodayTaskCount        func(childComplexity int) int
+		VoiceProvider         func(childComplexity int) int
 		VoiceProviders        func(childComplexity int) int
 		Week                  func(childComplexity int, input model.WeekInput) int
 	}
@@ -456,6 +457,7 @@ type QueryResolver interface {
 	TaskAttachments(ctx context.Context, taskID string, page int) (*model.TaskAttachmentPage, error)
 	TaskRelationships(ctx context.Context, taskID string) (*model.TaskRelationships, error)
 	RelationCandidates(ctx context.Context, taskID string, search string, page int) (*model.RelationCandidatePage, error)
+	VoiceProvider(ctx context.Context) (*model.VoiceProvider, error)
 	VoiceProviders(ctx context.Context) ([]*model.VoiceProvider, error)
 }
 
@@ -1250,6 +1252,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.TodayTaskCount(childComplexity), true
+	case "Query.voiceProvider":
+		if e.ComplexityRoot.Query.VoiceProvider == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Query.VoiceProvider(childComplexity), true
 	case "Query.voiceProviders":
 		if e.ComplexityRoot.Query.VoiceProviders == nil {
 			break
@@ -3122,7 +3130,7 @@ input PlanningWindowInput {
   endsOn: LocalDate!
 }
 `, BuiltIn: false},
-	{Name: "../schema/voice.graphqls", Input: `"Only server-configured provider choices are exposed to the signed-in browser."
+	{Name: "../schema/voice.graphqls", Input: `"Public identity of the instance transcription configuration. The ID changes with the endpoint or model."
 type VoiceProvider {
   id: ID!
   label: String!
@@ -3139,6 +3147,7 @@ type VoiceTranscription {
 "A local draft upload or a stored task attachment. Supply exactly one source."
 input TranscribeVoiceInput {
   csrfToken: String!
+  "The current configuration ID. Rejects stale requests after a change of destination or model."
   providerId: ID!
   file: Upload
   taskId: ID
@@ -3156,12 +3165,14 @@ input SaveVoiceDescriptionInput {
 }
 
 extend type Query {
-  "Return configured transcription providers for this session. An empty list still permits voice recording."
-  voiceProviders: [VoiceProvider!]!
+  "Return the instance provider. Null leaves audio recording and playback enabled."
+  voiceProvider: VoiceProvider
+  "Return zero or one configured provider to older browser clients without exposing credentials."
+  voiceProviders: [VoiceProvider!]! @deprecated(reason: "Use voiceProvider for the single instance configuration.")
 }
 
 extend type Mutation {
-  "Transcribe one file using the selected provider. Existing attachments are fetched with the current caller's access."
+  "Transcribe one file using the configured instance provider. Existing attachments are fetched with the current caller's access."
   transcribeVoice(input: TranscribeVoiceInput!): VoiceTranscription!
   "Save the updated description only when the current HTML still matches and the task is active."
   saveVoiceDescription(input: SaveVoiceDescriptionInput!): Boolean!
@@ -7706,6 +7717,38 @@ func (ec *executionContext) fieldContext_Query_relationCandidates(ctx context.Co
 	if fc.Args, err = ec.field_Query_relationCandidates_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_voiceProvider(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_voiceProvider(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Query().VoiceProvider(ctx)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.VoiceProvider) graphql.Marshaler {
+			return ec.marshalOVoiceProvider2ᚖgithubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐVoiceProvider(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Query_voiceProvider(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_VoiceProvider(ctx, field)
+		},
 	}
 	return fc, nil
 }
@@ -15473,6 +15516,12 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_relationCandidates(ctx, field)
 				})
+		case "voiceProvider":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_voiceProvider(ctx, field)
+				})
 		case "voiceProviders":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
 				true, true,
@@ -18674,6 +18723,13 @@ func (ec *executionContext) marshalOVikunjaUser2ᚖgithubᚗcomᚋRevoTaleᚋvik
 		return graphql.Null
 	}
 	return ec._VikunjaUser(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOVoiceProvider2ᚖgithubᚗcomᚋRevoTaleᚋvikunjaᚑbetterᚑuiᚋinternalᚋgraphqlᚋmodelᚐVoiceProvider(ctx context.Context, sel ast.SelectionSet, v *model.VoiceProvider) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._VoiceProvider(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalO__EnumValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐEnumValueᚄ(ctx context.Context, sel ast.SelectionSet, v []introspection.EnumValue) graphql.Marshaler {

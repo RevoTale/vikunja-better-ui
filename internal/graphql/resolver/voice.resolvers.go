@@ -25,7 +25,7 @@ func (r *mutationResolver) SaveVoiceDescription(
 	return true, nil
 }
 
-// TranscribeVoice runs one attempt with the caller's chosen audio and configured provider.
+// TranscribeVoice runs one attempt using the instance provider.
 func (r *mutationResolver) TranscribeVoice(
 	ctx context.Context, input model.TranscribeVoiceInput,
 ) (*model.VoiceTranscription, error) {
@@ -34,6 +34,11 @@ func (r *mutationResolver) TranscribeVoice(
 	}
 	if r.transcriber == nil {
 		return nil, clientError("VALIDATION_FAILED", "Transcription is unavailable.")
+	}
+	if input.ProviderID != r.transcriber.Revision() {
+		return nil, clientError(
+			"TRANSCRIPTION_CONFIGURATION_CHANGED", "Transcription configuration changed. Reload before retrying.",
+		)
 	}
 	if input.File == nil {
 		return r.transcribeAttachment(ctx, input)
@@ -47,16 +52,25 @@ func (r *mutationResolver) TranscribeVoice(
 	)), nil
 }
 
-// VoiceProviders lists available providers without exposing server credentials.
-func (r *queryResolver) VoiceProviders(ctx context.Context) ([]*model.VoiceProvider, error) {
+// VoiceProvider returns the instance provider without exposing its destination or credentials.
+func (r *queryResolver) VoiceProvider(ctx context.Context) (*model.VoiceProvider, error) {
 	if _, err := requireSession(ctx); err != nil {
 		return nil, err
 	}
-	items := []*model.VoiceProvider{}
-	if r.transcriber != nil {
-		for _, provider := range r.transcriber.Providers() {
-			items = append(items, &model.VoiceProvider{ID: provider.ID, Label: provider.Label})
-		}
+	if r.transcriber == nil {
+		return nil, nil
 	}
-	return items, nil
+	return &model.VoiceProvider{ID: r.transcriber.Revision(), Label: "Transcription"}, nil
+}
+
+// VoiceProviders preserves the old query shape for cached clients.
+func (r *queryResolver) VoiceProviders(ctx context.Context) ([]*model.VoiceProvider, error) {
+	provider, err := r.VoiceProvider(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if provider == nil {
+		return []*model.VoiceProvider{}, nil
+	}
+	return []*model.VoiceProvider{provider}, nil
 }
