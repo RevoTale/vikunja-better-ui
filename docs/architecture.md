@@ -12,7 +12,7 @@ flowchart LR
     dashboard["Dashboard such as Glance"] -->|"Caller Bearer token"| jobs["Go · read-only Jobs"]
     agent["AI client"] -->|"Caller Bearer token"| mcp["Go · optional MCP"]
     private -->|"User’s personal token"| vik["Vikunja REST API v2"]
-    private -->|"Selected audio and provider credential"| speech["Configured transcription provider"]
+    private -->|"Audio and optional provider credential"| speech["Instance transcription provider"]
     public -->|"Dedicated aggregate token"| vik
     jobs -->|"Dashboard token"| vik
     mcp -->|"AI client's token"| vik
@@ -35,7 +35,7 @@ flowchart LR
 | --- | --- | --- |
 | Browser GraphQL | Go validates the personal token and seals it in an expiring browser cookie. Each request runs with the signing user’s token. Mutations require session-bound CSRF protection as applicable. | The origin must match on every GraphQL POST, including login. The personal token needs the permissions for the requested action. [Session and CSRF contract](specs/mvp.md#authentication-and-security) |
 | Task attachment streaming | Go verifies the browser session and reads permitted media using that reader’s Vikunja token. | An attachment link requires the reader's session. The response is private. [Discussion media](specs/task-discussion-api.md) |
-| Voice transcription | Go accepts recording data or reads a native attachment using the current user's Vikunja token. It sends audio to the configured provider selected in the editor. | The provider credential stays in Go. Browser IndexedDB holds draft audio. Vikunja holds saved audio and transcripts. [Voice messages](specs/voice-messages.md) |
+| Voice transcription | Go accepts recording data or reads a native attachment using the current user's Vikunja token. It sends audio to the instance provider and reads the text from the HTTP response. | The provider credential stays in Go. Browser IndexedDB holds draft audio. Vikunja holds saved audio and transcripts. [Voice messages](specs/voice-messages.md) |
 | Anonymous activity | Each enabled snapshot uses the configured token. Visitors share aggregate counts and the cache, without supplying credentials. | The two feature flags and the canonical origin for search indexing are independent. [ADR-008](decisions/0008-public-activity-http-cache.md) |
 | Jobs HTTP API | The dashboard supplies its own read-only Vikunja token. | A returned task link opens Better UI, where the reader signs in separately. [Jobs integration](../README.md#read-only-jobs-integration) |
 | Remote MCP | Each client supplies a Vikunja API token. Vikunja checks native MCP access and the permissions for each upstream route. | An enabled endpoint, the right upstream, and the caller's scopes are all required. [MCP transport](specs/mcp-interface.md) |

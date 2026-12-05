@@ -51,11 +51,11 @@ test("hold and release uploads voice and resumes transcription after reload", as
   let attempts = 0;
   await page.route("**/graphql", async (route) => {
     const payload = route.request().postData() ?? "";
-    if (payload.includes('"operationName":"VoiceProviders"')) {
+    if (payload.includes('"operationName":"VoiceProvider"')) {
       await route.fulfill({
         json: {
           data: {
-            voiceProviders: [{ id: "local", label: "Test speech", __typename: "VoiceProvider" }],
+            voiceProvider: { id: "local", __typename: "VoiceProvider" },
           },
         },
       });
@@ -76,6 +76,7 @@ test("hold and release uploads voice and resumes transcription after reload", as
     } else await route.continue();
   });
   const { taskId } = await discussionFixture(page);
+  await expect(page.getByRole("combobox", { name: "Transcription provider" })).toHaveCount(0);
   const editor = page.getByRole("textbox", { name: "Comment", exact: true });
   await editor.fill("Keep this typed draft");
   await holdAndRelease(page, page.getByRole("region", { name: "New comment form" }));
@@ -102,11 +103,11 @@ test("voice drafts survive task creation and inline editing", async ({ page, bro
   await fakeMicrophone(page, browserName);
   await page.route("**/graphql", async (route) => {
     const payload = route.request().postData() ?? "";
-    if (payload.includes('"operationName":"VoiceProviders"')) {
+    if (payload.includes('"operationName":"VoiceProvider"')) {
       return route.fulfill({
         json: {
           data: {
-            voiceProviders: [{ id: "local", label: "Test speech", __typename: "VoiceProvider" }],
+            voiceProvider: { id: "local", __typename: "VoiceProvider" },
           },
         },
       });

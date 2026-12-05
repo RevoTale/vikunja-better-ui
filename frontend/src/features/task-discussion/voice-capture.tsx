@@ -1,9 +1,8 @@
 import { useQuery } from "@apollo/client/react";
 import { Mic, Pause, Play, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { AppSelect } from "@/components/app-select";
 import { Button } from "@/components/ui/button";
-import { SessionDocument, VoiceProvidersDocument } from "@/graphql/graphql";
+import { SessionDocument, VoiceProviderDocument } from "@/graphql/graphql";
 import { useVoiceCapture } from "./use-voice-capture";
 import { discardVoice, recoverVoice, type VoiceChunk } from "./voice-draft-storage";
 import { voiceWAV } from "./voice-wav";
@@ -39,18 +38,13 @@ function RecorderControl({
 }: VoiceCaptureProps & { scope: string; userId: string }) {
   const available =
     typeof AudioWorkletNode === "function" && Boolean(navigator.mediaDevices?.getUserMedia);
-  const providers = useQuery(VoiceProvidersDocument, {
+  const configuration = useQuery(VoiceProviderDocument, {
     skip: !available,
     fetchPolicy: "cache-first",
   });
-  const options = providers.data?.voiceProviders ?? [];
-  const [selection, setSelection] = useState("");
   const [drafts, setDrafts] = useState<VoiceChunk[][]>([]);
   const [feedback, setFeedback] = useState("");
-  const provider =
-    selection === "__audio-only"
-      ? "__audio-only"
-      : (options.find((option) => option.id === selection)?.id ?? options[0]?.id ?? "");
+  const provider = configuration.data?.voiceProvider?.id ?? "";
   const submission = useRef(false);
   const [sending, setSending] = useState(false);
 
@@ -79,7 +73,7 @@ function RecorderControl({
       if (
         await onRecording({
           file,
-          provider: provider === "__audio-only" ? "" : provider,
+          provider,
           userId,
           discard,
           recovered,
@@ -122,16 +116,13 @@ function RecorderControl({
   const capture = useVoiceCapture(scope, send, interrupted, setFeedback);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Microphone capture={capture} disabled={Boolean(disabled || sending || !available)} />
-      <VoiceProviderPicker
-        options={options}
-        provider={provider}
-        disabled={capture.recording || sending}
-        onSelect={setSelection}
+      <Microphone
+        capture={capture}
+        disabled={Boolean(disabled || sending || !available || configuration.loading)}
       />
       <RecoveredRecordings
         drafts={drafts}
-        disabled={Boolean(sending || disabled || capture.recording)}
+        disabled={Boolean(sending || disabled || capture.recording || configuration.loading)}
         send={send}
       />
       <p className="text-xs text-muted-foreground" role="status">
@@ -215,31 +206,5 @@ function Microphone({
         </Button>
       )}
     </>
-  );
-}
-
-function VoiceProviderPicker({
-  options,
-  provider,
-  disabled,
-  onSelect,
-}: {
-  options: readonly { id: string; label: string }[];
-  provider: string;
-  disabled: boolean;
-  onSelect: (value: string) => void;
-}) {
-  if (!options.length) return null;
-  return (
-    <AppSelect
-      aria-label="Transcription provider"
-      value={provider}
-      options={[
-        ...options.map(({ id, label }) => ({ value: id, label })),
-        { value: "__audio-only", label: "Audio only" },
-      ]}
-      onValueChange={onSelect}
-      disabled={disabled}
-    />
   );
 }

@@ -31,14 +31,16 @@ func TestTranscriberPreservesAudioAndUsesConfiguredModel(t *testing.T) {
 		_, _ = io.WriteString(writer, `{"text":"Привіт. Друге речення."}`)
 	}))
 	t.Cleanup(upstream.Close)
-	visible := SpeechProvider{ID: "local", Label: "Local"}
-	client := NewTranscriber([]SpeechProvider{
-		{ID: visible.ID, Label: visible.Label, Endpoint: upstream.URL, Model: "speech", Token: "testing"},
-	})
-	if available := client.Providers(); len(available) != 1 || available[0] != visible {
-		t.Fatal("unexpected provider metadata")
+	client := NewTranscriber(SpeechProvider{Endpoint: upstream.URL, Model: "speech", Secret: "testing"})
+	result := client.Transcribe(
+		t.Context(), client.Revision(), "voice.wav", "audio/wav", int64(len(audio)), bytes.NewReader(audio),
+	)
+	wrongDestination := client.Transcribe(
+		t.Context(), "previous-provider", "voice.wav", "audio/wav", int64(len(audio)), bytes.NewReader(audio),
+	)
+	if wrongDestination.Retryable || wrongDestination.Message == "" {
+		t.Fatal("old provider identity was accepted")
 	}
-	result := client.Transcribe(t.Context(), "local", "voice.wav", "audio/wav", int64(len(audio)), bytes.NewReader(audio))
 	if result != (Transcription{Text: "Привіт. Друге речення."}) {
 		t.Fatalf("unexpected transcription: %+v", result)
 	}
@@ -56,6 +58,7 @@ func TestTranscriptionRetryClassification(t *testing.T) {
 		{"quota", http.StatusTooManyRequests, `{"error":{"code":"insufficient_quota"}}`, false},
 		{"restart", http.StatusServiceUnavailable, "", true},
 		{"credentials", http.StatusUnauthorized, "", false},
+		{"unimplemented callback", http.StatusAccepted, `{"request_id":"job"}`, false},
 	} {
 		t.Run(example.name, func(t *testing.T) {
 			t.Parallel()

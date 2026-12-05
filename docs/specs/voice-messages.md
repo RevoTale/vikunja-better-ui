@@ -27,11 +27,18 @@ address can still play saved attachments but browsers restrict its microphone.
 ## Transcribe
 
 Go sends multipart audio and the configured model to
-`POST /v1/audio/transcriptions` with `response_format=json`. The response
-contains a text field. Configure one or more endpoints using
-`APP_TRANSCRIPTION_PROVIDERS`. A provider sees the audio if selected. An
-authenticated provider uses HTTPS and its credential stays on the server.
-With no providers the microphone still records and saves audio.
+`POST /v1/audio/transcriptions` with `response_format=json`. The provider
+returns `200 OK` with a `text` field within the 25-second request budget.
+Configure one endpoint with `APP_TRANSCRIPTION_PROVIDER` for the entire
+instance. If it has a Bearer secret, it uses HTTPS. Without this environment
+variable the microphone still records and saves audio.
+
+OpenAI and LocalAI support this request and response contract. An HTTP
+`202 Accepted` only acknowledges deferred processing. Callback delivery and
+authentication depend on the provider. See [OpenAI transcription](https://developers.openai.com/api/reference/resources/audio/subresources/transcriptions/methods/create),
+[LocalAI transcription](https://localai.io/docs/models/capabilities/audio/audio-to-text/),
+[Deepgram callbacks](https://developers.deepgram.com/docs/callback), and
+[HTTP 202](https://www.rfc-editor.org/rfc/rfc9110.html#name-202-accepted).
 
 The first request starts on release. A transient failure can retry after
 10, 30 and 90 seconds with up to 1.5 seconds of jitter and respect for a longer
@@ -45,7 +52,9 @@ the original attachment. Native audio playback remains available.
 Vikunja stores the transcript as HTML metadata on the audio attachment link in
 the task description or comment. Better UI shows its full text in an expandable
 quote. Pending work resumes using the caller's current Vikunja session and the
-browser that authorized using the provider. An existing transcript is checked
+browser that authorized the same provider configuration. After a change of
+endpoint or model, use Retry transcription to approve using the new
+configuration for a pending recording. An existing transcript is checked
 before saving. Where Web Locks are available they serialize competing attempts
 for a recording across tabs. An ambiguous provider response can still repeat
 compute if the provider lacks idempotency support.

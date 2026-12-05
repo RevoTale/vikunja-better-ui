@@ -1,4 +1,4 @@
-"Only server-configured provider choices are exposed to the signed-in browser."
+"Public identity of the instance transcription configuration. The ID changes with the endpoint or model."
 type VoiceProvider {
   id: ID!
   label: String!
@@ -15,6 +15,7 @@ type VoiceTranscription {
 "A local draft upload or a stored task attachment. Supply exactly one source."
 input TranscribeVoiceInput {
   csrfToken: String!
+  "The current configuration ID. Rejects stale requests after a change of destination or model."
   providerId: ID!
   file: Upload
   taskId: ID
@@ -32,12 +33,14 @@ input SaveVoiceDescriptionInput {
 }
 
 extend type Query {
-  "Return configured transcription providers for this session. An empty list still permits voice recording."
-  voiceProviders: [VoiceProvider!]!
+  "Return the instance provider. Null leaves audio recording and playback enabled."
+  voiceProvider: VoiceProvider
+  "Return zero or one configured provider to older browser clients without exposing credentials."
+  voiceProviders: [VoiceProvider!]! @deprecated(reason: "Use voiceProvider for the single instance configuration.")
 }
 
 extend type Mutation {
-  "Transcribe one file using the selected provider. Existing attachments are fetched with the current caller's access."
+  "Transcribe one file using the configured instance provider. Existing attachments are fetched with the current caller's access."
   transcribeVoice(input: TranscribeVoiceInput!): VoiceTranscription!
   "Save the updated description only when the current HTML still matches and the task is active."
   saveVoiceDescription(input: SaveVoiceDescriptionInput!): Boolean!
