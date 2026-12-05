@@ -27,3 +27,22 @@ discussion, replies and task descriptions.
   because it requires durable work and upstream authorization.
 
 See the [voice-message specification](../specs/voice-messages.md).
+
+## 2026-12-05. One provider per instance
+
+- The user corrected the per-recording selector. The operator configures one
+  provider for the entire instance. New recordings use it automatically. An
+  instance with no provider still records and plays audio.
+- Use one bounded HTTP request with the completed text in its JSON response.
+  This works with OpenAI and LocalAI through the same endpoint contract.
+  The local or hosted destination is selected by the operator.
+- A webhook can complete long jobs after a browser closes. Providers use
+  different job and callback contracts. Receiving results would require new
+  durable correlation and authorization to write to Vikunja. Keep the HTTP
+  response path and browser recovery for the current stateless deployment.
+  Polling is a better first extension for slow providers with a status URL:
+  it uses outbound access and can recover through a saved provider job ID.
+- Replacing the destination or model invalidates automatic submission of
+  recordings previously authorized for another configuration. For example,
+  after moving from LocalAI to a hosted endpoint, retrying an old pending
+  recording requires an explicit action in Better UI.

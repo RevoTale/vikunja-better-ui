@@ -1,7 +1,7 @@
-import { useApolloClient } from "@apollo/client/react";
+import { useApolloClient, useQuery } from "@apollo/client/react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { TranscribeVoiceDocument } from "@/graphql/graphql";
+import { TranscribeVoiceDocument, VoiceProviderDocument } from "@/graphql/graphql";
 import { mediaReference } from "./media-reference";
 import type { VoiceMetadata } from "./voice-html";
 import {
@@ -36,12 +36,29 @@ export function VoiceTranscript({ source, voice }: { source: string; voice: Voic
     );
   if (!voice.provider) return null;
   if (!access) return <p className="text-xs text-muted-foreground">Transcript pending</p>;
+  return <ConfiguredTranscription source={source} access={access} recording={voice.recording} />;
+}
+
+function ConfiguredTranscription({
+  source,
+  access,
+  recording,
+}: {
+  source: string;
+  access: VoiceAccess;
+  recording: string | undefined;
+}) {
+  const { data, loading } = useQuery(VoiceProviderDocument);
+  const provider = data?.voiceProvider?.id;
+  if (loading) return null;
+  if (!provider) return <p className="text-xs text-muted-foreground">Transcription unavailable</p>;
   return (
     <TranscriptionProgress
+      key={provider}
       source={source}
       access={access}
-      provider={voice.provider}
-      recording={voice.recording}
+      provider={provider}
+      recording={recording}
     />
   );
 }

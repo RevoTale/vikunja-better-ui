@@ -3,6 +3,8 @@ package service
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"math"
@@ -22,7 +24,7 @@ const (
 
 // SpeechProvider is an administrator-configured OpenAI-compatible API.
 type SpeechProvider struct {
-	ID, Label, Endpoint, Model, Token string
+	Endpoint, Model, Secret string
 }
 
 // Transcription is the result of one provider request. Retry timing belongs to the caller.
@@ -34,16 +36,19 @@ type Transcription struct {
 
 // Transcriber forwards bounded audio and limits shared provider concurrency.
 type Transcriber struct {
-	providers []SpeechProvider
-	client    *http.Client
-	active    chan struct{}
+	provider SpeechProvider
+	revision string
+	client   *http.Client
+	active   chan struct{}
 }
 
 // NewTranscriber creates the shared provider client. Redirects never receive audio or credentials.
-func NewTranscriber(providers []SpeechProvider) *Transcriber {
+func NewTranscriber(provider SpeechProvider) *Transcriber {
+	fingerprint := sha256.Sum256([]byte(provider.Endpoint + "\x00" + provider.Model))
 	return &Transcriber{
-		providers: providers,
-		active:    make(chan struct{}, maxTranscriptionConcurrency),
+		provider: provider,
+		revision: hex.EncodeToString(fingerprint[:16]),
+		active:   make(chan struct{}, maxTranscriptionConcurrency),
 		client: &http.Client{
 			Timeout:       transcriptionTimeout,
 			CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse },
@@ -51,30 +56,19 @@ func NewTranscriber(providers []SpeechProvider) *Transcriber {
 	}
 }
 
-// Providers returns provider IDs and display labels without credentials or endpoints.
-func (transcriber *Transcriber) Providers() []SpeechProvider {
-	items := make([]SpeechProvider, 0, len(transcriber.providers))
-	for _, provider := range transcriber.providers {
-		items = append(items, SpeechProvider{ID: provider.ID, Label: provider.Label})
-	}
-	return items
+// Revision identifies the destination and model without returning credentials or URLs.
+func (transcriber *Transcriber) Revision() string {
+	return transcriber.revision
 }
 
 // Transcribe validates the recording, then submits one bounded multipart request.
 func (transcriber *Transcriber) Transcribe(
 	ctx context.Context, providerID, name, declared string, size int64, source io.Reader,
 ) Transcription {
-	for _, provider := range transcriber.providers {
-		if provider.ID == providerID {
-			return transcriber.send(ctx, provider, name, declared, size, source)
-		}
+	if providerID != transcriber.revision {
+		return Transcription{Message: "The transcription configuration changed. Refresh before retrying."}
 	}
-	return Transcription{Message: "The transcription provider is unavailable."}
-}
 
-func (transcriber *Transcriber) send(
-	ctx context.Context, provider SpeechProvider, name, declared string, size int64, source io.Reader,
-) Transcription {
 	if size <= 0 || size > MaxMediaBytes || !validMediaFilename(name) || source == nil {
 		return Transcription{Message: "Choose a supported audio file up to 20 MiB."}
 	}
@@ -91,25 +85,25 @@ func (transcriber *Transcriber) send(
 		return Transcription{Message: "This recording format is unsupported."}
 	}
 	stream := io.MultiReader(bytes.NewReader(head), io.LimitReader(source, size-int64(len(head))))
-	return transcriber.request(ctx, provider, name, stream)
+	return transcriber.request(ctx, name, stream)
 }
 
 func (transcriber *Transcriber) request(
-	ctx context.Context, provider SpeechProvider, name string, stream io.Reader,
+	ctx context.Context, name string, stream io.Reader,
 ) Transcription {
 	reader, writer := io.Pipe()
 	defer func() { _ = reader.Close() }()
 	form := multipart.NewWriter(writer)
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, provider.Endpoint, reader)
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, transcriber.provider.Endpoint, reader)
 	if err != nil {
 		return Transcription{Message: "The transcription endpoint is invalid."}
 	}
 	request.Header.Set("Content-Type", form.FormDataContentType())
-	if provider.Token != "" {
-		request.Header.Set("Authorization", "Bearer "+provider.Token)
+	if transcriber.provider.Secret != "" {
+		request.Header.Set("Authorization", "Bearer "+transcriber.provider.Secret)
 	}
 	go func() {
-		_ = writer.CloseWithError(writeTranscriptionForm(form, provider.Model, name, stream))
+		_ = writer.CloseWithError(writeTranscriptionForm(form, transcriber.provider.Model, name, stream))
 	}()
 	response, err := transcriber.client.Do(request)
 	if err != nil {

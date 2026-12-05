@@ -56,7 +56,7 @@ type Config struct {
 	Use12HourTime                bool
 	MCPEnabled                   bool
 	MCPFallbackTimezone          string
-	TranscriptionProviders       []TranscriptionProvider
+	TranscriptionProvider        *TranscriptionProvider
 }
 
 // LookupFunc reads an environment variable without coupling validation to the process.
