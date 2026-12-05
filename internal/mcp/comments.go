@@ -89,15 +89,20 @@ func saveComment(ctx context.Context, input commentInput) (*sdk.CallToolResult, 
 	if err != nil {
 		return nil, commentSummary{}, uncertainWrite("Comment save", err)
 	}
+	output := summarizeComment(saved)
+	if links.Limited || len(links.FailedIDs) > 0 {
+		output.Warning = "Comment saved; some reference links were not confirmed."
+	}
+	return nil, output, nil
+}
+
+func summarizeComment(saved vikunja.TaskComment) commentSummary {
 	body, truncated := boundedText(saved.Comment, maxTextRunes)
 	output := commentSummary{ID: saved.ID, BodyHTML: body, Truncated: truncated, UpdatedAt: saved.Updated}
 	if saved.Author != nil {
 		output.AuthorID, output.Author = saved.Author.ID, saved.Author.Username
 	}
-	if links.Limited || len(links.FailedIDs) > 0 {
-		output.Warning = "Comment saved; some reference links were not confirmed."
-	}
-	return nil, output, nil
+	return output
 }
 
 func deleteComment(ctx context.Context, _ *sdk.CallToolRequest, input commentInput) (

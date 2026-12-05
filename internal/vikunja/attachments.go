@@ -80,8 +80,9 @@ func (client *Client) UploadTaskAttachment(
 		return TaskAttachment{}, errors.New("task ID and file are required")
 	}
 	started := time.Now()
+	var status int
 	defer func() {
-		client.logRequest(ctx, http.MethodPost, attachmentPath(taskID), time.Since(started), requestErr)
+		client.logRequest(ctx, http.MethodPost, attachmentPath(taskID), time.Since(started), status, requestErr)
 	}()
 	// Only the multipart framing is buffered. File bytes pass directly through.
 	var framing bytes.Buffer
@@ -104,6 +105,7 @@ func (client *Client) UploadTaskAttachment(
 	if err != nil {
 		return TaskAttachment{}, errors.Join(ErrAttachmentUploadUnconfirmed, err)
 	}
+	status = response.StatusCode
 	defer func() { _ = response.Body.Close() }()
 	var uploaded struct {
 		Success []TaskAttachment `json:"success"`

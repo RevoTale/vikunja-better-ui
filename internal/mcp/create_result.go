@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/RevoTale/vikunja-better-ui/internal/service"
@@ -26,7 +27,11 @@ func saveCreated(
 	write.Reminders = reminders
 	result, err := service.CreateLabeledTask(ctx, c.client, input.ProjectID, write, markers, input.LabelIDs)
 	if err != nil {
-		return nil, mutationOutput{}, errorsForTool("Creation could not be confirmed. Read current tasks before retrying.")
+		if errors.Is(err, vikunja.ErrTaskCreationForbidden) {
+			return nil, mutationOutput{}, errorsForTool("Vikunja denied task creation (403). Check tasks:create " +
+				"on the caller token and write access to the selected project before retrying.")
+		}
+		return nil, mutationOutput{}, uncertainWrite("Task creation", err)
 	}
 	output := mutationOutput{Task: mutationDetail(result.Task, user.Settings.Timezone, c), Status: statusConfirmed}
 	if result.LabelError != nil {

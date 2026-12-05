@@ -18,8 +18,10 @@ type contextInput struct {
 	Page int `json:"page,omitempty" jsonschema:"One-based catalogue page; default 1, 30 items per catalogue"`
 }
 type projectSummary struct {
-	ID    int64  `json:"id"`
-	Title string `json:"title"`
+	ID            int64  `json:"id"`
+	Title         string `json:"title"`
+	Archived      bool   `json:"archived"`
+	MaxPermission *int   `json:"maxPermission" jsonschema:"0 read, 1 write, 2 admin, null unknown; check token scopes."`
 }
 type contextOutput struct {
 	Timezone        string           `json:"timezone"`
@@ -62,18 +64,24 @@ func getContext(ctx context.Context, _ *sdk.CallToolRequest, input contextInput)
 	output.SchedulingReady = user.Settings.Timezone != "" && zoneErr == nil
 	start := (input.Page - 1) * defaultPageSize
 	for i := start; i < len(projects) && i < start+defaultPageSize; i++ {
-		output.Projects = append(output.Projects, projectSummary{ID: projects[i].ID, Title: projects[i].Title})
+		output.Projects = append(output.Projects, projectSummary{ID: projects[i].ID, Title: projects[i].Title,
+			Archived: projects[i].IsArchived, MaxPermission: projects[i].MaxPermission})
 	}
-	ordinary := make([]labelSummary, 0, len(labels))
+	ordinaryCount := 0
 	for _, label := range labels {
-		if !service.IsInternalLabel(label.Title) {
-			ordinary = append(ordinary, labelSummary{ID: label.ID, Title: label.Title})
+		if service.IsInternalLabel(label.Title) {
+			continue
 		}
-	}
-	if start < len(ordinary) {
-		output.Labels = ordinary[start:min(start+defaultPageSize, len(ordinary))]
+		ordinaryCount++
+		if ordinaryCount <= start {
+			continue
+		}
+		if len(output.Labels) == defaultPageSize {
+			output.LabelsHasMore = true
+			break
+		}
+		output.Labels = append(output.Labels, labelSummary{ID: label.ID, Title: label.Title})
 	}
 	output.ProjectsHasMore = start+defaultPageSize < len(projects)
-	output.LabelsHasMore = start+defaultPageSize < len(ordinary)
 	return nil, output, nil
 }

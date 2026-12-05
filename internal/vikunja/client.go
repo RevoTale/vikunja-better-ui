@@ -160,8 +160,9 @@ func (client *Client) doJSONWithQueryAndContentType(
 	output any,
 ) (metadata ResponseMetadata, requestErr error) {
 	startedAt := time.Now()
+	var status int
 	defer func() {
-		client.logRequest(ctx, method, path, time.Since(startedAt), requestErr)
+		client.logRequest(ctx, method, path, time.Since(startedAt), status, requestErr)
 	}()
 
 	request, err := client.newJSONRequest(ctx, method, path, query, input, ifMatch, contentType)
@@ -177,6 +178,7 @@ func (client *Client) doJSONWithQueryAndContentType(
 		_ = response.Body.Close()
 	}()
 
+	status = response.StatusCode
 	return decodeJSONResponse(response, output)
 }
 
@@ -254,6 +256,7 @@ func (client *Client) logRequest(
 	method string,
 	path string,
 	duration time.Duration,
+	status int,
 	err error,
 ) {
 	if client.logger == nil {
@@ -263,11 +266,18 @@ func (client *Client) logRequest(
 	if err != nil || duration >= slowRequestThreshold {
 		level = slog.LevelWarn
 	}
-	resource, _, _ := strings.Cut(strings.Trim(path, "/"), "/")
+	if !client.logger.Enabled(ctx, level) {
+		return
+	}
+	route := safeRoute(path)
+	resource, _, _ := strings.Cut(route, "/")
 	client.logger.Log(
 		ctx, level, "Vikunja request completed",
 		"method", method,
 		"resource", resource,
+		"route", route,
+		"status", status,
+		"outcome", requestOutcome(status, err),
 		"duration_ms", duration.Milliseconds(),
 		"failed", err != nil,
 	)
