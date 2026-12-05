@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.2.1](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.2.1) - 2026-12-05
+
+### ❤️ Thanks to all contributors! ❤️
+
+@l-you
+
+### 🐛 Bug Fixes
+
+- fix(voice): configure one transcription provider per instance [[#177](https://github.com/RevoTale/vikunja-better-ui/pull/177)]
+
 ## [4.2.0](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.2.0) - 2026-12-04
 
 ### ❤️ Thanks to all contributors! ❤️
