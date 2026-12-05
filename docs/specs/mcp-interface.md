@@ -275,7 +275,7 @@ Concrete rules:
 
 ## Implemented surface
 
-SDK: `github.com/modelcontextprotocol/go-sdk v1.8.0`. Transport is stateless
+SDK: `github.com/modelcontextprotocol/go-sdk v1.9.0`. Transport is stateless
 Streamable HTTP with JSON responses; POST only, no standalone SSE subscription.
 The SDK HTTP client passes initialize, discovery and resource reads. Raw protocol
 fixtures cover `2025-11-25`, including original HTTP cancellation. Compatibility
@@ -371,3 +371,16 @@ denied profile reads, local midnight, both activity periods and native deadline
 creation across DST. See `internal/mcp/timezone*_test.go` and
 `internal/config/mcp_test.go`. Protocol fixtures verify behavior; no live bot
 settings or production task writes are part of these checks.
+
+### Project access and workflow tools
+
+Use `get_context` to choose an active project. Its nullable `maxPermission`
+reports native project access (0 read, 1 write, 2 admin). An omitted upstream
+permission is unknown. The token also needs the native route scope. A 403 on
+task creation calls for checking project write access and `tasks:create` before
+retry. A timeout after sending the write requires reading current tasks first.
+
+Use `list_relation_candidates` before linking an existing task,
+`repair_task_references` to repair links in saved content, `get_comment` to
+fetch a single discussion entry and `get_reuse_values` to find the caller's
+most recent matching task for explicit field reuse.

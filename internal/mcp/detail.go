@@ -54,13 +54,29 @@ func getTask(ctx context.Context, _ *sdk.CallToolRequest, input taskInput) (*sdk
 	if input.TaskID <= 0 {
 		return nil, taskDetail{}, errorsForTool("A positive taskId is required.")
 	}
-	task, _, err := c.client.Task(ctx, input.TaskID)
+	if input.AttachmentPage < 0 {
+		return nil, taskDetail{}, errorsForTool("attachmentPage must be positive or omitted.")
+	}
+	var task vikunja.Task
+	var relations map[vikunja.RelationKind][]vikunja.RelatedTask
+	if input.IncludeRelations {
+		var state vikunja.TaskRelationState
+		state, err = c.client.TaskRelationState(ctx, input.TaskID)
+		task, relations = state.Task, state.Relations
+	} else {
+		task, _, err = c.client.Task(ctx, input.TaskID)
+	}
 	if err != nil {
 		return nil, taskDetail{}, errorsForTool("Task could not be read; check its ID and access permissions.")
 	}
 	output := detail(task, user.Settings.Timezone, c)
-	if err := expandDetail(ctx, c, input, &output); err != nil {
-		return nil, taskDetail{}, err
+	summarizeRelations(relations, &output)
+	if input.AttachmentPage > 0 {
+		page, readErr := c.client.TaskAttachments(ctx, input.TaskID, input.AttachmentPage)
+		if readErr != nil {
+			return nil, taskDetail{}, errorsForTool("Attachment metadata could not be read; check page and permissions.")
+		}
+		output.Attachments = &page
 	}
 	return nil, output, nil
 }

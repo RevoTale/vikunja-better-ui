@@ -331,6 +331,9 @@ func (client *Client) createTask(
 	var task Task
 	path := "projects/" + strconv.FormatInt(projectID, 10) + "/tasks"
 	if _, err := client.doJSONWithQuery(ctx, http.MethodPost, path, query, input, "", &task); err != nil {
+		if upstream, ok := errors.AsType[*Error](err); ok && upstream.Status == http.StatusForbidden {
+			return Task{}, errors.Join(ErrTaskCreationForbidden, err)
+		}
 		return Task{}, err
 	}
 	if task.ID <= 0 {

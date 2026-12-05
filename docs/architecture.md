@@ -84,3 +84,10 @@ behavior, record the image version or digest, date, tested device or client,
 expected result and actual result. For VPN access, include a real client opening
 the deployed browser address and a dashboard link. Keep tokens, cookies and peer keys out
 of the record.
+
+For failed Vikunja JSON calls, filter the structured event
+`Vikunja request completed` by method, normalized route, status and outcome.
+For example, `POST projects/{id}/tasks` with status 403 identifies a rejected
+task creation. Check project write access and the caller token's task creation
+scope. Status 0 means no HTTP status was observed. Raw bodies, query values
+and route identifiers are excluded.

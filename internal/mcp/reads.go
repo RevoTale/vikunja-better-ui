@@ -196,6 +196,12 @@ func checkProject(ctx context.Context, client *vikunja.Client, id int64) error {
 	}
 	for _, project := range projects {
 		if project.ID == id {
+			if project.IsArchived {
+				return errorsForTool("Project is archived. Choose an active project before creating a task.")
+			}
+			if project.MaxPermission != nil && *project.MaxPermission == 0 {
+				return errorsForTool("Project is read-only for this caller. Choose a writable project or request write access.")
+			}
 			return nil
 		}
 	}
