@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.3.0](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.3.0) - 2026-12-09
+
+### ❤️ Thanks to all contributors! ❤️
+
+@l-you
+
+### 📈 Enhancement
+
+- feat(mcp): add voice messages, attachment tools and actionable diagnostics [[#179](https://github.com/RevoTale/vikunja-better-ui/pull/179)]
+
 ## [4.2.1](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.2.1) - 2026-12-05
 
 ### ❤️ Thanks to all contributors! ❤️
