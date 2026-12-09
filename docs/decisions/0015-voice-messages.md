@@ -46,3 +46,12 @@ See the [voice-message specification](../specs/voice-messages.md).
   recordings previously authorized for another configuration. For example,
   after moving from LocalAI to a hosted endpoint, retrying an old pending
   recording requires an explicit action in Better UI.
+
+## 2026-12-09. Voice messages and audio files
+
+The sender chooses whether an attachment is a voice message. For example, the
+same WAV file can be a recording posted as a voice comment or a regular file
+attached to the task. Only the voice action automatically uses the configured
+provider. MCP carries this intent explicitly and acts under the caller token.
+Repeated requests for identical audio must share provider work on the running
+instance to avoid accidental bursts. The app retains its stateless deployment.

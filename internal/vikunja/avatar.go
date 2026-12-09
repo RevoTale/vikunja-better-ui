@@ -35,7 +35,8 @@ func (client *Client) Avatar(ctx context.Context, username string) (result strin
 		return "", ErrInvalidAvatarUsername
 	}
 	started := time.Now()
-	defer func() { client.logRequest(ctx, http.MethodGet, "avatar", time.Since(started), requestErr) }()
+	var status int
+	defer func() { client.logRequest(ctx, http.MethodGet, "avatar", time.Since(started), status, requestErr) }()
 	ctx, cancel := context.WithTimeout(ctx, avatarTimeout)
 	defer cancel()
 	request, err := client.newJSONRequest(
@@ -55,6 +56,7 @@ func (client *Client) Avatar(ctx context.Context, username string) (result strin
 	if err != nil {
 		return "", err
 	}
+	status = response.StatusCode
 	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode != http.StatusOK {
 		return "", &Error{Status: response.StatusCode, Code: upstreamRejected}

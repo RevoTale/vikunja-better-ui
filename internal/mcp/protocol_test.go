@@ -34,7 +34,7 @@ func TestDiscoveryPublishesSchemasAndIntentAnnotations(t *testing.T) {
 	if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	if len(body.Result.Tools) != 23 {
+	if len(body.Result.Tools) != 30 {
 		t.Fatalf("unexpected surface: %d tools", len(body.Result.Tools))
 	}
 	for _, tool := range body.Result.Tools {

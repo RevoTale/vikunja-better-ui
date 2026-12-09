@@ -66,11 +66,12 @@ func applicationRoutes(
 	sessions *auth.SessionManager, now func() time.Time,
 ) http.Handler {
 	mux := http.NewServeMux()
-	registerTokenIntegrations(mux, configuration, logger, now)
+	speech := configuredTranscriber(configuration.TranscriptionProvider)
+	registerTokenIntegrations(mux, configuration, logger, now, speech)
 	browserSession := auth.HTTPContext(sessions, func(r *http.Request) *url.URL {
 		return web.BrowserOrigin(configuration.AllowedOrigin, r)
 	})
-	graphQL := browserGraphQL(configuration, logger, client, sessions, now)
+	graphQL := browserGraphQL(configuration, logger, client, sessions, now, speech)
 	mux.Handle("/graphql", web.GraphQLBoundary(configuration.AllowedOrigin, sessions)(graphQL))
 	mux.Handle("GET /media/tasks/{task}/attachments/{attachment}", browserSession(http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
@@ -96,14 +97,15 @@ func applicationRoutes(
 
 func registerTokenIntegrations(
 	mux *http.ServeMux, configuration config.Config, logger *slog.Logger, now func() time.Time,
+	speech *service.Transcriber,
 ) {
 	mux.Handle("/integrations/v1/jobs",
 		integration.NewJobsHandler(configuration.VikunjaURL, configuration.AllowedOrigin, logger, now))
 	if configuration.MCPEnabled {
 		mux.Handle("/mcp", mcpserver.NewHandler(mcpserver.Options{Upstream: configuration.VikunjaURL,
 			PublicUpstream: configuration.VikunjaPublicURL, AppURL: configuration.AllowedOrigin,
-			FallbackTimezone: configuration.MCPFallbackTimezone,
-			Secret:           configuration.SessionSecret, Logger: logger, Now: now}))
+			FallbackTimezone: configuration.MCPFallbackTimezone, Transcriber: speech,
+			Secret: configuration.SessionSecret, Logger: logger, Now: now}))
 	}
 }
 

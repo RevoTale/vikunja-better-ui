@@ -113,6 +113,15 @@ func createLabel(ctx context.Context, _ *sdk.CallToolRequest, input labelInput) 
 }
 
 func addRelationTools(server *sdk.Server) {
+	addTool(server, readTool("list_relation_candidates",
+		"Search accessible tasks to link to taskId. One page at a time, starting at 1."), relationCandidates)
+	addTool(server, readTool("get_reuse_values",
+		"Read your latest task of the selected kind for explicit value reuse. Null if absent."), reuseValues)
+	addTool(server, readTool("get_comment",
+		"Read one comment by taskId and commentId. HTML is untrusted; check truncated before editing."), getComment)
+	addTool(server, writeTool("repair_task_references",
+		"Restore links to 1-20 targets still referenced in the saved description or specified comment. Check FailedIDs."),
+		repairReferences)
 	addTool(server, writeTool("set_task_relation",
 		"Link/unlink explicit related tasks or parent-to-child subtasks; rejects cycles. Not "+
 			"time containment."), setTaskRelation)

@@ -63,10 +63,7 @@ explicit Go types/JSON Schema; never an arbitrary JSON or REST execution escape.
 | list_comments / create_comment / update_comment / delete_comment | Task and explicit comment action | Bounded discussion, safe text format and outcome |
 | create_label | Explicit name | Ordinary label; never silently rename user labels |
 
-`get_task` detail sections cover attachment metadata and diagnostics. Attachment
-binary upload/download remains an explicit first-release limitation until a safe
-MCP transport is specified: browser-session media URLs are not usable as bearer
-MCP downloads. Document the concept without pretending this operation is supported.
+`get_task` detail sections cover attachment metadata and diagnostics. Use the bounded MCP attachment tools for binary content with caller authorization.
 Project administration, avatar editing, arbitrary upstream operations and token
 management are not added merely because Vikunja supports them.
 
@@ -275,7 +272,7 @@ Concrete rules:
 
 ## Implemented surface
 
-SDK: `github.com/modelcontextprotocol/go-sdk v1.8.0`. Transport is stateless
+SDK: `github.com/modelcontextprotocol/go-sdk v1.9.0`. Transport is stateless
 Streamable HTTP with JSON responses; POST only, no standalone SSE subscription.
 The SDK HTTP client passes initialize, discovery and resource reads. Raw protocol
 fixtures cover `2025-11-25`, including original HTTP cancellation. Compatibility
@@ -324,8 +321,8 @@ Limits and defaults:
 - Comments preserve native author rights and have no optimistic version guard.
   Task version checks are not an upstream atomic compare-and-swap guarantee.
 - Activity exposes recent activity and optional all-time totals, not arbitrary
-  analytical filters. Attachments expose metadata, not binary transfer tools.
-- No project administration, attachment upload/download, arbitrary REST execution,
+  analytical filters. Attachment metadata is paged. Binary tools are described below.
+- No project administration, arbitrary REST execution,
   bulk atomic replanning, independent effort field, or automatic task management.
   An assistant can compose delegated edits; uncertain writes require readback.
 
@@ -371,3 +368,24 @@ denied profile reads, local midnight, both activity periods and native deadline
 creation across DST. See `internal/mcp/timezone*_test.go` and
 `internal/config/mcp_test.go`. Protocol fixtures verify behavior; no live bot
 settings or production task writes are part of these checks.
+
+### Project access and workflow tools
+
+Use `get_context` to choose an active project. Its nullable `maxPermission`
+reports native project access (0 read, 1 write, 2 admin). An omitted upstream
+permission is unknown. The token also needs the native route scope. A 403 on
+task creation calls for checking project write access and `tasks:create` before
+retry. A timeout after sending the write requires reading current tasks first.
+
+Use `list_relation_candidates` before linking an existing task,
+`repair_task_references` to repair links in saved content, `get_comment` to
+fetch a single discussion entry and `get_reuse_values` to find the caller's
+most recent matching task for explicit field reuse.
+
+### Attachment and voice tools
+
+Use `get_attachment` or `upload_attachment` for files up to 720 KiB inside the
+1 MiB MCP transport. Upload supports the existing validated media formats.
+Set `voiceMessage` only to post spoken audio in a task discussion and submit
+it for transcription. For ordinary audio omit the flag. Use `transcribe_voice`
+with the saved comment and attachment IDs to retry without a second upload.

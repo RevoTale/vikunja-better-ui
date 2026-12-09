@@ -106,6 +106,7 @@ func newServer() *sdk.Server {
 	addLifecycleTools(server)
 	addRelationTools(server)
 	addCommentTools(server)
+	addMediaTools(server)
 	return server
 }
 

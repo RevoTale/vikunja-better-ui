@@ -16,9 +16,10 @@ import (
 
 func browserGraphQL(
 	c config.Config, logger *slog.Logger, upstream *vikunja.Client, sessions *auth.SessionManager, now func() time.Time,
+	speech *service.Transcriber,
 ) http.Handler {
 	base := resolver.Dependencies{
-		Transcriber:   configuredTranscriber(c.TranscriptionProvider),
+		Transcriber:   speech,
 		Use12HourTime: c.Use12HourTime, Sessions: sessions, Limiter: auth.NewLoginLimiter(now),
 		Capabilities: service.NewCapabilityManager(c.SessionSecret, now), Logger: logger, Now: now,
 		ReferencePolicy: service.TaskReferencePolicy{Vikunja: c.VikunjaPublicURL},

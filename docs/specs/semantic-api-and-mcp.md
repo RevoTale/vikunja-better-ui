@@ -147,5 +147,5 @@ Container after code changes; see AGENTS.md and Taskfile.yml.
 The existing task description and discussion data carry native attachment
 links and saved transcripts. Voice capture and transcription retry are
 implemented through browser GraphQL using the browser's session and CSRF
-protection. MCP has no equivalent recording or transcription action. See
+protection. MCP can attach a supplied recording as a voice comment and request transcription. See
 [Voice messages](voice-messages.md) before changing that boundary.

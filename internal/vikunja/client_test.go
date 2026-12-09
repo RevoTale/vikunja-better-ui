@@ -204,3 +204,32 @@ func testClient(t *testing.T, rawURL string, token string) *Client {
 	}
 	return NewClient(baseURL, token)
 }
+
+func TestDeniedTaskCreationDiagnostics(t *testing.T) {
+	t.Parallel()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "private upstream body", http.StatusForbidden)
+	}))
+	t.Cleanup(server.Close)
+	client := testClient(t, server.URL, "private-token")
+	var logs bytes.Buffer
+	client.logger = slog.New(slog.NewJSONHandler(&logs, nil))
+	_, err := client.CreateTask(t.Context(), 9713, TaskWrite{Title: "private title"})
+	if !errors.Is(err, ErrTaskCreationForbidden) {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	var entry struct {
+		Route   string `json:"route"`
+		Status  int    `json:"status"`
+		Outcome string `json:"outcome"`
+	}
+	if json.Unmarshal(logs.Bytes(), &entry) != nil || entry.Route != "projects/{id}/tasks" ||
+		entry.Status != http.StatusForbidden || entry.Outcome != "http_error" {
+		t.Fatalf("unexpected log %s", logs.Bytes())
+	}
+	for _, secret := range []string{"9713", "private title", "private-token", "private upstream body"} {
+		if strings.Contains(logs.String(), secret) {
+			t.Fatalf("sensitive data in log")
+		}
+	}
+}

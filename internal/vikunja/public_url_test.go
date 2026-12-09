@@ -61,7 +61,7 @@ func TestAttachmentsSeparatePublicReferencesFromTransport(t *testing.T) {
 func TestAttachmentReferenceDefaultsToTransportURL(t *testing.T) {
 	t.Parallel()
 	client := testClient(t, "https://vikunja.example/sub", "test-token")
-	if got := client.attachmentSourceURL(42, 8); got != "https://vikunja.example/sub/api/v1/tasks/42/attachments/8" {
+	if got := client.AttachmentReference(42, 8); got != "https://vikunja.example/sub/api/v1/tasks/42/attachments/8" {
 		t.Fatalf("source = %s", got)
 	}
 }
