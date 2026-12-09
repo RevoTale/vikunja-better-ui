@@ -5,7 +5,10 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestTranscriberPreservesAudioAndUsesConfiguredModel(t *testing.T) {
@@ -77,5 +80,51 @@ func TestTranscriptionRetryClassification(t *testing.T) {
 				t.Fatalf("unexpected retry classification: %+v", result)
 			}
 		})
+	}
+}
+
+func TestConcurrentDuplicateVoiceRequestsCallProviderOnce(t *testing.T) {
+	t.Parallel()
+	started := make(chan struct{}, 1)
+	release := make(chan struct{})
+	var calls atomic.Int32
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+		select {
+		case started <- struct{}{}:
+		default:
+		}
+		<-release
+		_, _ = io.WriteString(w, `{"text":"hello"}`)
+	}))
+	t.Cleanup(up.Close)
+	tr := NewTranscriber(SpeechProvider{Endpoint: up.URL, Model: "test"})
+	audio := []byte("RIFF\x24\x00\x00\x00WAVEfmt \x10\x00\x00\x00")
+	request := func(name string) Transcription {
+		return tr.Transcribe(t.Context(), tr.Revision(), name, "audio/wav", int64(len(audio)), bytes.NewReader(audio))
+	}
+	first := make(chan Transcription, 1)
+	go func() { first <- request("message.wav") }()
+	select {
+	case <-started:
+	case <-time.After(3 * time.Second):
+		close(release)
+		t.Fatal("provider request did not start")
+	}
+	var group sync.WaitGroup
+	for range 16 {
+		group.Go(func() {
+			if result := request("another-name.wav"); !result.Retryable {
+				t.Errorf("duplicate request: %+v", result)
+			}
+		})
+	}
+	group.Wait()
+	close(release)
+	if result := <-first; result.Text != "hello" {
+		t.Fatalf("first request: %+v", result)
+	}
+	if replay := request("retry.wav"); replay.Text != "hello" || calls.Load() != 1 {
+		t.Fatalf("replay=%+v provider calls=%d", replay, calls.Load())
 	}
 }

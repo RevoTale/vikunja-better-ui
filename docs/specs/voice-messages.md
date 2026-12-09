@@ -67,3 +67,16 @@ synthetic microphone audio and a simulated transcription failure. It checks the
 native attachment and transcript round trip across reload. The Go service test
 verifies multipart audio and the provider's retry response. Physical microphone
 and deployment acceptance are separate from those checks.
+
+MCP upload accepts an explicit voiceMessage flag. A voice upload saves the
+original, posts a playable comment and requests a transcript. An ordinary
+audio upload stops after saving the attachment. Retry with the existing task,
+comment and attachment IDs. A saved transcript is returned from the comment.
+
+Each running provider client admits three audio submissions at once. Matching
+audio bytes share a SHA-256 key within the configured provider revision after
+the caller supplies the bytes or obtains them with its own Vikunja rights.
+An active key returns an in-progress response. Successful results may be
+replayed for five minutes to cover concurrent clients finishing their saves.
+Failures observe a cooldown. The bounded process-local registry is lost on
+restart and each replica has its own registry.

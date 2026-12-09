@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -36,19 +37,22 @@ type Transcription struct {
 
 // Transcriber forwards bounded audio and limits shared provider concurrency.
 type Transcriber struct {
-	provider SpeechProvider
-	revision string
-	client   *http.Client
-	active   chan struct{}
+	provider   SpeechProvider
+	revision   string
+	client     *http.Client
+	active     chan struct{}
+	mu         sync.Mutex
+	recordings map[[sha256.Size]byte]speechAttempt
 }
 
 // NewTranscriber creates the shared provider client. Redirects never receive audio or credentials.
 func NewTranscriber(provider SpeechProvider) *Transcriber {
 	fingerprint := sha256.Sum256([]byte(provider.Endpoint + "\x00" + provider.Model))
 	return &Transcriber{
-		provider: provider,
-		revision: hex.EncodeToString(fingerprint[:16]),
-		active:   make(chan struct{}, maxTranscriptionConcurrency),
+		provider:   provider,
+		revision:   hex.EncodeToString(fingerprint[:16]),
+		active:     make(chan struct{}, maxTranscriptionConcurrency),
+		recordings: make(map[[sha256.Size]byte]speechAttempt),
 		client: &http.Client{
 			Timeout:       transcriptionTimeout,
 			CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse },
@@ -84,8 +88,18 @@ func (transcriber *Transcriber) Transcribe(
 	if err != nil || !strings.HasPrefix(mime, "audio/") && mime != oggMediaType {
 		return Transcription{Message: "This recording format is unsupported."}
 	}
-	stream := io.MultiReader(bytes.NewReader(head), io.LimitReader(source, size-int64(len(head))))
-	return transcriber.request(ctx, name, stream)
+	audio := make([]byte, int(size))
+	copy(audio, head)
+	if _, err := io.ReadFull(source, audio[len(head):]); err != nil {
+		return Transcription{Message: "The audio upload was incomplete."}
+	}
+	key := sha256.Sum256(audio)
+	if prior, found := transcriber.claimRecording(key); found {
+		return prior
+	}
+	result := transcriber.request(ctx, name, bytes.NewReader(audio))
+	transcriber.finishRecording(key, result)
+	return result
 }
 
 func (transcriber *Transcriber) request(

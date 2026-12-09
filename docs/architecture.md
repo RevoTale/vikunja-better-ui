@@ -91,3 +91,8 @@ For example, `POST projects/{id}/tasks` with status 403 identifies a rejected
 task creation. Check project write access and the caller token's task creation
 scope. Status 0 means no HTTP status was observed. Raw bodies, query values
 and route identifiers are excluded.
+
+MCP media reads and writes use the caller token. Explicit voice messages use
+the same process-wide transcription client as browser requests. Provider
+credentials stay server-side. The saved attachment and voice comment live in
+Vikunja. See [voice messages](specs/voice-messages.md).
