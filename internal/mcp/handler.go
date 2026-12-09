@@ -29,6 +29,7 @@ const (
 type callerKey struct{}
 
 type caller struct {
+	transcriber      *service.Transcriber
 	fallbackTimezone string
 	onRequestEnd     func(func()) func() bool
 	client           *vikunja.Client
@@ -39,6 +40,7 @@ type caller struct {
 }
 
 type handler struct {
+	transcriber      *service.Transcriber
 	fallbackTimezone string
 	readers          chan struct{}
 	upstream         *vikunja.Client
@@ -52,6 +54,7 @@ type handler struct {
 
 // Options contains trusted deployment settings; caller tokens never come from this configuration.
 type Options struct {
+	Transcriber      *service.Transcriber
 	FallbackTimezone string
 	Upstream         *url.URL
 	PublicUpstream   *url.URL
@@ -71,7 +74,7 @@ func NewHandler(options Options) http.Handler {
 	_, _ = key.Write([]byte("better-ui:mcp:capabilities:v1"))
 	secret := key.Sum(nil)
 	return &handler{readers: make(chan struct{}, maxConcurrentRequests),
-		fallbackTimezone: options.FallbackTimezone,
+		transcriber: options.Transcriber, fallbackTimezone: options.FallbackTimezone,
 		upstream: vikunja.NewClient(options.Upstream, "", vikunja.WithLogger(options.Logger),
 			vikunja.WithPublicURL(options.PublicUpstream)), now: options.Now, protocol: protocol,
 		origin: http.NewCrossOriginProtection(), secret: secret,
@@ -127,8 +130,8 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	policy := h.policy
 	policy.BetterUI = web.BrowserOrigin(policy.BetterUI, r)
 	ctx = context.WithValue(ctx, callerKey{}, &caller{onRequestEnd: onRequestEnd, client: client, now: h.now(),
-		fallbackTimezone: h.fallbackTimezone,
-		principal:        "mcp:" + hex.EncodeToString(key.Sum(nil)), capabilities: h.capabilities,
+		transcriber: h.transcriber, fallbackTimezone: h.fallbackTimezone,
+		principal: "mcp:" + hex.EncodeToString(key.Sum(nil)), capabilities: h.capabilities,
 		linker: service.ReferenceLinker{Policy: policy, Tasks: client, Relations: client}})
 	h.protocol.ServeHTTP(privateResponse{ResponseWriter: w}, r.WithContext(ctx))
 }

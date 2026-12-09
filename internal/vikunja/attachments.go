@@ -63,7 +63,7 @@ func (client *Client) TaskAttachments(ctx context.Context, taskID, page int64) (
 		if !validAttachment(item, taskID) {
 			return AttachmentPage{}, ErrRejectedResponse
 		}
-		result.Items[index].SourceURL = client.attachmentSourceURL(taskID, item.ID)
+		result.Items[index].SourceURL = client.AttachmentReference(taskID, item.ID)
 	}
 	return result, nil
 }
@@ -80,8 +80,9 @@ func (client *Client) UploadTaskAttachment(
 		return TaskAttachment{}, errors.New("task ID and file are required")
 	}
 	started := time.Now()
+	var status int
 	defer func() {
-		client.logRequest(ctx, http.MethodPost, attachmentPath(taskID), time.Since(started), requestErr)
+		client.logRequest(ctx, http.MethodPost, attachmentPath(taskID), time.Since(started), status, requestErr)
 	}()
 	// Only the multipart framing is buffered. File bytes pass directly through.
 	var framing bytes.Buffer
@@ -104,6 +105,7 @@ func (client *Client) UploadTaskAttachment(
 	if err != nil {
 		return TaskAttachment{}, errors.Join(ErrAttachmentUploadUnconfirmed, err)
 	}
+	status = response.StatusCode
 	defer func() { _ = response.Body.Close() }()
 	var uploaded struct {
 		Success []TaskAttachment `json:"success"`
@@ -118,11 +120,12 @@ func (client *Client) UploadTaskAttachment(
 		return TaskAttachment{}, ErrAttachmentUploadUnconfirmed
 	}
 	attachment := uploaded.Success[0]
-	attachment.SourceURL = client.attachmentSourceURL(taskID, attachment.ID)
+	attachment.SourceURL = client.AttachmentReference(taskID, attachment.ID)
 	return attachment, nil
 }
 
-func (client *Client) attachmentSourceURL(taskID, attachmentID int64) string {
+// AttachmentReference returns the native link stored in task content.
+func (client *Client) AttachmentReference(taskID, attachmentID int64) string {
 	// Vikunja 2.5's native editor stores API v1 attachment URLs even though
 	// this client's transport uses v2. Both address the same attachment.
 	// #nosec G125 -- attachmentPath uses fixed segments and both IDs are formatted integers.

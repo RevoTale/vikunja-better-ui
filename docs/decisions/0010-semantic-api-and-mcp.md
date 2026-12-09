@@ -162,3 +162,11 @@ Upstream evidence (Vikunja 2.7.1):
 [limited bot update fields](https://github.com/go-vikunja/vikunja/blob/v2.7.1/pkg/models/bot_users.go#L89-L127),
 and [user-settings routes excluded from API-token scopes](https://github.com/go-vikunja/vikunja/blob/v2.7.1/pkg/models/api_routes.go#L242-L251).
 Current contract and checks: [MCP interface](../specs/mcp-interface.md#bot-timezone-fallback).
+
+### Task creation diagnostics, 2026-12-05
+
+Two denied project task writes produced an ambiguous creation error. The caller
+needs to know which permission to check and whether retry could duplicate work.
+Expose native project access in discovery, distinguish a denied creation POST
+from an unconfirmed write, and retain readback advice after ambiguous failures.
+See the [MCP interface](../specs/mcp-interface.md).
