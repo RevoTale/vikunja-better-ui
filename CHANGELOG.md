@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.3.1](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.3.1) - 2026-12-10
+
+### ❤️ Thanks to all contributors! ❤️
+
+@l-you
+
+### 🐛 Bug Fixes
+
+- fix(editor): preserve keyboard replacements and clipboard formatting [[#181](https://github.com/RevoTale/vikunja-better-ui/pull/181)]
+
+### 📦️ Dependency
+
+- chore(deps): bump cross-spawn from 7.0.6 to 7.1.2 in /frontend [[#174](https://github.com/RevoTale/vikunja-better-ui/pull/174)]
+
 ## [4.3.0](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.3.0) - 2026-12-09
 
 ### ❤️ Thanks to all contributors! ❤️
