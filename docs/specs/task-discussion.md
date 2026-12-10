@@ -35,6 +35,9 @@ Build order: `discussion-api` → `discussion-rich-text` → `discussion-ux` →
 - Show comments oldest-first by default, with a toggle for newest first.
   Forward ordering and pagination to Vikunja API v2; load one page at a time.
 - Create a comment with rich text and links.
+- When a keyboard revises dictated text, the shared comment and description
+  editor applies the replacement to the range supplied by the browser. An
+  earlier selection elsewhere in the editor must keep its text.
 - Add code blocks, tables, checklists and media backed by Vikunja task attachments.
 - Reply to a comment by inserting a visible quote block containing the source
   comment. The quote is a normal Vikunja comment body, not a separate server

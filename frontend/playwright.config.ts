@@ -144,6 +144,8 @@ export default defineConfig({
         "pwa.spec.ts",
         "pwa-safe-area.spec.ts",
         "task-discussion-media.spec.ts",
+        "task-discussion-dictation.spec.ts",
+        "task-discussion-input.spec.ts",
         "task-discussion-rich-text.spec.ts",
         "time-format.spec.ts",
         "voice-messages.spec.ts",

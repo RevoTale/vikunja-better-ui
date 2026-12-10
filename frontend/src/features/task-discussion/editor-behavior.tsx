@@ -1,7 +1,14 @@
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { COMMAND_PRIORITY_CRITICAL, DROP_COMMAND, mergeRegister, PASTE_COMMAND } from "lexical";
+import {
+  BEFORE_INPUT_COMMAND,
+  COMMAND_PRIORITY_CRITICAL,
+  DROP_COMMAND,
+  mergeRegister,
+  PASTE_COMMAND,
+} from "lexical";
 import { useEffect } from "react";
 import { $pasteClipboard } from "./editor-clipboard";
+import { $syncKeyboardTarget } from "./editor-keyboard-target";
 
 export function EditorBehavior({
   disabled,
@@ -24,6 +31,11 @@ export function EditorBehavior({
   useEffect(
     () =>
       mergeRegister(
+        editor.registerCommand(
+          BEFORE_INPUT_COMMAND,
+          (event) => $syncKeyboardTarget(event, editor),
+          COMMAND_PRIORITY_CRITICAL,
+        ),
         editor.registerCommand(
           PASTE_COMMAND,
           (event) => {
