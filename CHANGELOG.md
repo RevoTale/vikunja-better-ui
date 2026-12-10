@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.3.2](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.3.2) - 2026-12-10
+
+### ❤️ Thanks to all contributors! ❤️
+
+@l-you
+
+### 🐛 Bug Fixes
+
+- fix(mcp): require provider consent before retrying voice transcription [[#183](https://github.com/RevoTale/vikunja-better-ui/pull/183)]
+
 ## [4.3.1](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.3.1) - 2026-12-10
 
 ### ❤️ Thanks to all contributors! ❤️
