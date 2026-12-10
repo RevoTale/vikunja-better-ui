@@ -37,15 +37,22 @@ func transcribeVoice(
 		return nil, voiceOutput{}, errorsForTool("Check task, comment and caller access.")
 	}
 	source := c.client.AttachmentReference(in.TaskID, in.AttachmentID)
-	link, transcript, ok := voiceOpeningTag(comment.Comment, source)
+	link, ok := voiceOpeningTag(comment.Comment, source)
 	if !ok {
 		return nil, voiceOutput{}, errorsForTool("Choose the attachment referenced by this voice comment.")
 	}
-	if transcript != nil {
-		return nil, voiceOutput{Text: transcript}, nil
+	if link.transcript != nil {
+		return nil, voiceOutput{Text: link.transcript}, nil
 	}
 	if c.transcriber == nil {
 		return nil, voiceOutput{}, errorsForTool("Transcription provider is unavailable.")
+	}
+	if link.provider == "" {
+		return nil, voiceOutput{}, errorsForTool("This recording was saved without a transcription provider.")
+	}
+	if link.provider != c.transcriber.Revision() {
+		return nil, voiceOutput{}, errorsForTool("Transcription configuration changed. Open the voice comment in Better UI " +
+			"and choose Retry transcription to approve the current provider.")
 	}
 	response, err := c.client.AttachmentContent(ctx, in.TaskID, in.AttachmentID, "")
 	if err != nil {
@@ -60,13 +67,13 @@ func transcribeVoice(
 	if name == "" {
 		name = "voice.wav"
 	}
-	result := c.transcriber.Transcribe(ctx, c.transcriber.Revision(), name, response.Header.Get("Content-Type"),
+	result := c.transcriber.Transcribe(ctx, link.provider, name, response.Header.Get("Content-Type"),
 		response.ContentLength, response.Body)
 	if result.Message != "" {
 		return nil, voiceOutput{Message: result.Message, Retryable: result.Retryable,
 			RetryAfter: result.RetryAfterSeconds}, nil
 	}
-	out := saveVoiceText(ctx, c, comment, in.TaskID, link, result.Text)
+	out := saveVoiceText(ctx, c, comment, in.TaskID, link.raw, result.Text)
 	return nil, out, nil
 }
 
@@ -88,34 +95,40 @@ func saveVoiceText(
 	return result
 }
 
-func voiceOpeningTag(content, source string) (string, *string, bool) {
+type voiceLink struct {
+	raw        string
+	provider   string
+	transcript *string
+}
+
+func voiceOpeningTag(content, source string) (voiceLink, bool) {
 	tokens := xhtml.NewTokenizer(strings.NewReader(content))
 	for {
 		kind := tokens.Next()
 		if kind == xhtml.ErrorToken {
-			return "", nil, false
+			return voiceLink{}, false
 		}
 		if kind == xhtml.StartTagToken {
-			raw := string(tokens.Raw())
+			link := voiceLink{raw: string(tokens.Raw())}
 			token := tokens.Token()
 			if token.Data != "a" {
 				continue
 			}
 			var href string
 			var voice bool
-			var transcript *string
 			for _, attr := range token.Attr {
 				switch attr.Key {
 				case "href":
 					href = attr.Val
 				case "data-voice-provider":
 					voice = true
+					link.provider = attr.Val
 				case "data-voice-transcript":
-					transcript = &attr.Val
+					link.transcript = &attr.Val
 				}
 			}
 			if href == source && voice {
-				return raw, transcript, true
+				return link, true
 			}
 		}
 	}

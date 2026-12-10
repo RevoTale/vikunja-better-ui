@@ -92,12 +92,12 @@ func postVoice(
 		out.Message = result.Message
 		return out
 	}
-	tag, _, found := voiceOpeningTag(saved.Comment, attachment.SourceURL)
+	tag, found := voiceOpeningTag(saved.Comment, attachment.SourceURL)
 	if !found {
 		out.Message = "Voice saved. Reload the comment to verify its attachment link."
 		return out
 	}
-	out.Message = saveVoiceText(ctx, c, saved, in.TaskID, tag, result.Text).Message
+	out.Message = saveVoiceText(ctx, c, saved, in.TaskID, tag.raw, result.Text).Message
 	return out
 }
 
@@ -133,8 +133,9 @@ func readAttachment(
 }
 
 func addMediaTools(server *sdk.Server) {
-	addTool(server, writeTool("transcribe_voice", "Read a voice transcript or transcribe its audio. "+
-		"Saves the text back to the comment when permitted. Reuse IDs when retrying."), transcribeVoice)
+	addTool(server, writeTool("transcribe_voice", "Return any saved transcript or retry with the saved IDs. "+
+		"Pending audio requires the original endpoint and model. If either changed, ask the user to choose "+
+		"Retry transcription in Better UI. Saves the text back to the comment when permitted."), transcribeVoice)
 	addTool(server, readTool("get_attachment", "Read one authorized attachment as base64, up to 720 KiB."), readAttachment)
 	addTool(server, writeTool("upload_attachment", "Attach supported media (up to 720 KiB) to an existing task. "+
 		"Set voiceMessage only for a spoken message to post it in discussion and transcribe it. "+

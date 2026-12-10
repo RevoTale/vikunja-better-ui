@@ -55,3 +55,11 @@ attached to the task. Only the voice action automatically uses the configured
 provider. MCP carries this intent explicitly and acts under the caller token.
 Repeated requests for identical audio must share provider work on the running
 instance to avoid accidental bursts. The app retains its stateless deployment.
+
+## 2026-12-10. Consent when MCP retries a recording
+
+A retry must respect the provider configuration authorized for the recording.
+For example, after changing the endpoint or model, MCP stops before reading
+pending audio and directs the user to Better UI for approval. It can still
+return text already saved on the voice link. The original revision lives in
+the existing `data-voice-provider` attribute.
