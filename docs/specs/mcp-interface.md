@@ -389,3 +389,9 @@ Use `get_attachment` or `upload_attachment` for files up to 720 KiB inside the
 Set `voiceMessage` only to post spoken audio in a task discussion and submit
 it for transcription. For ordinary audio omit the flag. Use `transcribe_voice`
 with the saved comment and attachment IDs to retry without a second upload.
+A completed transcript is returned directly, including an empty transcript.
+For a pending recording, the provider revision on its attachment link must
+match the configured endpoint and model before MCP reads the audio. If they
+differ, open the comment in Better UI and use **Retry transcription** to
+approve the current configuration. A recording made with transcription
+disabled remains available for playback.
