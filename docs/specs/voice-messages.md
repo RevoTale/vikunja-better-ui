@@ -72,6 +72,10 @@ MCP upload accepts an explicit voiceMessage flag. A voice upload saves the
 original, posts a playable comment and requests a transcript. An ordinary
 audio upload stops after saving the attachment. Retry with the existing task,
 comment and attachment IDs. A saved transcript is returned from the comment.
+For pending audio, MCP compares the stored `data-voice-provider` revision
+with the current endpoint and model before downloading the attachment.
+An old or unrecognized revision requires a manual retry in Better UI.
+An empty revision means the recording was saved without a provider.
 
 Each running provider client admits three audio submissions at once. Matching
 audio bytes share a SHA-256 key within the configured provider revision after
