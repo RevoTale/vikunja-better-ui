@@ -111,7 +111,10 @@ thread semantics that this application does not implement.
 - Link editing retains the selected text while the URL field has focus. Existing
   links preload their URL; without selected text or an existing link, Apply is
   disabled and the panel explains what to select. Removal is enabled only for
-  an existing link. Unsafe URLs remain rejected.
+  an existing link. Unsafe URLs remain rejected. In the URL field, Enter applies
+  a valid link and Escape returns to the text selection. Confirming a character
+  with an input method editor keeps the URL field open. Saving the enclosing
+  task requires a separate action.
 - **Restore draft** cannot overwrite new typing. **Discard saved draft** requires
   confirmation and removes only this comment's local saved draft, not posted
   comments or uploaded files. After typing begins, **Dismiss draft notice** only

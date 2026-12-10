@@ -64,13 +64,12 @@ function unsupportedElement(element: Element): boolean {
 }
 
 function unsupportedStyle(element: HTMLElement): boolean {
-  // Lexical's whitespace declaration is representational, not extra formatting.
-  // Everything else (colors, alignment, sizing, etc.) must not disappear on save.
-  for (const property of Array.from(element.style)) {
-    if (property === "min-width" && neutralTableWidth(element)) continue;
-    if (property !== "white-space" || element.style.whiteSpace !== "pre-wrap") return true;
-  }
-  return false;
+  // This fragment is used only for inspection. Removing the shorthand also
+  // clears its longhands on browsers that enumerate white-space as several rules.
+  if (element.style.whiteSpace === "pre-wrap") element.style.removeProperty("white-space");
+  return Array.from(element.style).some(
+    (property) => property !== "min-width" || !neutralTableWidth(element),
+  );
 }
 
 function neutralTableWidth(element: HTMLElement): boolean {
@@ -129,6 +128,7 @@ export function cleanComment(html: string): string {
       "data-comment-id",
       "start",
       "class",
+      "style",
       "data-language",
       "data-type",
       "data-checked",
@@ -176,7 +176,23 @@ export function cleanComment(html: string): string {
   return wrapper.innerHTML;
 }
 
+function normalizeTextSpacing(fragment: DocumentFragment) {
+  // Lexical exports literal spacing on text leaves. Keep only that declaration
+  // when ordinary HTML whitespace collapsing would change the text.
+  for (const element of fragment.querySelectorAll<HTMLElement>("[style]")) {
+    const text = element.firstChild;
+    const preserveSpacing =
+      element.style.whiteSpace === "pre-wrap" &&
+      text instanceof Text &&
+      text === element.lastChild &&
+      /(^ | $| {2}|[\t\r\n])/u.test(text.data);
+    element.removeAttribute("style");
+    if (preserveSpacing) element.style.whiteSpace = "pre-wrap";
+  }
+}
+
 function normalizeRichText(fragment: DocumentFragment) {
+  normalizeTextSpacing(fragment);
   normalizeCodeBlocks(fragment);
   normalizeChecklists(fragment);
   for (const input of fragment.querySelectorAll("input")) input.remove();

@@ -5,6 +5,9 @@
 Provide one feature-owned Lexical wrapper that works on mobile and desktop and
 serializes to the HTML format accepted by Vikunja comments.
 
+The [editor input matrix](editor-input-matrix.md) covers selection, clipboard,
+dictation and formatting. It includes a manual procedure for iPhone dictation.
+
 ## Editor modes
 
 - `create`: empty editor or recovered per-task draft.
@@ -25,11 +28,12 @@ typing to Lexical's `MarkdownShortcutPlugin`; the CMS's adjacent custom
 `markdownTransformers.ts` is not imported by the active editor. Its Markdown
 storage and code editor are not interchangeable with Vikunja HTML.
 
-Keep Better UI on Lexical 0.51.0 with these responsibilities:
+The shared editor uses the Lexical version pinned in [the frontend package](../../frontend/package.json).
 
 - `editor.tsx`: stable composer lifecycle and presentation.
 - `editor-extension.ts`: registered nodes, extensions, theme and initial HTML.
-- `editor-behavior.tsx` and `editor-clipboard.ts`: editability, focus and safe paste.
+- `editor-behavior.tsx`, `editor-keyboard-target.ts` and `editor-clipboard.ts`: editability,
+  focus, keyboard replacement ranges and safe paste.
 - `editor-markdown.tsx`: stable official transformer list and fence-line normalization.
 - `editor-code-shortcut.ts`: immediate typed-fence conversion and its input guards.
 - `editor-toolbar.tsx` and focused code/table/link tools: user actions and controls.
@@ -66,7 +70,7 @@ plugin is required. Body text uses `text-base` with relaxed leading; code blocks
 use `text-sm`, normal leading and the configured monospace family. Inline code
 is 0.875em of surrounding text; code inside a block inherits the block size
 instead of shrinking twice. Block code must have `display: block` because
-Lexical 0.51.0 renders its code node as a `code` element, not a `pre`.
+Lexical renders its code node as a `code` element, not a `pre`.
 
 Headings use Tailwind's 2xl/xl/lg/base scale. Saved headings remain semantic h3
 sections under the discussion page but retain their original visual level via
