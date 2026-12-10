@@ -3,11 +3,15 @@ import { $generateNodesFromDOM } from "@lexical/html";
 import { $toggleLink } from "@lexical/link";
 import {
   $addUpdateTag,
+  $generateNodesFromRawText,
   $getSelection,
   $insertNodes,
+  $isParagraphNode,
   $isRangeSelection,
+  $isTextNode,
   type LexicalEditor,
   PASTE_TAG,
+  type RangeSelection,
 } from "lexical";
 import { matchDiscussionUrl } from "./discussion-links";
 import { editorDocument, hasUnsupportedContent } from "./html";
@@ -19,15 +23,15 @@ export function $pasteClipboard(
 ) {
   $addUpdateTag(PASTE_TAG);
   const selection = $getSelection();
+  const text = clipboard.getData("text/plain").replace(/\r\n?/gu, "\n");
   onNotice("");
   if (
     $isRangeSelection(selection) &&
     ($isCodeNode(selection.anchor.getNode()) || $isCodeNode(selection.anchor.getNode().getParent()))
   ) {
-    selection.insertRawText(clipboard.getData("text/plain"));
+    if (text) selection.insertRawText(text);
     return;
   }
-  const text = clipboard.getData("text/plain");
   const match = matchDiscussionUrl(text);
   if (
     $isRangeSelection(selection) &&
@@ -39,13 +43,30 @@ export function $pasteClipboard(
     return;
   }
   const html = clipboard.getData("text/html");
-  if (!html) {
-    if ($isRangeSelection(selection)) selection.insertRawText(clipboard.getData("text/plain"));
-    return;
-  }
-  if (hasUnsupportedContent(html))
+  if (html && hasUnsupportedContent(html))
     onNotice(
       "Some pasted content is unsupported here and was not inserted. Review the result before posting; upload media as task attachments instead.",
     );
-  $insertNodes($generateNodesFromDOM(editor, editorDocument(html)));
+  const nodes = html ? $generateNodesFromDOM(editor, editorDocument(html)) : [];
+  const [first] = nodes;
+  const emptyParagraph = nodes.length === 1 && $isParagraphNode(first) && first.isEmpty();
+  if (nodes.length && !emptyParagraph) $insertNodes(nodes);
+  else if (text && $isRangeSelection(selection)) $pastePlainText(selection, text);
+}
+
+function $pastePlainText(selection: RangeSelection, text: string) {
+  if (!/[\t\r\n]/u.test(text)) {
+    selection.insertText(text);
+    return;
+  }
+  const start = selection.isBackward() ? selection.focus : selection.anchor;
+  const node = start.getNode();
+  const replaced = !selection.isCollapsed() && $isTextNode(node) ? node : null;
+  const format = replaced?.getFormat() ?? selection.format;
+  const style = replaced?.getStyle() ?? selection.style;
+  const nodes = $generateNodesFromRawText(text);
+  for (const part of nodes) {
+    if ($isTextNode(part)) part.setFormat(format).setStyle(style);
+  }
+  selection.insertNodes(nodes);
 }

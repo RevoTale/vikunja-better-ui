@@ -109,6 +109,7 @@ function renderNode(node: ChildNode, key: number): ReactNode {
 
 function elementProps(node: HTMLElement): Record<string, string | number> {
   const props: Record<string, string | number> = {};
+  if (node.style.whiteSpace === "pre-wrap") props["className"] = "whitespace-pre-wrap";
   for (const attribute of [
     "href",
     "target",

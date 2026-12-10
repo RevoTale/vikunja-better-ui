@@ -28,6 +28,11 @@ export function EditorLinkTools({
     run(() => editor.dispatchCommand(TOGGLE_LINK_COMMAND, value));
     onClose();
   };
+  const valid = canApply && safeLink(url);
+  const cancel = () => {
+    onClose();
+    editor.focus();
+  };
   return (
     <div className="flex flex-wrap items-center gap-2 p-2">
       {initialUrl && safeLink(initialUrl) ? (
@@ -46,13 +51,19 @@ export function EditorLinkTools({
         value={url}
         placeholder="https://…"
         onChange={(event) => setUrl(event.target.value)}
+        onKeyDown={(event) => {
+          // Safari can finish composition before the Enter keydown reaches the input.
+          if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+          if (event.key === "Enter") {
+            event.preventDefault();
+            if (valid) applyLink(url);
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            cancel();
+          }
+        }}
       />
-      <Button
-        type="button"
-        className="min-h-11"
-        disabled={!canApply || !safeLink(url)}
-        onClick={() => applyLink(url)}
-      >
+      <Button type="button" className="min-h-11" disabled={!valid} onClick={() => applyLink(url)}>
         <CheckIcon aria-hidden="true" className="size-4" />
         Apply link
       </Button>
@@ -66,15 +77,7 @@ export function EditorLinkTools({
         <UnlinkIcon aria-hidden="true" className="size-4" />
         Remove link
       </Button>
-      <Button
-        type="button"
-        className="min-h-11"
-        variant="ghost"
-        onClick={() => {
-          onClose();
-          editor.focus();
-        }}
-      >
+      <Button type="button" className="min-h-11" variant="ghost" onClick={cancel}>
         <XIcon aria-hidden="true" className="size-4" /> Cancel link
       </Button>
       <p className="text-xs text-muted-foreground">
