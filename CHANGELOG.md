@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.4.0](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.4.0) - 2026-12-12
+
+### ❤️ Thanks to all contributors! ❤️
+
+@l-you
+
+### ✨ Features
+
+- feat(schedule): add compact day and week views for tasks and recurring sessions [[#188](https://github.com/RevoTale/vikunja-better-ui/pull/188)]
+
 ## [4.3.2](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.3.2) - 2026-12-10
 
 ### ❤️ Thanks to all contributors! ❤️
