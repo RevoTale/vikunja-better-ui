@@ -43,7 +43,7 @@ func (r *queryResolver) TaskReuseValues(ctx context.Context, job bool, recurring
 	result.StartDate, result.StartTime = reuseSchedule(task.StartDate, location, false)
 	for _, label := range task.Labels {
 		if !service.IsInternalLabel(label.Title) {
-			result.Labels = append(result.Labels, &model.Label{ID: strconv.FormatInt(label.ID, 10), Title: label.Title})
+			result.Labels = append(result.Labels, labelModel(label))
 		}
 	}
 	if job {

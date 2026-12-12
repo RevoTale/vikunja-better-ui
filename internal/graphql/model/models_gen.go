@@ -214,6 +214,8 @@ type DiscussionAuthor struct {
 type Label struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
+	// Optional Vikunja hex_color for ordinary task labels. Ignore missing or invalid colors.
+	HexColor *string `json:"hexColor,omitempty"`
 }
 
 // A personal API token issued by the configured Vikunja instance. The owner must allow profile reads.
@@ -642,9 +644,14 @@ type WeekDay struct {
 type WeekInput struct {
 	Containing *LocalDate `json:"containing,omitempty"`
 	ProjectID  *string    `json:"projectId,omitempty"`
+	// Omitted, null or false preserves the unfinished ledger. True includes recorded history,
+	// sessions on each local day they occupy and flexible windows through their deadline.
+	// Includes conditional From completion forecasts alongside fixed cycles. Never writes tasks.
+	// Use completionOutcome for skips and check isComplete before interpreting missing entries.
+	Schedule *bool `json:"schedule,omitempty"`
 }
 
-// Calculated future occurrence of sourceTask, not a separately persisted task to complete or edit.
+// Read-only forecast. In Schedule, FROM_COMPLETION assumes completion at session end (otherwise due), recalculated on renewal.
 type WeekProjection struct {
 	SourceTask *Task      `json:"sourceTask"`
 	StartAt    *time.Time `json:"startAt,omitempty"`
@@ -964,16 +971,19 @@ type PageIssueCode string
 const (
 	PageIssueCodeResultSetTooLarge PageIssueCode = "RESULT_SET_TOO_LARGE"
 	PageIssueCodeUpstreamPartial   PageIssueCode = "UPSTREAM_PARTIAL"
+	// Schedule retains saved work and valid projections when a recurrence cannot be resolved in local time.
+	PageIssueCodeProjectionUnavailable PageIssueCode = "PROJECTION_UNAVAILABLE"
 )
 
 var AllPageIssueCode = []PageIssueCode{
 	PageIssueCodeResultSetTooLarge,
 	PageIssueCodeUpstreamPartial,
+	PageIssueCodeProjectionUnavailable,
 }
 
 func (e PageIssueCode) IsValid() bool {
 	switch e {
-	case PageIssueCodeResultSetTooLarge, PageIssueCodeUpstreamPartial:
+	case PageIssueCodeResultSetTooLarge, PageIssueCodeUpstreamPartial, PageIssueCodeProjectionUnavailable:
 		return true
 	}
 	return false

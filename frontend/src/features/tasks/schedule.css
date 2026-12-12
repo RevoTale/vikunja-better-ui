@@ -1,0 +1,273 @@
+@import "./schedule-toolbar.css";
+
+.sc-grid {
+  --axis: 3.3rem;
+  --days: 7;
+  --width: 48rem;
+  --paper: light-dark(#fffefa, #1b1c21);
+  --rule: color-mix(in srgb, var(--foreground) 9%, transparent);
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--card-foreground);
+  font-variant-numeric: tabular-nums;
+  padding: 5px 6px 6px 0;
+}
+.sc-twelve {
+  --axis: 4.5rem;
+}
+.sc-single {
+  --days: 1;
+  --width: 0px;
+}
+.sc-row,
+.sc-dates {
+  display: grid;
+  min-width: var(--width);
+  grid-template-columns: var(--axis) repeat(var(--days), minmax(0, 1fr));
+}
+.sc-dates {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding: 0 0 7px var(--axis);
+}
+.sc-single .sc-dates {
+  padding-left: 5px;
+}
+.sc-dates button {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted-foreground);
+}
+.sc-dates b {
+  font-weight: 540;
+  font-size: 21px;
+  letter-spacing: -0.04em;
+  line-height: 32px;
+  width: 32px;
+  border-radius: 50%;
+  color: var(--foreground);
+}
+.sc-dates :where(button):hover b {
+  background: var(--muted);
+}
+.sc-dates [aria-current="date"] b {
+  background: #2164ce;
+  color: white;
+}
+.sc-dates [aria-pressed="true"] b {
+  background: var(--foreground);
+  color: var(--background);
+}
+.sc-dates [aria-current="date"][aria-pressed="true"] b {
+  background: #2164ce;
+  color: white;
+}
+.sc-hours {
+  position: relative;
+}
+.sc-rule {
+  position: absolute;
+  inset-inline: var(--axis) 0;
+  border-top: 1px solid var(--rule);
+}
+.sc-rule[data-gap="true"] {
+  border-top-style: dashed;
+  border-color: var(--border);
+}
+.sc-axis {
+  position: sticky;
+  left: 0;
+  background: var(--paper);
+  z-index: 2;
+}
+.sc-axis span {
+  position: absolute;
+  right: 7px;
+  font-size: 11px;
+  line-height: 17px;
+  color: var(--muted-foreground);
+}
+.sc-column {
+  position: relative;
+  min-width: 0;
+  border-left: 1px solid var(--rule);
+}
+.sc-column[data-current="true"] {
+  background: light-dark(#e0ecff59, #234e852e);
+}
+.sc-block {
+  --paint: var(--tint);
+  --fill: 38%;
+  color: color-mix(in srgb, var(--paint) 22%, light-dark(#071023, #fff));
+  background: color-mix(in srgb, var(--paint) var(--fill), var(--paper));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  padding: 4px 6px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 16px;
+  border-radius: 5px;
+}
+.sc-column .sc-block {
+  position: absolute;
+}
+.sc-name {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  min-width: 0;
+}
+.sc-name i {
+  font-style: normal;
+  font-weight: 750;
+}
+.sc-name strong,
+.sc-block small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sc-name strong {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.sc-block[data-tall="true"] strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.sc-name time,
+.sc-block small {
+  font-size: 11px;
+  font-weight: 500;
+}
+.sc-block[data-status="Computed"] {
+  --fill: 23%;
+  outline: 1px dashed color-mix(in srgb, var(--paint) 62%, var(--foreground));
+  outline-offset: -1px;
+}
+.sc-block[data-status="Conditional"] {
+  --fill: 22%;
+  outline: 2px dotted color-mix(in srgb, var(--paint) 66%, var(--foreground));
+  outline-offset: -2px;
+}
+.sc-block[data-kind="deadline"] {
+  --paint: light-dark(#eb9500, #ffb443);
+  --fill: 23%;
+  padding: 3px 4px;
+  font-size: 12px;
+  border-radius: 4px;
+  box-shadow: inset 0 -2px color-mix(in srgb, var(--tint) 30%, transparent);
+}
+.sc-block:is([data-status="Completed"], [data-status="Skipped"]) {
+  --fill: 15%;
+  color: color-mix(in srgb, var(--paint) 16%, light-dark(#484556, #e4e3e4));
+}
+.sc-block[data-status="Overdue"] {
+  --paint: light-dark(#ef4034, #ef7467);
+  --fill: 19%;
+  color: light-dark(#9b2117, #ffbeb5);
+}
+.sc-block[data-status="Missed plan"] i {
+  color: light-dark(#9b2117, #ffbeb5);
+}
+.sc-block[data-kind="deadline"] i:first-child {
+  color: light-dark(#9e5000, #ffca77);
+}
+.sc-block:is(:hover, :focus-visible, [data-popup-open]) {
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
+}
+.sc-now {
+  position: absolute;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--destructive);
+  pointer-events: none;
+}
+.sc-now:before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: inherit;
+}
+.sc-group {
+  min-width: var(--width);
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.sc-group h2 {
+  position: sticky;
+  left: 0;
+  width: fit-content;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 12px 8px;
+}
+.sc-stack {
+  padding: 0 3px;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+}
+.sc-stack .sc-block {
+  padding-block: 7px;
+}
+.sc-stack .sc-block strong,
+.sc-stack .sc-block small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sc-single .sc-group .sc-row {
+  display: block;
+  padding: 0 8px;
+}
+.sc-single .sc-stack > div {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .sc-grid {
+    padding-right: 3px;
+    --axis: 2.8rem;
+  }
+  .sc-twelve {
+    --axis: 4rem;
+  }
+  .sc-block {
+    font-size: 14px;
+  }
+  .sc-dates button {
+    font-size: 10px;
+  }
+  .sc-dates b {
+    font-size: 17px;
+    width: 28px;
+    line-height: 28px;
+  }
+  .sc-axis span {
+    font-size: 10px;
+    right: 4px;
+  }
+  .sc-stack .sc-block {
+    min-height: 44px;
+  }
+}

@@ -14,6 +14,7 @@ import (
 const maxAgendaItems = 100
 
 type agendaInput struct {
+	Schedule  bool   `json:"schedule,omitempty"  jsonschema:"Include conditional From completion forecasts in projections"`
 	Date      string `json:"date,omitempty"      jsonschema:"Local YYYY-MM-DD; defaults to today"`
 	ProjectID *int64 `json:"projectId,omitempty"`
 	LabelID   *int64 `json:"labelId,omitempty"`
@@ -32,8 +33,11 @@ type overlap struct {
 }
 
 type projectedOccurrence struct {
-	SourceTaskID int64     `json:"sourceTaskId"`
-	DueAt        time.Time `json:"dueAt"`
+	Conditional  bool       `json:"conditional,omitempty"`
+	StartAt      *time.Time `json:"startAt,omitempty"`
+	EndAt        *time.Time `json:"endAt,omitempty"`
+	SourceTaskID int64      `json:"sourceTaskId"`
+	DueAt        time.Time  `json:"dueAt"`
 }
 
 type agendaOutput struct {
@@ -108,14 +112,17 @@ func fillProjections(
 ) {
 	output.Projections = make([]projectedOccurrence, 0)
 	day, err := service.ListDay(ctx, c.client, service.WeekRequest{Containing: request.PeriodFrom,
-		Now: c.now, Location: request.Location, Timezone: request.Timezone, WeekStart: request.WeekStart,
+		Schedule: input.Schedule,
+		Now:      c.now, Location: request.Location, Timezone: request.Timezone, WeekStart: request.WeekStart,
 		ProjectID: input.ProjectID, LabelIDs: request.FilterLabelIDs})
 	if err != nil {
 		output.ProjectionsIssue = "Recurrence projections could not be loaded."
 		return
 	}
 	output.ProjectionsComplete = day.IsComplete
-	if !day.IsComplete {
+	if day.Issue != nil && day.Issue.Code == service.ListIssueProjectionUnavailable {
+		output.ProjectionsIssue = "A recurrence could not be resolved. Check its dates and local time."
+	} else if !day.IsComplete {
 		output.ProjectionsIssue = "Projection sources are incomplete; narrow filters or resolve upstream access."
 	}
 	for _, date := range day.Days {
@@ -125,9 +132,18 @@ func fillProjections(
 				return
 			}
 			output.Projections = append(output.Projections, projectedOccurrence{
+				Conditional: projection.Source.Task.RepeatMode == vikunja.RepeatModeFromCompletion,
+				StartAt:     agendaTime(projection.StartAt), EndAt: agendaTime(projection.EndAt),
 				SourceTaskID: projection.Source.Task.ID, DueAt: projection.DueAt})
 		}
 	}
+}
+
+func agendaTime(value time.Time) *time.Time {
+	if value.IsZero() {
+		return nil
+	}
+	return &value
 }
 
 func section(result service.ListResult, now time.Time) agendaSection {

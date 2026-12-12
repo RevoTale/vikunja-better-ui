@@ -1,11 +1,14 @@
 import { parseProject } from "./list-search";
 
-export type WeekSearch = { project: string; week?: string };
+export type WeekSearch = { project: string; week?: string; view?: "schedule" | "day" };
 
 export function parseWeekSearch(search: Record<string, unknown>): WeekSearch {
   const project = parseProject(search["project"]);
   const week = parseLocalDate(search["week"]);
-  return week ? { project, week } : { project };
+  const view = search["view"];
+  const result: WeekSearch = week ? { project, week } : { project };
+  if (view === "schedule" || view === "day") result.view = view;
+  return result;
 }
 
 export function shiftLocalDate(value: string, days: number): string {

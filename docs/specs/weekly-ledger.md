@@ -130,3 +130,125 @@ silently truncated schedule. This bounds unusually short recurrence intervals.
   current-day headings, then the day headings inside Earlier this week and
   Upcoming.
 - Week navigation and every task action remain keyboard accessible.
+
+## Day and week schedule
+
+[ADR-009](../decisions/0009-task-planning-windows.md#day-and-week-schedule--2026-12-12)
+records the design. Open **Week → Schedule**. Below 768 px this opens Day,
+otherwise Week. `/week?view=day` and `/week?view=schedule` accept the same
+local `week` date and project as List. Open a block for the full title, time,
+status and link to the task or source series. Completion and skipping stay
+on the existing task screen.
+
+Both modes use `week(input: {schedule: true})` with the profile timezone
+and week start. Omitting the flag or passing null or false keeps the list
+rules above. Schedule fetches dated records and overlapping windows including
+completed records. Current and future periods include earlier open sources
+for recurrence. The existing candidate limit applies before grouping. At
+most 10,000 task and projection placements are returned. An incomplete week
+shows an issue instead of a misleading empty grid. When a local recurrence
+time is impossible or ambiguous, `PROJECTION_UNAVAILABLE` preserves saved
+tasks and valid previews alongside a warning. Changing day within the
+week never requires an additional request per task.
+
+- Compact layout trims unused edges and shortens shared gaps. Each visible
+  column uses the same scale. Session duration and deadline timestamps stay
+  unchanged. **Full hours** restores the continuous scale from midnight to
+  midnight. This display preference lasts while Schedule stays open.
+- Day shows one date. Week aligns seven days on a common time axis. Keep any
+  additional task groups below the grid in the same day columns. Selecting a
+  day opens its schedule. Both views support all work and recurring work only.
+- A timed session (`vbu:job`) occupies a colored block from `start_date` to
+  `end_date`. A 07:00–08:00 workout leaves 08:00 free even if its completion
+  deadline is 08:30. Show a standalone 12:00 deadline (`due_date`) as a marker
+  without assigning any duration.
+- Group dated tasks without a specific time below their day. A flexible
+  availability window does not reserve the entire interval.
+- Reuse the distinction between live tasks and computed occurrences above.
+  Neither changing the view nor filtering the schedule writes to Vikunja.
+- Show recorded history and future fixed-cycle projections in the same grid.
+  A computed interval is read-only. Preserve the current From completion hint
+  on the live task. For example, a session starting exactly 48 hours after
+  completion has no confirmed next start until the current one is completed.
+
+### Completed blocks
+
+- In both Day and Week, keep completed blocks in their scheduled slots by
+  default. Dim the color and show a check with an accessible completion label.
+- Keep a show/hide control visible alongside the schedule controls. Hiding
+  completed work preserves the selected period and recurring-only filter.
+- The default Week list excludes completed tasks. Schedule includes
+  completed one-time tasks and [recurring history snapshots](../decisions/0001-recurring-history-snapshots.md)
+  for the displayed period, using the saved session interval.
+
+### Recurring history
+
+- Reuse the existing Go services for Day and Week projections, task
+  classification, completion and skipping. Read the same Vikunja records
+  as History. The Schedule forecast must never advance a live series.
+- History pages sort by `done_at`. For a timed occurrence, select and
+  place its block by the saved `start_date` and `end_date`. If a Sunday
+  session is skipped on Monday, the previous week's grid must still show
+  Sunday's skip even though the action happened in a different week.
+- Show a [recorded skip](../decisions/0003-skipped-recurring-occurrences.md)
+  as Skipped without a completion check. Use the existing `completionOutcome`
+  because both completed and skipped snapshots have `done=true`.
+- Leave gaps empty. Never extrapolate past blocks from a recurrence rule,
+  assign a skip automatically or add a “No data” placeholder. An incomplete
+  response still needs the usual warning.
+- An unfinished live occurrence is separate from history. The existing Week
+  list shows an overdue occurrence once on its original due day.
+
+### Groups below the hours
+
+- Exclude tasks with no `start_date`, `end_date` or `due_date` from Day
+  and Week in Schedule. Do not exclude all of Long term. An unfinished
+  task with a planned finish and no deadline can appear in both views.
+- Keep tasks tied to one day without a specific time in the first group.
+- In the second group, show flexible tasks under each covered day, including
+  the last. A Monday–Friday errand appears in five columns as one task.
+  Show the four nearest finishes per day and a control with the remaining
+  count. Expanding Wednesday leaves the other columns unchanged. Day uses
+  the same rule for its selected date.
+- When a flexible task has a deadline later than its planned finish, keep
+  the unfinished task in this group through the local deadline day inclusive.
+  Show Missed plan once the planned finish passes, then Overdue only once
+  the deadline passes. A future column alone cannot trigger either status.
+  Keep the original dates and Active work membership rules unchanged.
+  See the [gift example](task-scheduling-examples.md#подарунок-до-пятниці).
+- A timed deadline stays visible on the grid even if the flexible task falls
+  outside the first four. Neither group reserves hours.
+
+### Conditional forecasts and color cues
+
+- Keep the existing Week list's [projection rules](#projection-rules).
+  Schedule additionally previews From completion repeats assuming on-time
+  completion. Show a distinct symbol and text explaining that assumption,
+  separate from fixed-cycle Computed blocks and recorded history.
+- For a timed session, use its planned end (`end_date`) as the assumed
+  completion instant. Exclude the extra time before `due_date`. Apply the
+  configured recurrence rule, including Keep start time of day when enabled.
+- For other From completion tasks use the current due instant as the
+  assumption. Date-only repeats keep the local calendar day boundary.
+- Conditional previews are read-only. They create no Vikunja tasks, reminders
+  or history. Recalculate from the confirmed renewed task after completion,
+  respecting the [session timing rules](recurring-jobs.md#schedule-model).
+  See the [48-hour example](task-scheduling-examples.md#повтор-через-48-годин-після-виконання).
+
+### Schedule legend
+
+- In Day and Week, place “Colors and symbols” beside the heading. Open it
+  by click, tap or keyboard. Pair each displayed swatch with its label or
+  project name. Explain the symbols for completion, fixed-cycle projections,
+  conditional forecasts and deadlines. Keep those states legible without color.
+- Use the ordinary label's Vikunja `hex_color`. Ignore internal markers.
+  If no ordinary label has a usable color, derive one from `project_id`.
+  Keep it consistent across days, filters and views. The sample categories
+  in the mockup are illustrative. No task or project data is written.
+- The authenticated GraphQL field `Label.hexColor` maps Vikunja
+  `hex_color`. It is null for internal markers or absent colors.
+  The browser accepts six hexadecimal digits with an optional leading #.
+- Among ordinary labels with usable colors, choose the alphabetically first
+  nonempty title after trimming whitespace and ignoring case, following
+  [Active work ordering](task-planning-ui-proposal.md#ordering-active-work).
+  For identical normalized titles, use the lowest label ID for stable results.

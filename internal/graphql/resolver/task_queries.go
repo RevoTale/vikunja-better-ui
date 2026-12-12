@@ -126,6 +126,7 @@ func (r *queryResolver) Week(ctx context.Context, input model.WeekInput) (*model
 		return nil, err
 	}
 	result, err := service.ListWeek(ctx, r.tasks, service.WeekRequest{
+		Schedule:   input.Schedule != nil && *input.Schedule,
 		Containing: containing, Now: now, Location: location, Timezone: user.Settings.Timezone,
 		WeekStart: time.Weekday(user.Settings.WeekStart), ProjectID: projectID,
 	})

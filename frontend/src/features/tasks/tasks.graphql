@@ -89,6 +89,7 @@ fragment WeekTask on Task {
   labels {
     id
     title
+    hexColor
   }
   isOverdue
   timezone

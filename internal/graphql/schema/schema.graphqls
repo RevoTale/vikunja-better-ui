@@ -113,6 +113,8 @@ enum CompletionStatus {
 enum PageIssueCode {
   RESULT_SET_TOO_LARGE
   UPSTREAM_PARTIAL
+  "Schedule retains saved work and valid projections when a recurrence cannot be resolved in local time."
+  PROJECTION_UNAVAILABLE
 }
 
 "State of the personal-token browser session. The upstream credential is never returned."
@@ -149,6 +151,8 @@ type ProjectResult {
 type Label {
   id: ID!
   title: String!
+  "Optional Vikunja hex_color for ordinary task labels. Ignore missing or invalid colors."
+  hexColor: String
 }
 
 "Rule on a live recurring task. A completed snapshot records an occurrence, not a second live series."
@@ -225,7 +229,7 @@ type TaskPage {
   issues: [TaskPageIssue!]!
 }
 
-"Calculated future occurrence of sourceTask, not a separately persisted task to complete or edit."
+"Read-only forecast. In Schedule, FROM_COMPLETION assumes completion at session end (otherwise due), recalculated on renewal."
 type WeekProjection {
   sourceTask: Task!
 	startAt: DateTime
@@ -344,6 +348,13 @@ input TaskListInput {
 input WeekInput {
   containing: LocalDate
   projectId: ID
+  """
+  Omitted, null or false preserves the unfinished ledger. True includes recorded history,
+  sessions on each local day they occupy and flexible windows through their deadline.
+  Includes conditional From completion forecasts alongside fixed cycles. Never writes tasks.
+  Use completionOutcome for skips and check isComplete before interpreting missing entries.
+  """
+  schedule: Boolean
 }
 
 "A specific local day and optional filters for tasks and recurrence projections."
