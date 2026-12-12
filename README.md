@@ -371,10 +371,16 @@ ordinary labels. `taskLabels` and `createTaskLabel` use the app session, with CS
 protection for creation. `tasks(input: {labelId: ...})` accepts label filters only
 for `TODAY`, `UNSCHEDULED` and `LONG_TERM`; creation payloads expose nullable `labelError`.
 
-The Week view combines real tasks with clearly marked, non-actionable computed
-scheduled cycles. It never assigns an estimated day to From completion
-recurrence. See the [weekly ledger specification](docs/specs/weekly-ledger.md)
-for navigation, projection, responsive-layout, and GraphQL behavior.
+**Week** opens the existing list with read-only fixed-cycle projections.
+Choose **Schedule** for seven columns on desktop or a single day on narrow
+screens. **Day**, **Week** and **List** switch views. Schedule places timed
+sessions on the hour grid, flags deadlines and groups dated work without a
+booked interval below. Use **Colors and symbols** for the legend.
+
+`week(input: {schedule: true})` includes recorded completions and skips.
+It also previews From completion repeats assuming on-time completion.
+The list keeps these repeats unprojected. See the
+[schedule specification](docs/specs/weekly-ledger.md#day-and-week-schedule).
 
 `day(input: {date, projectId, labelId})` reuses that server-side projection engine
 for one local date, within ten years of today. It returns `day`, `isComplete`

@@ -50,7 +50,7 @@ explicit Go types/JSON Schema; never an arbitrary JSON or REST execution escape.
 | explain_concept | Concept or overview | Static model explanation and relevant actions |
 | get_context | No task query | Effective timezone, source/readiness and visible project/label context, paged where necessary; no token metadata secrets |
 | list_tasks | Existing named scope, filters, order, page | Compact classified tasks, totals/completeness and pagination |
-| get_agenda | Local day, filters | Scheduled sessions, finish obligations, projections, optional active work as distinct sections |
+| get_agenda | Local day, filters, optional `schedule` | Scheduled sessions, finish obligations, projections, optional active work as distinct sections |
 | get_recurring_overview | Bounded reporting period, filters | Series, native rule and frequency/projections; no invented stored occurrences |
 | get_task | ID, explicit detail sections | Version, dates, kind, recurrence, reminders; relations/attachment metadata only when requested |
 | get_activity | Recent activity and optional all-time totals | Authorized aggregates with generation time/completeness; not global public-token data |
@@ -310,6 +310,14 @@ Limits and defaults:
   dates. Job bounds select completion dates; `ALL_JOBS` defaults to start ascending.
 - Agenda sections independently report completeness/errors. Availability is not
   a reservation; only actual sessions produce overlap pairs (maximum 100).
+- `get_agenda(schedule: true)` uses the shared [Schedule projections](weekly-ledger.md#conditional-forecasts-and-color-cues)
+  for the selected local day, including projected session bounds. A
+  `conditional: true` entry assumes completion at session end or task due
+  time. Omitted or false keeps the fixed-cycle forecast. Real sections and
+  overlap checks are unchanged. Saved skips and completions remain available
+  through history. An unresolved recurrence sets `projectionsComplete` to
+  false and provides a warning alongside any valid projections.
+  No forecast creates a task.
 - `get_context` works without a configured timezone and reports schedulingReady.
   Calendar tools require a valid effective timezone; the bot-only fallback below
   is the sole exception to the profile-only rule.

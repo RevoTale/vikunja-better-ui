@@ -1,60 +1,48 @@
-import { useQuery } from "@apollo/client/react";
 import { useLocation } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, CircleDashed } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { AppSelect } from "@/components/app-select";
 import { Button } from "@/components/ui/button";
-import { ProjectsDocument, SessionDocument, WeekDocument, type WeekQuery } from "@/graphql/graphql";
-import { graphQLErrorMessage } from "@/lib/user-error";
+import type { WeekQuery } from "@/graphql/graphql";
 import { ListSettingsError } from "./list-state";
 import { currentDateInTimeZone } from "./local-date-time";
+import { SchedulePage } from "./schedule-page";
 import { TaskActionFeedback } from "./task-action-feedback";
 import { useTaskListActions } from "./use-task-list-actions";
-import { useTaskRefreshFeedback } from "./use-task-refresh-feedback";
+import { useWeekData, type WeekPageProps } from "./use-week-data";
 import { WeekContent } from "./week-content";
 import { formatWeekRange } from "./week-date-format";
-import { shiftLocalDate, type WeekSearch } from "./week-search";
-
-type WeekPageProps = {
-  search: WeekSearch;
-  setSearch: (next: WeekSearch) => void;
-};
+import { shiftLocalDate } from "./week-search";
 
 export function WeekPage({ search, setSearch }: WeekPageProps) {
+  return search.view ? (
+    <SchedulePage search={search} setSearch={setSearch} />
+  ) : (
+    <WeekList search={search} setSearch={setSearch} />
+  );
+}
+
+function scheduleView(): "day" | "schedule" {
+  return window.matchMedia("(max-width: 767px)").matches ? "day" : "schedule";
+}
+
+function WeekList({ search, setSearch }: WeekPageProps) {
   const location = useLocation();
   const {
-    data: sessionData,
-    error: sessionError,
-    loading: sessionLoading,
-  } = useQuery(SessionDocument);
-  const { data: projectData, error: projectError } = useQuery(ProjectsDocument);
-  const { data, loading, error, refetch } = useQuery(WeekDocument, {
-    variables: {
-      input: {
-        containing: search.week ?? null,
-        projectId: search.project === "all" ? null : search.project,
-      },
-    },
-    fetchPolicy: "cache-and-network",
-    notifyOnNetworkStatusChange: true,
-  });
-  const actions = useTaskListActions(sessionData?.session.csrfToken ?? undefined, refetch);
-  const week = data?.week;
-  const timezone = sessionData?.session.vikunjaUser?.timezone;
+    week,
+    timezone,
+    session,
+    projectOptions,
+    sessionError,
+    projectError,
+    error,
+    refetch,
+    loading: contentLoading,
+  } = useWeekData(search);
+  const actions = useTaskListActions(session?.csrfToken ?? undefined, refetch);
   const today = timezone ? currentDateInTimeZone(timezone) : undefined;
   const returnTo = `${location.pathname}${location.searchStr}`;
-  const backgroundError =
-    error && week
-      ? graphQLErrorMessage(
-          error,
-          "Week tasks could not be refreshed. Showing previously loaded data.",
-        )
-      : undefined;
-  const timezonePending = sessionLoading && !sessionData;
-  const contentLoading = loading || timezonePending;
-  useTaskRefreshFeedback({ refreshing: loading && Boolean(week), errorMessage: backgroundError });
-
   const scrollRequested = useRequestedTodayScroll(today, week);
 
   const navigateToWeek = (week?: string) => {
@@ -89,18 +77,13 @@ export function WeekPage({ search, setSearch }: WeekPageProps) {
           aria-label="Project"
           className="sm:w-64"
           value={search.project}
-          options={[
-            { value: "all", label: "All projects" },
-            ...(projectData?.projects.items.map((project) => ({
-              value: project.id,
-              label: project.title,
-            })) ?? []),
-          ]}
+          options={projectOptions}
           onValueChange={(project) => setSearch({ ...search, project })}
         />
       </div>
 
       <WeekNavigation
+        onSchedule={() => setSearch({ ...search, view: scheduleView() })}
         week={week}
         todayDisabled={!today}
         onNavigate={navigateToWeek}
@@ -122,7 +105,7 @@ export function WeekPage({ search, setSearch }: WeekPageProps) {
           message="Week settings could not be loaded. Refresh the page and try again."
         />
         <WeekContent
-          dataLoaded={Boolean(data) && !timezonePending}
+          dataLoaded={Boolean(week && session)}
           error={error}
           loading={contentLoading}
           week={week}
@@ -139,6 +122,7 @@ export function WeekPage({ search, setSearch }: WeekPageProps) {
 }
 
 function WeekNavigation({
+  onSchedule,
   week,
   todayDisabled,
   onNavigate,
@@ -146,6 +130,7 @@ function WeekNavigation({
 }: {
   week: WeekQuery["week"] | undefined;
   todayDisabled: boolean;
+  onSchedule: () => void;
   onNavigate: (week?: string) => void;
   onToday: () => void;
 }) {
@@ -167,6 +152,9 @@ function WeekNavigation({
         onClick={() => week && onNavigate(shiftLocalDate(week.startsOn, 7))}
       >
         Next <ChevronRight />
+      </Button>
+      <Button variant="secondary" onClick={onSchedule}>
+        Schedule
       </Button>
     </nav>
   );

@@ -23,6 +23,14 @@ func (r *queryResolver) waitForJobLabels(read *concurrent.Future[[]vikunja.Label
 	return service.ExactLabelIDs(labels, "vbu:job"), nil
 }
 
+func labelModel(label vikunja.Label) *model.Label {
+	result := &model.Label{ID: strconv.FormatInt(label.ID, 10), Title: label.Title}
+	if label.HexColor != "" && !service.IsInternalLabel(label.Title) {
+		result.HexColor = &label.HexColor
+	}
+	return result
+}
+
 func (r *queryResolver) TaskLabels(ctx context.Context) ([]*model.Label, error) {
 	if _, err := requireSession(ctx); err != nil {
 		return nil, err
@@ -34,7 +42,7 @@ func (r *queryResolver) TaskLabels(ctx context.Context) ([]*model.Label, error) 
 	result := make([]*model.Label, 0, len(labels))
 	for _, label := range labels {
 		if !service.IsInternalLabel(label.Title) {
-			result = append(result, &model.Label{ID: strconv.FormatInt(label.ID, 10), Title: label.Title})
+			result = append(result, labelModel(label))
 		}
 	}
 	return result, nil
@@ -48,7 +56,7 @@ func (r *mutationResolver) CreateTaskLabel(ctx context.Context, csrfToken string
 	if err != nil {
 		return nil, labelClientError(err)
 	}
-	return &model.Label{ID: strconv.FormatInt(label.ID, 10), Title: label.Title}, nil
+	return labelModel(label), nil
 }
 
 func parseLabelIDs(values []string) ([]int64, error) {

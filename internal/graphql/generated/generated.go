@@ -108,8 +108,9 @@ type ComplexityRoot struct {
 	}
 
 	Label struct {
-		ID    func(childComplexity int) int
-		Title func(childComplexity int) int
+		HexColor func(childComplexity int) int
+		ID       func(childComplexity int) int
+		Title    func(childComplexity int) int
 	}
 
 	LoginPayload struct {
@@ -712,6 +713,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.DiscussionAuthor.Username(childComplexity), true
 
+	case "Label.hexColor":
+		if e.ComplexityRoot.Label.HexColor == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Label.HexColor(childComplexity), true
 	case "Label.id":
 		if e.ComplexityRoot.Label.ID == nil {
 			break
@@ -2647,6 +2654,8 @@ enum CompletionStatus {
 enum PageIssueCode {
   RESULT_SET_TOO_LARGE
   UPSTREAM_PARTIAL
+  "Schedule retains saved work and valid projections when a recurrence cannot be resolved in local time."
+  PROJECTION_UNAVAILABLE
 }
 
 "State of the personal-token browser session. The upstream credential is never returned."
@@ -2683,6 +2692,8 @@ type ProjectResult {
 type Label {
   id: ID!
   title: String!
+  "Optional Vikunja hex_color for ordinary task labels. Ignore missing or invalid colors."
+  hexColor: String
 }
 
 "Rule on a live recurring task. A completed snapshot records an occurrence, not a second live series."
@@ -2759,7 +2770,7 @@ type TaskPage {
   issues: [TaskPageIssue!]!
 }
 
-"Calculated future occurrence of sourceTask, not a separately persisted task to complete or edit."
+"Read-only forecast. In Schedule, FROM_COMPLETION assumes completion at session end (otherwise due), recalculated on renewal."
 type WeekProjection {
   sourceTask: Task!
 	startAt: DateTime
@@ -2878,6 +2889,13 @@ input TaskListInput {
 input WeekInput {
   containing: LocalDate
   projectId: ID
+  """
+  Omitted, null or false preserves the unfinished ledger. True includes recorded history,
+  sessions on each local day they occupy and flexible windows through their deadline.
+  Includes conditional From completion forecasts alongside fixed cycles. Never writes tasks.
+  Use completionOutcome for skips and check isComplete before interpreting missing entries.
+  """
+  schedule: Boolean
 }
 
 "A specific local day and optional filters for tasks and recurrence projections."
@@ -3331,6 +3349,8 @@ func (ec *executionContext) childFields_Label(ctx context.Context, field graphql
 		return ec.fieldContext_Label_id(ctx, field)
 	case "title":
 		return ec.fieldContext_Label_title(ctx, field)
+	case "hexColor":
+		return ec.fieldContext_Label_hexColor(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Label", field.Name)
 }
@@ -5525,6 +5545,29 @@ func (ec *executionContext) _Label_title(ctx context.Context, field graphql.Coll
 	)
 }
 func (ec *executionContext) fieldContext_Label_title(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Label", field, false, false, "String")
+}
+
+func (ec *executionContext) _Label_hexColor(ctx context.Context, field graphql.CollectedField, obj *model.Label) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Label_hexColor(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.HexColor, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Label_hexColor(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("Label", field, false, false, "String")
 }
 
@@ -14352,7 +14395,7 @@ func (ec *executionContext) unmarshalInputWeekInput(ctx context.Context, obj any
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"containing", "projectId"}
+	fieldsInOrder := [...]string{"containing", "projectId", "schedule"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -14373,6 +14416,13 @@ func (ec *executionContext) unmarshalInputWeekInput(ctx context.Context, obj any
 				return it, err
 			}
 			it.ProjectID = data
+		case "schedule":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("schedule"))
+			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Schedule = data
 		}
 	}
 	return it, nil
@@ -14910,6 +14960,11 @@ func (ec *executionContext) _Label(ctx context.Context, sel ast.SelectionSet, ob
 		case "title":
 			out.Values[i] = ec._Label_title(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "hexColor":
+			out.Values[i] = ec._Label_hexColor(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		default:

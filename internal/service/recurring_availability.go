@@ -13,14 +13,20 @@ func recurringAvailabilityDays(task vikunja.Task, location *time.Location) (int,
 		ClassifyTask(task).Kind != TaskKindRecurring {
 		return 0, errors.New("recurring availability schedule is invalid")
 	}
-	start, due := task.StartDate.In(location), task.DueDate.In(location)
-	startDay := time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, time.UTC)
-	dueDay := time.Date(due.Year(), due.Month(), due.Day(), 0, 0, 0, 0, time.UTC)
-	days := (dueDay.Unix() - startDay.Unix()) / recurrenceDaySeconds
+	days := recurrenceDaysBetween(task.StartDate, task.DueDate, location)
 	if days < 0 {
 		return 0, errors.New("recurring availability starts after its due date")
 	}
 	return int(days), nil
+}
+
+// Count civil days, including days shortened or lengthened by a timezone change.
+func recurrenceDaysBetween(start, end time.Time, location *time.Location) int64 {
+	day := func(value time.Time) int64 {
+		year, month, date := value.In(location).Date()
+		return time.Date(year, month, date, 0, 0, 0, 0, time.UTC).Unix()
+	}
+	return (day(end) - day(start)) / recurrenceDaySeconds
 }
 
 func normalizeRecurringAvailability(

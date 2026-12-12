@@ -1,0 +1,135 @@
+.sc-page {
+  container-type: inline-size;
+}
+.sc-header,
+.sc-nav,
+.sc-tools,
+.sc-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sc-header,
+.sc-tools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+}
+.sc-title {
+  align-items: baseline;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.sc-title h1 {
+  font-weight: 650;
+  font-size: 24px;
+  letter-spacing: -0.04em;
+  color: var(--foreground);
+}
+.sc-tools {
+  justify-content: start;
+  gap: 6px 16px;
+}
+.sc-tools .sc-project {
+  width: 170px;
+}
+.sc-help {
+  margin-left: auto;
+}
+.sc-tools label {
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sc-tools input {
+  accent-color: light-dark(#2258c8, #81b2ff);
+}
+.sc-nav [aria-pressed="true"],
+.sc-tools [aria-pressed="true"] {
+  color: var(--background);
+  background: var(--foreground);
+}
+@container (max-width: 900px) {
+  .sc-title {
+    display: block;
+    font-size: 12px;
+  }
+  .sc-title h1 {
+    font-size: 21px;
+  }
+  .sc-tools {
+    gap: 4px 10px;
+  }
+  .sc-tools .sc-project {
+    width: 135px;
+  }
+  .sc-tools label {
+    font-size: 12px;
+  }
+}
+@container (max-width: 760px) {
+  .sc-help span {
+    display: none;
+  }
+  .sc-header {
+    gap: 6px;
+  }
+  .sc-tools .sc-help {
+    padding-inline: 6px;
+  }
+}
+@container (max-width: 640px) {
+  .sc-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    padding-bottom: 5px;
+  }
+  .sc-nav {
+    display: contents;
+  }
+  .sc-nav > div:where(:last-child) {
+    grid-column: 1 / -1;
+  }
+  .sc-nav > div:where(:last-child) button {
+    flex: 1;
+  }
+  .sc-tools {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 2px 6px;
+    padding-bottom: 2px;
+  }
+  .sc-tools .sc-project {
+    width: 100%;
+    min-width: 0;
+  }
+  .sc-tools > div {
+    grid-column: 2 / -1;
+    justify-self: end;
+  }
+  .sc-tools > div button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .sc-tools > label {
+    gap: 5px;
+  }
+  .sc-tools label:nth-of-type(2) {
+    justify-self: center;
+  }
+  .sc-help {
+    justify-self: end;
+  }
+  .sc-nav > div:first-child {
+    gap: 1px;
+  }
+  .sc-nav > div:first-child button {
+    padding-inline: 6px;
+  }
+  .sc-title {
+    line-height: 1.25;
+  }
+  .sc-title h1 {
+    margin-bottom: 2px;
+  }
+}

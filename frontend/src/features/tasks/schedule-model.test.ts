@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import type { WeekTaskFragment } from "@/graphql/graphql";
+import { colorFor, localClock, scheduleDay } from "./schedule-model";
+import { parseWeekSearch } from "./week-search";
+
+const date = "2026-12-18";
+const now = Date.parse("2026-12-17T08:00:00Z");
+const task: WeekTaskFragment = {
+  id: "1",
+  title: "Gift",
+  project: { id: "9", title: "Home", isDefault: true },
+  kind: "ONE_TIME",
+  dueAt: "2026-12-18T12:00:00Z",
+  hasDueTime: true,
+  startAt: null,
+  endAt: null,
+  priority: "HIGH",
+  commentCount: null,
+  isOverdue: false,
+  isDone: false,
+  doneAt: null,
+  completionOutcome: null,
+  recurrenceRule: null,
+  labels: [],
+  timezone: "Europe/Kyiv",
+};
+const clock = localClock(task.timezone);
+
+describe("Schedule", () => {
+  it("keeps only supported views and local dates", () => {
+    expect(parseWeekSearch({ view: "day", week: date })).toEqual({
+      view: "day",
+      week: date,
+      project: "all",
+    });
+    expect(parseWeekSearch({ view: "other", week: "2026-02-31" })).toEqual({ project: "all" });
+  });
+  it("selects an ordinary color by normalized name, then ID, or uses the project", () => {
+    const labels = [
+      { id: "2", title: "vbu:job", hexColor: "000000" },
+      { id: "1", title: "A", hexColor: "invalid" },
+    ];
+    expect(colorFor({ ...task, labels })).toEqual(colorFor(task));
+    labels.push(
+      { id: "8", title: " Beta", hexColor: "321abc" },
+      { id: "15", title: " alpha ", hexColor: "789abc" },
+      { id: "3", title: "ALPHA", hexColor: "#123abc" },
+    );
+    expect(colorFor({ ...task, labels })).toEqual({ name: "ALPHA", color: "#123abc" });
+  });
+  it("keeps the deadline visible even beyond the first four flexible tasks", () => {
+    const tasks = [5, 4, 3, 2, 1].map((id) => ({
+      ...task,
+      id: String(id),
+      startAt: "2026-12-14T07:00:00Z",
+      endAt: `2026-12-16T0${id}:00:00Z`,
+      hasDueTime: id === 5,
+    }));
+    const day = { date, tasks, projections: [] };
+    const result = scheduleDay(day, clock, now, false, false);
+    expect(result.flexible.map((b) => b.task.id)).toEqual(["1", "2", "3", "4", "5"]);
+    expect(result.hours).toMatchObject([
+      { kind: "deadline", start: 840, end: 840, status: "Missed plan" },
+    ]);
+    expect(
+      scheduleDay(day, clock, Date.parse("2026-12-18T13:00Z"), false, false).hours[0]?.status,
+    ).toBe("Overdue");
+    expect(scheduleDay(day, clock, now, true, false).hours).toEqual([]);
+  });
+  it("separates overlapping sessions and splits a session at local midnight", () => {
+    const job = {
+      ...task,
+      kind: "JOB" as const,
+      startAt: "2026-12-17T21:00:00Z",
+      endAt: "2026-12-17T23:00:00Z",
+    };
+    const day = { date, tasks: [job, { ...job, id: "2" }, task], projections: [] };
+    expect(scheduleDay(day, clock, now, false, false).hours).toMatchObject([
+      { caption: "00:00–01:00", lane: 0, lanes: 2 },
+      { lane: 1, lanes: 2 },
+      { lanes: 1 },
+    ]);
+    expect(
+      scheduleDay({ ...day, date: "2026-12-17", tasks: [job] }, clock, now, false, false).hours[0]
+        ?.caption,
+    ).toBe("23:00–24:00");
+  });
+  it("hides completed work without removing a saved skip or inventing a deadline time", () => {
+    const saved = {
+      ...task,
+      isDone: true,
+      hasDueTime: false,
+      labels: [{ id: "9", title: "vbu:recurrence-history", hexColor: null }],
+    };
+    const tasks: WeekTaskFragment[] = [
+      { ...saved, completionOutcome: "COMPLETED" },
+      { ...saved, id: "2", completionOutcome: "SKIPPED" },
+    ];
+    const day = { date, tasks, projections: [] };
+    expect(scheduleDay(day, clock, now, true, false).anytime.map((b) => b.symbol)).toEqual([
+      "✓",
+      "↷",
+    ]);
+    expect(scheduleDay(day, clock, now, true, true).anytime).toMatchObject([
+      { status: "Skipped", caption: "" },
+    ]);
+  });
+});
