@@ -34,7 +34,7 @@ func taskModel(
 	}
 	labels := make([]*model.Label, 0, len(task.Labels))
 	for _, label := range task.Labels {
-		labels = append(labels, &model.Label{ID: strconv.FormatInt(label.ID, 10), Title: label.Title})
+		labels = append(labels, labelModel(label))
 	}
 
 	return &model.Task{

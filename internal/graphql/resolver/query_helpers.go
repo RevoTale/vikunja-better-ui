@@ -115,9 +115,15 @@ func projectTitleMap(projects []vikunja.Project) map[int64]string {
 func taskPageIssueModel(issue *service.ListIssue) *model.TaskPageIssue {
 	code := model.PageIssueCodeUpstreamPartial
 	message := "Vikunja stopped before the complete task set was loaded. Try again."
-	if issue.Code == service.ListIssueTooLarge {
+	switch issue.Code {
+	case service.ListIssueProjectionUnavailable:
+		code = model.PageIssueCodeProjectionUnavailable
+		message = "Some repeats could not be forecast. Check the recurrence dates and local time."
+	case service.ListIssueTooLarge:
 		code = model.PageIssueCodeResultSetTooLarge
 		message = "Select a project or a narrower view to load fewer than 10,001 tasks."
+	case service.ListIssueUpstreamPartial:
+		// Keep the safe default message.
 	}
 	var projectID *string
 	if issue.ProjectID != nil {
@@ -233,7 +239,7 @@ func diagnosticsModel(task vikunja.Task) (*model.TaskDiagnostics, error) {
 	}
 	labels := make([]*model.Label, 0, len(task.Labels))
 	for _, label := range task.Labels {
-		labels = append(labels, &model.Label{ID: strconv.FormatInt(label.ID, 10), Title: label.Title})
+		labels = append(labels, labelModel(label))
 	}
 	var creator *model.CreatorDiagnostic
 	if task.CreatedBy.ID > 0 {

@@ -22,6 +22,7 @@ type WeekRequest struct {
 	ProjectID  *int64
 	LabelIDs   []int64
 	Priority   *int64
+	Schedule   bool
 	singleDay  bool
 }
 
@@ -101,6 +102,9 @@ func buildWeekView(request WeekRequest, taskGroups ...[]vikunja.Task) WeekResult
 		location = time.UTC
 	}
 	request.Location = location
+	if request.Schedule {
+		return buildSchedule(request, taskGroups)
+	}
 	start, end := requestedWeekRange(request)
 	result := WeekResult{Start: start, End: end, Days: makeCalendarDays(start, end), IsComplete: true}
 
@@ -180,6 +184,9 @@ func weekTaskQuery(request WeekRequest, start time.Time, end time.Time) vikunja.
 			end.Format(time.RFC3339) + "'))"
 	}
 	filterParts := []string{"done = false", dateFilter}
+	if request.Schedule {
+		filterParts = []string{scheduleFilter(start, end, request.Now)}
+	}
 	filterParts = appendProjectFilter(filterParts, request.ProjectID)
 	filterParts = appendPriorityFilter(filterParts, request.Priority)
 	if len(request.LabelIDs) > 0 {

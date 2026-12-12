@@ -5,6 +5,38 @@ paths instead of adding caches or changing Vikunja semantics.
 
 ## Current baseline
 
+### Schedule placement — 2026-12-13
+
+For a week eight years ahead, `BenchmarkScheduleDistantWeek` projects
+100 daily date-only tasks in UTC. Two one-iteration runs on Linux arm64
+before skipping elapsed calendar cycles took 410–426 ms with 40.7 MB
+allocated per operation. After the change they took 0.77–0.85 ms with
+0.97 MB allocated. These are in-process measurements with decoded tasks,
+excluding network and rendering. The 10,000 placement limit still applies.
+
+Compared the default Week ledger with Schedule in the Linux arm64 Dev
+Container. `BenchmarkScheduleWeek` starts with 1,000 decoded daily sessions,
+each with one live entry and four projections. Two separate processes per
+mode ran 300 iterations with `-test.benchmem` and `-test.cpuprofile`.
+
+| Mode | Allocated B/op | Allocs/op | CPU samples per 300 iterations | Process peak RSS (KiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Week list | 7,700,849–7,700,859 | 75 | 1.26–1.28 s | 74,968–85,748 |
+| Schedule | 7,698,251–7,698,272 | 61 | 1.39–1.43 s | 72,712–85,196 |
+
+Peak RSS uses Linux `VmHWM` sampled while the test process ran. These
+measurements include the Go runtime and profiler. They exclude server
+startup, GraphQL mapping, browser rendering and production traffic.
+Schedule performs extra interval checks. This sample does not establish
+a memory reduction or a production CPU budget.
+
+`TestScheduleGroupsWindowsAndSavedHistory` verifies one upstream task-page
+read for one page including history and multi-day work. Additional pages
+follow the existing Week pagination rules. The overlap filter can bring
+back more records than the ledger. Current and future periods also need
+older open tasks to find monthly sources with zero `repeat_after`.
+There is no request per occurrence or day column.
+
 ### Ongoing development requirement — 2026-11-09
 
 Resource efficiency applies across the project, including MCP, private workflows,

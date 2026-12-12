@@ -371,6 +371,152 @@ The navigation counts every accessible project, while the page title keeps
 the filtered total defined above. For example, selecting an empty project can
 show 0 in the title and 3 in the menu. [Count and freshness](../specs/task-planning-ui-proposal.md#active-work-total)
 
+## Day and week schedule — 2026-12-12
+
+Accepted design direction. See the implementation note below.
+
+- The user wants to see the daily routine alongside one-time errands and
+  deadlines, with a way to focus on the routine alone. Keep the existing lists.
+- Offer day and week views of the same schedule. Put work without a specific
+  time below the hourly grid so it leaves free time visible.
+- Example: a recurring workout, a one-time appointment and a one-time payment
+  deadline appear together. Switching to recurring work keeps the workout
+  and hides both one-time items. The switch changes only what is displayed.
+
+See the [schedule specification](../specs/weekly-ledger.md#day-and-week-schedule)
+for the approved layout and behavior.
+
+### Completed blocks — 2026-12-12
+
+- The user wants completed blocks to stay visible by default, dimmed and
+  marked with a check. Hiding them should be easy to find, even though the
+  user expects to use it rarely.
+- Completing a 07:00–08:00 workout leaves a checked block in that slot.
+  Hiding completed work removes the block from view. Showing it again
+  restores the block without changing the workout or its next occurrence.
+
+### Multi-day flexible work — open question, 2026-12-12
+
+The user wants to avoid crowding the schedule with long-running tasks. Options
+include omitting them or listing them below each covered day through the
+deadline. Four nearest items and a way to reveal the rest were suggested.
+Placement and the limit remain open, including how to handle a planned
+finish earlier than the deadline.
+
+### Keep the hourly grid and distinguish history from forecasts — 2026-12-12
+
+- The user found the original seven-column schedule easier to read than a
+  separate matrix of flexible tasks. Keep the hourly grid as the main view.
+  Any extra group belongs below it, aligned with the same days.
+- The user wants to see past occurrences and future computed repeats together.
+  The [Week projection rules](../specs/weekly-ledger.md#projection-rules) cover
+  fixed cycles. A From completion date depends on when the task is finished.
+  The entries below settle conditional forecasts and missing past dates.
+  A forecast cannot establish that work was completed.
+
+### Schedule groups, conditional forecasts and color cues — 2026-12-12
+
+Accepted for the new Schedule view. This resolves the earlier questions
+about the lower groups and previewing From completion repeats.
+
+- Keep tasks without a specific time under their day. Below them, show up
+  to four flexible tasks per covered day, nearest finishes first. Reveal the
+  rest for that day on demand. This keeps long lists from filling the week.
+- The user wants to plan ahead even when the next date depends on completion.
+  Show a distinct conditional forecast assuming on-time completion. Replace
+  it with the renewed schedule when the actual completion becomes known.
+  For a strict 48-hour interval, finishing Wednesday at 10:30 puts the next
+  session on Friday at 10:30. The forecast anchor was settled below.
+- Explain the colors where people read the grid. The user asked what each
+  color means. The source of the colors and the form of the hint remain open.
+
+See the [Schedule behavior](../specs/weekly-ledger.md#day-and-week-schedule)
+and [48-hour example](../specs/task-scheduling-examples.md#повтор-через-48-годин-після-виконання).
+
+### Schedule colors and legend — 2026-12-12
+
+- The user approved using ordinary Vikunja label colors for categories
+  across projects. When no visible label supplies a usable color, derive
+  a stable color from the project ID. No new stored setting is needed.
+- Show a “Colors and symbols” control beside the heading. For example,
+  a green Sport label explains the green workout block. Without a colored
+  label the legend identifies the project instead.
+- The user approved the same alphabetical convention as Active work.
+  Among visible labels with usable colors, choose the first by title,
+  ignoring case. For example, green Sport wins over blue Work regardless
+  of which label was attached first. See the [legend specification](../specs/weekly-ledger.md#schedule-legend).
+
+### From completion forecast for timed sessions — 2026-12-12
+
+- The user chose the planned session end (`end_date`) as the assumed
+  completion time. Extra time to finish is a buffer before the deadline
+  (`due_date`). Including it would shift the forecast later.
+- A Wednesday 09:00–10:00 session with a 10:30 deadline and a strict
+  48-hour repeat previews Friday at 10:00. Actual completion at 10:30
+  moves the next start to Friday at 10:30. This only changes the preview.
+  [Schedule rules](../specs/weekly-ledger.md#conditional-forecasts-and-color-cues)
+
+### Flexible work through the deadline — 2026-12-12
+
+- The user chose to keep unfinished flexible work in Schedule through the
+  deadline day so that missing a planned finish does not hide the task.
+- A gift planned for Wednesday and due Friday stays in the lower group
+  on Thursday and Friday with Missed plan once Wednesday has passed.
+  Only passing the deadline makes the unfinished task Overdue.
+- This resolves the earlier question about a later deadline. It changes
+  Schedule visibility only. [Group rules](../specs/weekly-ledger.md#groups-below-the-hours)
+
+### Tasks without dates — 2026-12-12
+
+- The user chose to keep undated tasks out of Schedule so each entry
+  relates to the selected day or week. Keep unfinished undated tasks in
+  Unscheduled. Do not add a separate group for them.
+- A task with a Friday planned finish and no deadline still belongs in
+  Schedule. Unscheduled also includes it because that list checks only
+  whether a deadline exists. [Group rules](../specs/weekly-ledger.md#groups-below-the-hours)
+
+### Recorded skips and gaps in history — 2026-12-12
+
+- The user distinguishes pressing Skip from taking no action. Skip records
+  a deliberate choice in Vikunja. An absent record cannot establish that
+  choice. Drop the proposed “No data” blocks for past theoretical repeats.
+- For a past workout, show a saved skip as Skipped without a check. If
+  Tuesday has neither a saved occurrence nor a live task, leave it empty.
+  [Schedule history](../specs/weekly-ledger.md#recurring-history) follows
+  [ADR-003](0003-skipped-recurring-occurrences.md).
+
+### Reuse existing scheduling workflows — 2026-12-12
+
+- The user wants Schedule to draw from the existing workflows. Reuse the
+  Day and Week rules, History outcomes and the same Complete and Skip
+  actions so the views agree on what happened to each occurrence.
+- A workout scheduled for Monday and skipped on Tuesday keeps its Monday
+  slot and the same Skipped outcome as History. No second history record
+  or separate recurrence rule is needed.
+  [Schedule history](../specs/weekly-ledger.md#recurring-history)
+
+### Schedule implementation — 2026-12-13
+
+- Week remains the entry point. Schedule uses the authenticated Week query
+  with an optional flag. The browser selects a day from the same seven dates.
+  A block links to the existing task or the source of a forecast. Actions
+  keep the existing task workflow and permissions.
+- No extra history, database or writes. The [current contract](../specs/weekly-ledger.md#day-and-week-schedule)
+  documents the filters, colors and forecast assumptions. The existing UI
+  calls the list containing work without deadlines **Long term**.
+- Repository implementation only. Local checks cover historical skips,
+  calendar boundaries, prediction after renewal and the display filters.
+
+### Compact Schedule — 2026-12-13
+
+- The first implementation left too much empty space. The user preferred
+  the original mockup and the reference calendar. Keep all seven days
+  aligned, emphasize dates and use colored blocks with clear titles and times.
+- Display choice for review: shorten only gaps shared by the visible columns.
+  Keep the continuous scale available so free time can still be read to scale.
+  A single late session must remain visible without stretching every gap.
+  See [Schedule](../specs/weekly-ledger.md#day-and-week-schedule).
+
 ## Release accessibility check — 2026-11-07
 
 - Empty calendar buttons include their visible “Choose date” text in their

@@ -25,8 +25,9 @@ type ListIssueCode string
 
 // Incomplete list reasons distinguish a safety bound from an upstream failure.
 const (
-	ListIssueTooLarge        ListIssueCode = "RESULT_SET_TOO_LARGE"
-	ListIssueUpstreamPartial ListIssueCode = "UPSTREAM_PARTIAL"
+	ListIssueTooLarge              ListIssueCode = "RESULT_SET_TOO_LARGE"
+	ListIssueUpstreamPartial       ListIssueCode = "UPSTREAM_PARTIAL"
+	ListIssueProjectionUnavailable ListIssueCode = "PROJECTION_UNAVAILABLE"
 )
 
 // ListIssue retains a diagnostic cause while exposing a safe result classification.
