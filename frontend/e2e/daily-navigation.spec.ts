@@ -6,7 +6,7 @@ import { discussionGraphQL } from "./discussion-fixture";
 test("daily navigation supports real and computed days, filters and date-prefilled creation", async ({
   page,
 }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   const initialMetadata = page.waitForResponse(
     (response) =>
       response.url().endsWith("/graphql") &&
@@ -52,7 +52,7 @@ test("daily navigation supports real and computed days, filters and date-prefill
 test("daily navigation supports long term dated and undated tasks through native filters", async ({
   page,
 }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await login(page);
   await expect(page).toHaveURL(/\/today/);
   const { session } = await discussionGraphQL<{ session: { csrfToken: string } }>(

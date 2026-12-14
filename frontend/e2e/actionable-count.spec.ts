@@ -175,7 +175,7 @@ test("Today count supports polling only while visible", async ({ page }) => {
 });
 
 async function login(page: Page) {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await submitToken(page);
   await expect(page).toHaveURL(/\/today/);
 }

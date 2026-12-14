@@ -8,7 +8,7 @@ import { discussionGraphQL } from "./discussion-fixture";
 test("discussion supports priority filters in Today Long term and Jobs with creation defaults", async ({
   page,
 }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await login(page);
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   const suffix = `${test.info().project.name}-${Date.now()}`;
@@ -99,7 +99,7 @@ async function assertPriorityList(page: Page, path: string, suffix: string) {
 test("discussion supports priority filtering of real and computed future days and footer defaults", async ({
   page,
 }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await login(page);
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   await chooseSelectOption(page, "Filter by priority", "Low");

@@ -1,20 +1,26 @@
 import { useQuery } from "@apollo/client/react";
+import { useEffect, useRef } from "react";
 import { ProjectsDocument, SessionDocument, WeekDocument } from "@/graphql/graphql";
 import { graphQLErrorMessage } from "@/lib/user-error";
+import { currentDateInTimeZone } from "./local-date-time";
 import { useTaskRefreshFeedback } from "./use-task-refresh-feedback";
 import type { WeekSearch } from "./week-search";
 
 export type WeekPageProps = { search: WeekSearch; setSearch: (next: WeekSearch) => void };
 
+type WeekAnchor = { start: string; end: string; date: string | null };
 export function useWeekData(search: WeekSearch) {
   const session = useQuery(SessionDocument);
   const projects = useQuery(ProjectsDocument);
-  const schedule = Boolean(search.view);
+  const schedule = search.view !== "list";
+  const timezone = session.data?.session.vikunjaUser?.timezone;
+  const anchor = useRef<WeekAnchor | undefined>(undefined);
+  const containing = scheduleAnchor(search, timezone, anchor.current);
   const query = useQuery(WeekDocument, {
     variables: {
       input: {
         ...(schedule && { schedule: true }),
-        containing: search.week ?? null,
+        containing,
         projectId: search.project === "all" ? null : search.project,
       },
     },
@@ -24,7 +30,9 @@ export function useWeekData(search: WeekSearch) {
     skipPollAttempt: () => document.hidden,
   });
   const week = query.data?.week;
-  const timezone = session.data?.session.vikunjaUser?.timezone;
+  useEffect(() => {
+    if (week) anchor.current = { start: week.startsOn, end: week.endsOn, date: containing };
+  }, [week, containing]);
   useTaskRefreshFeedback({
     refreshing: query.loading && !!week,
     errorMessage:
@@ -53,4 +61,24 @@ export function useWeekData(search: WeekSearch) {
         []),
     ],
   };
+}
+
+// Keep the original query key while paging within its seven returned dates.
+// A null key follows the server's current week, so never reuse it across rollover.
+function scheduleAnchor(
+  { week: selected, view }: WeekSearch,
+  timezone: string | undefined,
+  previous?: WeekAnchor,
+) {
+  if (
+    view === "list" ||
+    !selected ||
+    !previous ||
+    selected < previous.start ||
+    selected > previous.end
+  )
+    return selected ?? null;
+  if (previous.date) return previous.date;
+  const today = timezone && currentDateInTimeZone(timezone);
+  return today && today >= previous.start && today <= previous.end ? null : selected;
 }

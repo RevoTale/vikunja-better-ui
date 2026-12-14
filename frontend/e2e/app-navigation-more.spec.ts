@@ -9,20 +9,23 @@ import { discussionGraphQL } from "./discussion-fixture";
 test("More keeps secondary task views and activity out of the primary navigation", async ({
   page,
 }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await login(page);
 
   const primary = page.locator('nav[aria-label="Main navigation"]:visible');
   await expect(primary.getByRole("link", { name: "Today" })).toBeVisible();
-  await expect(primary.getByRole("link", { name: "Week" })).toBeVisible();
+  await expect(primary.getByRole("link", { name: "Schedule" })).toBeVisible();
   await expect(primary.getByRole("link", { name: /^Active/ })).toBeVisible();
-  await expect(primary.getByRole("link", { name: "More" })).toBeVisible();
+  const mobile = (page.viewportSize()?.width ?? 0) < 1024;
+  await expect(primary.getByRole("link", { name: "More" })).toHaveCount(mobile ? 1 : 0);
   await expect(primary.getByRole("link", { name: "Timed sessions" })).toHaveCount(0);
   await expect(primary.getByRole("link", { name: "Long term" })).toHaveCount(0);
   await expect(primary.getByRole("link", { name: "History" })).toHaveCount(0);
 
-  await primary.getByRole("link", { name: "More" }).click();
-  await expect(page.getByRole("heading", { name: "More", exact: true })).toBeVisible();
+  if (mobile) {
+    await primary.getByRole("link", { name: "More" }).click();
+    await expect(page.getByRole("heading", { name: "More", exact: true })).toBeVisible();
+  }
   const views = page.getByRole("navigation", { name: "More views" });
   for (const name of [
     "Recurring",
@@ -37,12 +40,22 @@ test("More keeps secondary task views and activity out of the primary navigation
   ]) {
     await expect(views.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
   }
-  expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .include('nav[aria-label="More views"]')
+        .include("main")
+        .analyze()
+    ).violations,
+  ).toEqual([]);
 
   await views.getByRole("link", { name: /^Timed sessions/ }).click();
   await expect(page).toHaveURL(/\/jobs/);
   await expect(page.getByRole("heading", { name: "Timed sessions", exact: true })).toBeVisible();
-  await expect(primary.getByRole("link", { name: "More" })).toHaveAttribute("aria-current", "page");
+  const current = mobile
+    ? primary.getByRole("link", { name: "More" })
+    : views.getByRole("link", { name: /^Timed sessions/ });
+  await expect(current).toHaveAttribute("aria-current", "page");
 });
 
 test("Active work count stays visible across routes and independent of list filters", async ({
@@ -62,7 +75,7 @@ test("Active work count stays visible across routes and independent of list filt
   expect(created.ok()).toBe(true);
   const task = (await created.json()) as { id: number };
   try {
-    await page.goto("/login");
+    await page.goto("/login?returnTo=%2Ftoday");
     await login(page);
     const { all, filtered } = await discussionGraphQL<{
       all: { totalItems: number };
@@ -116,7 +129,7 @@ test("Active work count shows a confirmed zero only after a successful read", as
     });
   });
   try {
-    await page.goto("/login");
+    await page.goto("/login?returnTo=%2Ftoday");
     await login(page);
     const badge = activeNavigationLink(page).locator('[data-slot="active-work-count"]');
     await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
@@ -149,12 +162,12 @@ test("Active work count stays busy when returning to a page during refresh", asy
     return route.fulfill({ json: { data: { activeWorkTaskCount: count } } });
   });
   try {
-    await page.goto("/login");
+    await page.goto("/login?returnTo=%2Ftoday");
     await login(page);
     const badge = activeNavigationLink(page).locator('[data-slot="active-work-count"]');
     await expect(badge).toHaveText("1");
     const navigation = page.getByRole("navigation", { name: "Main navigation" });
-    await navigation.getByRole("link", { name: "Week" }).click();
+    await navigation.getByRole("link", { name: "Schedule" }).click();
     await expect.poll(() => reads).toBe(2);
     const today = navigation.getByRole("link", { name: /^Today/ });
     await today.click();

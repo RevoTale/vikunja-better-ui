@@ -130,8 +130,10 @@ the last available page with the same filters.
 
 ## Navigation and layout
 
-Active work is beside Today and Week in the desktop sidebar. The mobile bar
-shows Today, Week, Active and More. Each view reuses the existing task card.
+Desktop and mobile put Schedule first, followed by Today’s tasks and
+Active work (Active on mobile). The desktop sidebar and mobile More page
+group secondary links under Planning, Task views and History & activity.
+Each list view reuses the existing task card.
 The period page supports week, month, year and custom ranges with project,
 label and priority filters. Its URL carries the selection across navigation
 and reloads. **Finish in period** carries the current Active work filters into

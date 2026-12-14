@@ -128,7 +128,7 @@ test("a profile-only token sees a permission error on both personal activity vie
   const credential = await readOnlyToken(request, await nativeFixtureSession(request), {
     other: ["user"],
   });
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await login(page, credential.token);
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   for (const path of ["/activity", "/all-time-activity"]) {

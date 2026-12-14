@@ -5,6 +5,29 @@ paths instead of adding caches or changing Vikunja semantics.
 
 ## Current baseline
 
+### Schedule home — 2026-12-14
+
+The previous Day query sent the selected date as `containing` on each
+navigation. Moving from Monday through Sunday changed the Week input six
+times. The new Day view retains the loaded week key. The mocked browser
+test counts one initial Week read, zero additional reads when selecting
+another day in that week and one when moving into next week. These counts
+exclude authentication, metadata and periodic refreshes.
+
+The Go placement loop uses the next existing day boundary and stops after
+the last covered day. Two Linux arm64 Dev Container processes per version,
+300 iterations each of `BenchmarkScheduleWeek/schedule`, used the fixture below.
+CPU samples came from Go profiles and peak RSS from sampled Linux VmHWM.
+
+| Placement | B/op | Allocs/op | CPU samples | Peak RSS (KiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Before | 7,698,211–7,698,275 | 61 | 0.77–0.86 s | 59,736–76,860 |
+| After | 7,698,253–7,698,270 | 61 | 0.65–0.88 s | 43,828–52,176 |
+
+CPU ranges overlap and allocations stayed level. Peak memory varies by
+process. These observations do not establish production speed or memory
+gains. Browser CPU and heap and production HTTP latency remain unmeasured.
+
 ### Schedule placement — 2026-12-13
 
 For a week eight years ahead, `BenchmarkScheduleDistantWeek` projects

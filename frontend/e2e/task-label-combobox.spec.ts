@@ -3,7 +3,7 @@ import { expect, type Page, type TestInfo, test } from "@playwright/test";
 import { submitToken } from "./app-actions";
 
 test("task labels support searchable filters with many long labels", async ({ page }, testInfo) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await submitToken(page);
   await expect(page).toHaveURL((url) => url.pathname === "/today");
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();

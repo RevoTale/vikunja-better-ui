@@ -6,7 +6,7 @@ import { findTaskInPaginatedList } from "./app-pagination";
 test("recurring overview groups live routines and opens creation with Repeat selected", async ({
   page,
 }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await login(page);
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   const suffix = Date.now();

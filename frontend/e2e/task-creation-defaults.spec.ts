@@ -4,7 +4,7 @@ import { submitToken } from "./app-actions";
 test("task labels support fresh creation without remembered values or storage collisions", async ({
   page,
 }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await submitToken(page);
   await expect(page).toHaveURL(/\/today/);
   await page.evaluate(() => {

@@ -1,12 +1,13 @@
 import { useMutation, useQuery } from "@apollo/client/react";
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
-import { CalendarDays, CheckCircle2, Layers, LogOut, Menu, Plus } from "lucide-react";
+import { CalendarDays, Layers, ListChecks, LogOut, Menu, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { BrandMark } from "@/components/brand-mark";
 import { LoadingPlaceholder } from "@/components/loading-placeholder";
 import { PageShare } from "@/components/page-share";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { MoreViews } from "@/features/navigation/more-page";
 import { createActionForPath } from "@/features/tasks/create-action";
 import { creationContext } from "@/features/tasks/creation-context";
 import { NavigationCountBadge } from "@/features/tasks/navigation-count-badge";
@@ -18,8 +19,8 @@ import { finishSessionChange } from "./session-change";
 import { currentCSRFToken } from "./session-link";
 
 const navigation = [
-  { to: "/today", label: "Today", mobileLabel: "Today", icon: CheckCircle2 },
-  { to: "/week", label: "Week", mobileLabel: "Week", icon: CalendarDays },
+  { to: "/week", label: "Schedule", mobileLabel: "Schedule", icon: CalendarDays },
+  { to: "/today", label: "Today’s tasks", mobileLabel: "Today’s tasks", icon: ListChecks },
   { to: "/active", label: "Active work", mobileLabel: "Active", icon: Layers },
   { to: "/more", label: "More", mobileLabel: "More", icon: Menu },
 ] as const;
@@ -52,7 +53,7 @@ export function AppShell() {
       setSignOutError(graphQLErrorMessage(caught, "Sign-out failed. Try again."));
       return;
     }
-    finishSessionChange("/login?returnTo=%2Ftoday");
+    finishSessionChange("/login?returnTo=%2Fweek");
   }
 
   const returnTo = `${location.pathname}${location.searchStr}`;
@@ -77,18 +78,25 @@ export function AppShell() {
 
   return (
     <div className="min-h-svh bg-background lg:grid lg:grid-cols-[15rem_1fr]">
-      <aside className="hidden border-r border-sidebar-border bg-sidebar p-4 lg:flex lg:flex-col">
+      <aside className="sticky top-0 hidden h-svh overflow-y-auto border-r border-sidebar-border bg-sidebar p-4 lg:flex lg:flex-col">
         <Brand timezone={data?.session.vikunjaUser?.timezone} loading={sessionLoading} />
         <nav className="mt-8 grid gap-1" aria-label="Main navigation">
-          {navigation.map((item) => (
-            <NavigationLink
-              key={item.to}
-              {...item}
-              counts={counts}
-              currentPath={location.pathname}
-            />
-          ))}
+          {navigation
+            .filter((item) => item.to !== "/more")
+            .map((item) => (
+              <NavigationLink
+                key={item.to}
+                {...item}
+                counts={counts}
+                currentPath={location.pathname}
+              />
+            ))}
         </nav>
+        {location.pathname !== "/more" && (
+          <div className="my-5">
+            <MoreViews sidebar />
+          </div>
+        )}
         <div className="mt-auto">{signOutControls}</div>
       </aside>
       <div className="min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
@@ -122,7 +130,7 @@ export function AppShell() {
         </main>
       </div>
       <nav
-        className="app-safe-navigation fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t bg-background lg:hidden"
+        className="app-safe-navigation fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 gap-1 border-t bg-background px-1 pt-1 lg:hidden"
         aria-label="Main navigation"
       >
         {navigation.map((item) => (
@@ -142,8 +150,8 @@ export function AppShell() {
 function Brand({ timezone, loading }: { timezone: string | undefined; loading: boolean }) {
   return (
     <Link
-      to="/today"
-      search={{ project: "all", page: 1 }}
+      to="/week"
+      search={{ project: "all" }}
       className="flex w-full items-center gap-2.5 rounded-sm leading-tight outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
       <BrandMark className="size-8 shrink-0" />
@@ -190,8 +198,10 @@ function NavigationLink({
       {...(to === "/more" ? {} : { search: { project: "all", page: 1 } })}
       className={cn(
         "relative flex items-center gap-3 rounded-md text-sm font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-        compact ? "min-h-16 flex-col justify-center gap-1 px-1 text-[0.65rem]" : "min-h-11 px-3",
-        active && "bg-sidebar-accent text-sidebar-accent-foreground",
+        compact
+          ? "my-1 min-h-14 flex-col justify-center gap-1 rounded-xl px-0 text-[0.66rem]"
+          : "min-h-11 px-3",
+        active && "bg-foreground text-background hover:bg-foreground hover:text-background",
       )}
       aria-current={active ? "page" : undefined}
     >

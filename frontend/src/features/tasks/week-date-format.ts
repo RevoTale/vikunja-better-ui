@@ -1,17 +1,27 @@
+const fullDate = new Intl.DateTimeFormat(undefined, {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const dayName = new Intl.DateTimeFormat(undefined, { weekday: "long", timeZone: "UTC" });
+const dayDate = new Intl.DateTimeFormat(undefined, {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
 export function formatWeekRange(start: string, end: string): string {
-  return `${formatLocalDate(start, { day: "numeric", month: "short", year: "numeric" })} – ${formatLocalDate(end, { day: "numeric", month: "short", year: "numeric" })}`;
+  return `${fullDate.format(noon(start))} – ${fullDate.format(noon(end))}`;
 }
 
 export function formatDayName(value: string): string {
-  return formatLocalDate(value, { weekday: "long" });
+  return dayName.format(noon(value));
 }
-
 export function formatDayDate(value: string): string {
-  return formatLocalDate(value, { day: "numeric", month: "short" });
+  return dayDate.format(noon(value));
 }
 
-function formatLocalDate(value: string, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(undefined, { ...options, timeZone: "UTC" }).format(
-    new Date(`${value}T12:00:00Z`),
-  );
+function noon(value: string) {
+  return new Date(`${value}T12:00:00Z`);
 }

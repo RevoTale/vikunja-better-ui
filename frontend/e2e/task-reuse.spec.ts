@@ -4,7 +4,7 @@ import { openTaskLabels } from "./app-layout";
 import { discussionGraphQL } from "./discussion-fixture";
 
 test("task labels support explicit reuse without overwriting typed fields", async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await submitToken(page);
   await expect(page).toHaveURL(/\/today/);
   const { session } = await discussionGraphQL<{ session: { csrfToken: string } }>(
@@ -55,7 +55,7 @@ test("task labels support explicit reuse without overwriting typed fields", asyn
 });
 
 test("task reuse late responses never change input", async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await submitToken(page);
   await expect(page).toHaveURL(/\/today/);
   let release: (() => void) | undefined;
@@ -94,7 +94,7 @@ test("task reuse late responses never change input", async ({ page }) => {
 });
 
 test("task reuse failure does not block creating a task", async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await submitToken(page);
   await expect(page).toHaveURL(/\/today/);
   await page.route("**/graphql", async (route) => {
@@ -112,7 +112,7 @@ test("task reuse failure does not block creating a task", async ({ page }) => {
 });
 
 test("task reuse cancels the pending request for the previous type", async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await submitToken(page);
   await expect(page).toHaveURL(/\/today/);
   let release: (() => void) | undefined;

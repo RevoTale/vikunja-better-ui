@@ -1,6 +1,6 @@
 # Installed app and offline shell
 
-Better Vikunja opens on **Today** when installed. Existing installations may keep
+Better Vikunja opens on **Schedule** when installed. Existing installations may keep
 their previous launch URL until the platform refreshes installed metadata.
 The manifest includes PNG icons
 at 192 and 512 pixels, a separate padded maskable icon, and the shared SVG icon.
@@ -9,8 +9,8 @@ The navigation and main content respect device safe-area insets.
 The top inset also contributes to scroll positioning, keeping Today and reply
 targets below the taller sticky header on notched screens.
 
-The [manifest](../frontend/public/site.webmanifest) uses `/today` for both its
-installation identity and its launch URL.
+The [manifest](../frontend/public/site.webmanifest) retains `/today` as its
+installation identity and launches `/week`. See [Schedule](specs/weekly-ledger.md#day-and-week-schedule).
 
 ## Opening over WireGuard
 

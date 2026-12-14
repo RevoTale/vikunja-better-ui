@@ -1,13 +1,13 @@
-import { Link } from "@tanstack/react-router";
 import { CircleHelp } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { useTwelveHourTime } from "@/lib/time-format-context";
 import { cn } from "@/lib/utils";
-import { recurrenceHint } from "./recurrence-hint";
 import { scheduleAxis } from "./schedule-axis";
-import type { Block, ColorKey, localClock, ScheduleDay } from "./schedule-model";
+import { clockText, ScheduleBlock } from "./schedule-block";
+import type { ColorKey, LaneBlock, localClock, ScheduleDay } from "./schedule-model";
+import { useDaySwipe } from "./use-day-swipe";
 import { formatDayDate, formatDayName } from "./week-date-format";
 import "./schedule.css";
 
@@ -40,6 +40,7 @@ export function ScheduleLegend({ days }: { days: ScheduleDay[] }) {
           ))}
         </div>
         <ul className="space-y-1 border-t pt-2 text-sm">
+          <li>Inset blocks overlap in time. Open a block for its exact hours.</li>
           <li>✓ Completed · ↷ Skipped</li>
           <li>⚑ Deadline in amber · ! Missed plan or overdue</li>
           <li>Dashed lines mark shortened gaps. Full hours shows all 24 hours.</li>
@@ -62,88 +63,24 @@ type Props = {
   onDate: (date: string) => void;
 };
 
-function clockText(text: string, twelve: boolean) {
-  if (!twelve) return text;
-  return text.replace(
-    /(\d\d):(\d\d)/g,
-    (_, h: string, m: string) =>
-      `${String(Number(h) % 12 || 12)}:${m}${Number(h) % 24 < 12 ? " AM" : " PM"}`,
-  );
-}
-
-function ScheduleBlock({
-  block,
-  returnTo,
-  style,
-  onTick,
-}: {
-  block: Block;
-  returnTo: string;
-  style?: CSSProperties;
-  onTick?: boolean;
-}) {
-  const { task, color, symbol, status, caption, kind } = block;
-  const twelve = useTwelveHourTime();
-  const forecast = status === "Conditional" || status === "Computed";
-  const hint =
-    !forecast &&
-    recurrenceHint(task.kind === "JOB" ? { ...task, dueAt: task.startAt } : task, twelve);
-  const text = clockText(caption, twelve);
-  const compact = kind === "deadline" || (kind === "session" && block.end - block.start < 48);
-  const label = [task.title, text, status, color.name].filter(Boolean).join(" · ");
-  return (
-    <Popover>
-      <PopoverTrigger
-        className="sc-block"
-        data-kind={kind}
-        data-tall={block.end - block.start >= 90}
-        data-status={status}
-        style={{ ...style, "--tint": color.color } as CSSProperties}
-        aria-label={label}
-      >
-        <span className="sc-name">
-          {kind === "deadline" && <i>⚑</i>}
-          {symbol && <i>{symbol}</i>}
-          {compact && !onTick && <time>{text.replace("Due ", "").split("–")[0]}</time>}
-          <strong>{task.title}</strong>
-        </span>
-        {text && !compact && <small>{text}</small>}
-        {!compact && showStatus(block) && <small>{status}</small>}
-      </PopoverTrigger>
-      <PopoverContent className="max-w-[90vw] p-4">
-        <PopoverTitle className="wrap-anywhere">{task.title}</PopoverTitle>
-        <div className="text-sm">
-          {text} {symbol} {status}
-        </div>
-        {block.deadline && <p className="text-sm">{clockText(block.deadline, twelve)}</p>}
-        <p className="text-xs text-muted-foreground wrap-anywhere">
-          {color.name} · {task.project.title}
-        </p>
-        {status === "Conditional" && (
-          <p className="text-xs">
-            Assumes on-time completion. Timing updates when the task is renewed.
-          </p>
-        )}
-        {hint && <p className="text-xs">{hint}</p>}
-        {forecast && (
-          <p className="text-xs">Read-only forecast. Changes to the source affect the series.</p>
-        )}
-        <Link
-          to="/tasks/$taskId"
-          params={{ taskId: task.id }}
-          search={{ returnTo }}
-          className="font-medium underline underline-offset-4"
-        >
-          {forecast ? "Open series" : "Open task"}
-        </Link>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-function showStatus(block: Block) {
-  if (block.kind === "session" && block.end - block.start < 70) return false;
-  return ["Missed plan", "Overdue", "Skipped"].includes(block.status);
+function blockStyle(block: LaneBlock, offset: (minute: number) => number): CSSProperties {
+  const layer = block.layer;
+  const top = offset(block.start + (layer?.shift ?? 0));
+  const height = Math.max(24, offset(block.end) - top - 3);
+  if (!layer)
+    return {
+      top,
+      height,
+      left: `calc(${(100 * block.lane) / block.lanes}% + 2px)`,
+      width: `calc(${100 / block.lanes}% - 4px)`,
+    };
+  return {
+    top,
+    height,
+    left: `${2 + layer.inset * 13}px`,
+    right: layer.contained ? 2 + layer.inset * 5 : 2,
+    "--shift": `${top - offset(block.start)}px`,
+  } as CSSProperties;
 }
 
 function LowerGroup({
@@ -202,12 +139,16 @@ function LowerDay({
 
 export function ScheduleGrid({ days, current, dates, selected, returnTo, onDate, full }: Props) {
   const single = days.length === 1;
+  const swipe = useDaySwipe(selected, onDate);
   const items = days.flatMap((day) => day.hours);
   const { start, end, height, ticks, offset, labeled } = scheduleAxis(items, full);
   const twelve = useTwelveHourTime();
   const empty = !items.length && !days.some((day) => day.anytime.length || day.flexible.length);
   return (
-    <div className={cn("sc-grid", single && "sc-single", twelve && "sc-twelve")}>
+    <div
+      {...(single ? swipe : {})}
+      className={cn("sc-grid", single && "sc-single", twelve && "sc-twelve")}
+    >
       <div className="sc-dates">
         {dates.map((date) => (
           <button
@@ -248,12 +189,7 @@ export function ScheduleGrid({ days, current, dates, selected, returnTo, onDate,
                       block={b}
                       onTick={labeled.has(b.start)}
                       returnTo={returnTo}
-                      style={{
-                        top: offset(b.start),
-                        height: Math.max(24, offset(b.end) - offset(b.start) - 3),
-                        left: `calc(${(100 * b.lane) / b.lanes}% + 2px)`,
-                        width: `calc(${100 / b.lanes}% - 4px)`,
-                      }}
+                      style={blockStyle(b, offset)}
                     />
                   ))}
                   {current?.date === day.date &&

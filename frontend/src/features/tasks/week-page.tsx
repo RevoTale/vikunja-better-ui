@@ -1,13 +1,13 @@
 import { useLocation } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, CircleDashed } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { AppSelect } from "@/components/app-select";
 import { Button } from "@/components/ui/button";
 import type { WeekQuery } from "@/graphql/graphql";
 import { ListSettingsError } from "./list-state";
 import { currentDateInTimeZone } from "./local-date-time";
-import { SchedulePage } from "./schedule-page";
+import { SchedulePage, ScheduleViews } from "./schedule-page";
 import { TaskActionFeedback } from "./task-action-feedback";
 import { useTaskListActions } from "./use-task-list-actions";
 import { useWeekData, type WeekPageProps } from "./use-week-data";
@@ -16,8 +16,9 @@ import { formatWeekRange } from "./week-date-format";
 import { shiftLocalDate } from "./week-search";
 
 export function WeekPage({ search, setSearch }: WeekPageProps) {
-  return search.view ? (
-    <SchedulePage search={search} setSearch={setSearch} />
+  const [initial] = useState(scheduleView);
+  return search.view !== "list" ? (
+    <SchedulePage search={{ ...search, view: search.view ?? initial }} setSearch={setSearch} />
   ) : (
     <WeekList search={search} setSearch={setSearch} />
   );
@@ -47,7 +48,7 @@ function WeekList({ search, setSearch }: WeekPageProps) {
 
   const navigateToWeek = (week?: string) => {
     scrollRequested.current = false;
-    setSearch(week ? { project: search.project, week } : { project: search.project });
+    setSearch({ project: search.project, view: "list", ...(week && { week }) });
   };
 
   const showToday = () => {
@@ -57,7 +58,7 @@ function WeekList({ search, setSearch }: WeekPageProps) {
       return;
     }
     scrollRequested.current = true;
-    setSearch({ project: search.project });
+    setSearch({ project: search.project, view: "list" });
   };
 
   return (
@@ -83,7 +84,8 @@ function WeekList({ search, setSearch }: WeekPageProps) {
       </div>
 
       <WeekNavigation
-        onSchedule={() => setSearch({ ...search, view: scheduleView() })}
+        search={search}
+        setSearch={setSearch}
         week={week}
         todayDisabled={!today}
         onNavigate={navigateToWeek}
@@ -122,7 +124,8 @@ function WeekList({ search, setSearch }: WeekPageProps) {
 }
 
 function WeekNavigation({
-  onSchedule,
+  search,
+  setSearch,
   week,
   todayDisabled,
   onNavigate,
@@ -130,7 +133,8 @@ function WeekNavigation({
 }: {
   week: WeekQuery["week"] | undefined;
   todayDisabled: boolean;
-  onSchedule: () => void;
+  search: WeekPageProps["search"];
+  setSearch: WeekPageProps["setSearch"];
   onNavigate: (week?: string) => void;
   onToday: () => void;
 }) {
@@ -153,9 +157,7 @@ function WeekNavigation({
       >
         Next <ChevronRight />
       </Button>
-      <Button variant="secondary" onClick={onSchedule}>
-        Schedule
-      </Button>
+      <ScheduleViews search={search} setSearch={setSearch} />
     </nav>
   );
 }

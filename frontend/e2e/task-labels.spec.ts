@@ -4,7 +4,7 @@ import { openTaskLabels } from "./app-layout";
 import { discussionGraphQL } from "./discussion-fixture";
 
 test("task labels support create, deselect, edit and inclusion filtering", async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await submitToken(page);
   await expect(page).toHaveURL((url) => url.pathname === "/today");
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();

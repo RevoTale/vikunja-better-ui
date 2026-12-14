@@ -371,9 +371,11 @@ ordinary labels. `taskLabels` and `createTaskLabel` use the app session, with CS
 protection for creation. `tasks(input: {labelId: ...})` accepts label filters only
 for `TODAY`, `UNSCHEDULED` and `LONG_TERM`; creation payloads expose nullable `labelError`.
 
-**Week** opens the existing list with read-only fixed-cycle projections.
-Choose **Schedule** for seven columns on desktop or a single day on narrow
-screens. **Day**, **Week** and **List** switch views. Schedule places timed
+**Schedule** opens after sign-in unless you followed a specific link.
+On phones, swipe left for the next day or right for the previous day.
+**Today** returns to the current date. Larger screens open the seven-day grid.
+Choose **Day**, **Week** or **Week list** to switch views. The separate
+**Today’s tasks** list includes earlier unfinished work. Schedule places timed
 sessions on the hour grid, flags deadlines and groups dated work without a
 booked interval below. Use **Colors and symbols** for the legend.
 

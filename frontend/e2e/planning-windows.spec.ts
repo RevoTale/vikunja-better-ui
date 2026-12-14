@@ -6,7 +6,7 @@ import { emptyProjectID } from "./app-fixture";
 import { chooseSelectOption, openTaskLabels } from "./app-layout";
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await login(page);
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
 });

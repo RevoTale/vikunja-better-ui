@@ -5,7 +5,7 @@ import { openTaskLabels } from "./app-layout";
 test("label creation retries preserve newer input and prevent concurrent submission", async ({
   page,
 }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await submitToken(page);
   await expect(page).toHaveURL(/\/today/);
   await page.goto("/tasks/new?type=one-time");
@@ -57,7 +57,7 @@ test("label creation retries preserve newer input and prevent concurrent submiss
 test("partial label save shows the created task instead of a duplicate submission", async ({
   page,
 }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await submitToken(page);
   await expect(page).toHaveURL(/\/today/);
   await page.goto("/tasks/new?type=one-time");

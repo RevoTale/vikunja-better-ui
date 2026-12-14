@@ -5,7 +5,7 @@ import { addCalendarDays, localDate } from "./app-calendar";
 test("daily navigation waits for timezone before treating an explicit date as Today", async ({
   page,
 }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await login(page);
   await expect(page).toHaveURL(/\/today/);
   let release: (() => void) | undefined;
@@ -33,7 +33,7 @@ test("daily navigation waits for timezone before treating an explicit date as To
 });
 
 test("daily navigation never renders a late response under the next date", async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await login(page);
   await expect(page).toHaveURL(/\/today/);
   let release: (() => void) | undefined;

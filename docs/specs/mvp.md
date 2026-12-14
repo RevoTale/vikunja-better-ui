@@ -320,7 +320,7 @@ Invalid values are replaced with safe defaults instead of reaching GraphQL.
 ```text
 /login?returnTo=<validated-internal-url>
 /today?project=all&page=1
-/week?project=all&page=1
+/week?project=all&view=day|schedule|list
 /month?project=all&page=1
 /jobs?project=all&page=1
 /unscheduled?project=all&page=1
@@ -331,7 +331,7 @@ Invalid values are replaced with safe defaults instead of reaching GraphQL.
 /tasks/:id/delete?returnTo=<validated-internal-url>
 ```
 
-- `/` redirects to `/today` when authenticated and `/login` otherwise.
+- `/` opens `/week` when authenticated and the public landing page otherwise.
 - Missing default query values may be omitted from the visible URL.
 - `project=all` means no project restriction; otherwise it is a positive
   Vikunja project ID accessible to the caller's token.

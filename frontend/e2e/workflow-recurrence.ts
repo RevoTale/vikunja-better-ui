@@ -9,7 +9,7 @@ export async function workflowRecurrence(page: Page, recurring: string, schedule
   const recurringBefore = await vikunjaTask(recurringId);
   expect(recurringBefore.repeat_mode).toBe(2);
   await expectDateOnlyTask(recurringId);
-  await page.goto("/week");
+  await page.goto("/week?view=list");
   await expect(page.getByRole("heading", { name: "Overdue" })).toHaveCount(0);
   await expect(
     page.locator('[data-slot="card"]:not([data-projection])').filter({ hasText: recurring }),
@@ -34,7 +34,7 @@ export async function workflowRecurrence(page: Page, recurring: string, schedule
   });
   const scheduledBefore = await vikunjaTask(scheduledId);
   expect(scheduledBefore.repeat_mode).toBe(0);
-  await page.goto("/week");
+  await page.goto("/week?view=list");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   const computedScheduled = page.locator('[data-projection="true"]').filter({ hasText: scheduled });
   await expect(computedScheduled.first()).toContainText("Computed");
