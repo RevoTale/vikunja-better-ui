@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.5.0](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.5.0) - 2026-12-14
+
+### ❤️ Thanks to all contributors! ❤️
+
+@l-you
+
+### 🐛 Bug Fixes
+
+- Recover RSS for short commands in the E2E harness [[#194](https://github.com/RevoTale/vikunja-better-ui/pull/194)]
+
+### 📈 Enhancement
+
+- Make Schedule the home view and swipe between days [[#192](https://github.com/RevoTale/vikunja-better-ui/pull/192)]
+
 ## [4.4.0](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.4.0) - 2026-12-12
 
 ### ❤️ Thanks to all contributors! ❤️
