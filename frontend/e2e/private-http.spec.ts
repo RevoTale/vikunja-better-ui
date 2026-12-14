@@ -105,7 +105,7 @@ test("production private HTTP supports online workflows and session continuity a
       (await context.cookies(origin)).some((item) => item.name.startsWith("vbu_session")),
     ).toBe(false);
     await login(page);
-    await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Schedule", exact: true })).toBeVisible();
   });
   await withDeployment(address, randomBytes(32).toString("base64"), async () => {
     await page.goto(taskURL);

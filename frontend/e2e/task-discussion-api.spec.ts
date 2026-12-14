@@ -4,7 +4,7 @@ import { submitToken } from "./app-actions";
 test("discussion API creates, paginates, updates and deletes native Vikunja comments", async ({
   page,
 }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await submitToken(page);
   await expect(page).toHaveURL(/\/today/);
   const session = await graphql<{ session: { csrfToken: string } }>(

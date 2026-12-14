@@ -4,7 +4,9 @@ import { visibleTaskLabels } from "./visible-task-labels";
 type Day = WeekQuery["week"]["days"][number];
 type Forecast = Day["projections"][number];
 export type ColorKey = { name: string; color: string };
+type Layer = { inset: number; shift: number; contained: boolean };
 export type Block = {
+  layer?: Layer;
   task: WeekTaskFragment;
   key: string;
   status: string;
@@ -17,7 +19,10 @@ export type Block = {
   sort: number;
   kind: "session" | "deadline" | "anytime" | "flexible";
 };
-export type LaneBlock = Block & { lane: number; lanes: number };
+export type LaneBlock = Block & {
+  lane: number;
+  lanes: number;
+};
 export type ScheduleDay = { date: string; hours: LaneBlock[]; anytime: Block[]; flexible: Block[] };
 
 export function colorFor(task: Pick<WeekTaskFragment, "labels" | "project">): ColorKey {
@@ -167,6 +172,25 @@ export function displayEnd(item: Pick<Block, "start" | "end">) {
   return Math.max(item.end, item.start + 30);
 }
 
+// Only layer sessions if every header can keep a full line. A close or
+// simultaneous start gets a short lead-in at its real start time.
+function layerSessions(group: LaneBlock[]) {
+  const active: LaneBlock[] = [];
+  const layers: Layer[] = [];
+  let nextTitle = 0;
+  for (const item of group) {
+    if (item.kind !== "session") return;
+    while (active.length && (active.at(-1)?.end ?? 0) <= item.start) active.pop();
+    if (!active.length && item !== group[0]) return;
+    const shift = Math.max(0, nextTitle - item.start);
+    if (active.length >= 4 || (shift && item.end - item.start - shift < 30)) return;
+    layers.push({ inset: active.length, shift, contained: item.end <= (active.at(-1)?.end ?? 0) });
+    nextTitle = item.start + shift + 30;
+    active.push(item);
+  }
+  return layers;
+}
+
 export function layout(input: Block[]): LaneBlock[] {
   const ordered = input.sort((a, b) => a.start - b.start || b.end - a.end);
   const result: LaneBlock[] = [];
@@ -174,7 +198,12 @@ export function layout(input: Block[]): LaneBlock[] {
   let ends: number[] = [];
   let until = -1;
   function close() {
-    for (const item of group) item.lanes = ends.length;
+    const layers = group.length > 1 ? layerSessions(group) : undefined;
+    for (const [index, item] of group.entries()) {
+      item.lanes = ends.length;
+      const layer = layers?.[index];
+      if (layer) item.layer = layer;
+    }
     group = [];
     ends = [];
   }

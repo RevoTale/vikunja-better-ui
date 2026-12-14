@@ -70,6 +70,10 @@ the installed PWA keeps `/today` as its start URL. This ensures that crawlers
 which execute JavaScript see the same indexable root content rather than a login
 screen.
 
+**2026-12-14.** [ADR-009](0009-task-planning-windows.md#schedule-home--2026-12-14)
+supersedes the authenticated and installed launch destinations above.
+The anonymous landing page is unchanged apart from its sign-in destination.
+
 Public HTML provides a server-rendered title, description, canonical URL, Open
 Graph fields, Twitter Card fields and JSON-LD. The root explicitly describes a
 local deployed `WebSite` and `WebApplication` instance, linked with `isBasedOn`

@@ -69,7 +69,10 @@ func (result *WeekResult) placeSchedule(source taskListCandidate, slot jobSchedu
 	}
 	for i := range result.Days {
 		day := &result.Days[i]
-		if last.Before(day.Date) || !first.Before(day.Date.AddDate(0, 0, 1)) {
+		if last.Before(day.Date) {
+			break
+		}
+		if i+1 < len(result.Days) && !first.Before(result.Days[i+1].Date) {
 			continue
 		}
 		if result.projectionCount >= maxCalendarProjections {

@@ -7,8 +7,8 @@ test("schedule keeps the ledger, explains predictions and supports narrow day na
 }) => {
   await page.goto("/login");
   await login(page);
-  await page.goto("/week");
-  await page.getByRole("button", { name: "Schedule", exact: true }).click();
+  await page.goto("/week?view=list");
+  await page.getByRole("button", { name: "Week", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Schedule", exact: true })).toBeVisible();
   await expect(page.locator(".sc-column")).toHaveCount(7);
   await test
@@ -52,7 +52,7 @@ test("schedule keeps the ledger, explains predictions and supports narrow day na
     body: await page.screenshot({ animations: "disabled" }),
     contentType: "image/png",
   });
-  await page.getByRole("button", { name: "List", exact: true }).click();
+  await page.getByRole("button", { name: "Week list", exact: true }).click();
   await expect(page.locator('[data-slot="week-day"]')).toHaveCount(7);
 });
 
@@ -83,8 +83,8 @@ test("flexible work expands per day and leaves the hours free", async ({ page })
   );
   await expect(page.locator(".sc-hours").getByText(prefix)).toHaveCount(0);
   await page.setViewportSize({ width: 320, height: 760 });
-  await page.goto(`/week?week=${monday}`);
-  await page.getByRole("button", { name: "Schedule", exact: true }).click();
+  await page.goto(`/week?view=list&week=${monday}`);
+  await page.getByRole("button", { name: "Day", exact: true }).click();
   await expect(page).toHaveURL(/view=day/);
   await expect(stacks).toHaveCount(1);
   await expect(expand).toHaveAttribute("aria-expanded", "false");

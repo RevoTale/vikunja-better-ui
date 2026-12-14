@@ -60,7 +60,7 @@ const rootContentHTML = `
           and predictable routines.
         </p>
         <div class="mt-8 flex flex-wrap items-center gap-3">
-          <a href="/login?returnTo=%2Ftoday"
+          <a href="/login?returnTo=%2Fweek"
              class="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 font-medium
                     text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2
                     focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">

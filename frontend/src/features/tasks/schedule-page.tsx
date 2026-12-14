@@ -30,7 +30,6 @@ function ScheduleNavigation({
   const single = search.view === "day";
   const shift = (delta: number) =>
     selected && setSearch({ ...search, week: shiftLocalDate(selected, delta * (single ? 1 : 7)) });
-  const base = { project: search.project, ...(search.week ? { week: search.week } : {}) };
   return (
     <nav className="sc-nav" aria-label="Schedule navigation">
       <div className="flex items-center gap-1">
@@ -59,30 +58,28 @@ function ScheduleNavigation({
           <ChevronRight />
         </Button>
       </div>
-      <div className="flex gap-1 rounded-lg bg-muted p-1">
-        <Button
-          size="sm"
-          variant={single ? "secondary" : "ghost"}
-          aria-pressed={single}
-          onClick={() => setSearch({ ...base, view: "day" })}
-        >
-          Day
-        </Button>
-        <Button
-          size="sm"
-          variant={single ? "ghost" : "secondary"}
-          aria-pressed={!single}
-          onClick={() => setSearch({ ...base, view: "schedule" })}
-        >
-          <CalendarDays />
-          Week
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => setSearch(base)}>
-          <List />
-          List
-        </Button>
-      </div>
+      <ScheduleViews search={search} setSearch={setSearch} />
     </nav>
+  );
+}
+
+export function ScheduleViews({ search, setSearch }: Props) {
+  return (
+    <div className="flex gap-1 rounded-lg bg-muted p-1">
+      {(["day", "schedule", "list"] as const).map((view) => (
+        <Button
+          key={view}
+          size="sm"
+          variant={search.view === view ? "secondary" : "ghost"}
+          aria-pressed={search.view === view}
+          onClick={() => setSearch({ ...search, view })}
+        >
+          {view === "schedule" && <CalendarDays />}
+          {view === "list" && <List />}
+          {view === "day" ? "Day" : view === "schedule" ? "Week" : "Week list"}
+        </Button>
+      ))}
+    </div>
   );
 }
 
@@ -112,7 +109,7 @@ export function SchedulePage({ search, setSearch }: Props) {
       <header className="sc-header">
         <div className="sc-title">
           <h1 id="page-title">Schedule</h1>
-          <div>{title}</div>
+          <div aria-live="polite">{title}</div>
         </div>
         <ScheduleNavigation search={search} setSearch={setSearch} selected={selected} />
       </header>

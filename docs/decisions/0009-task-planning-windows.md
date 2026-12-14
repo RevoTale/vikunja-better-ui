@@ -517,6 +517,23 @@ and [48-hour example](../specs/task-scheduling-examples.md#повтор-чере
   A single late session must remain visible without stretching every gap.
   See [Schedule](../specs/weekly-ledger.md#day-and-week-schedule).
 
+### Schedule home — 2026-12-14
+
+- The user selected Schedule as the primary view across the web and installed
+  app. This supersedes opening Today on launch and the Week list at /week.
+  Keep the installed identity, explicit sign-in destinations and Today’s
+  tasks with its unfinished backlog. The user wanted clearer navigation,
+  so group secondary views in the sidebar and in More on mobile.
+- Open today on phones and the current week on desktop. The user wants to
+  page through days by swiping and keep the list as a secondary option.
+  Swiping left from Sunday to Monday on a Monday-start profile loads a new
+  week. Switching to Week list retains the selected week.
+- The user wanted to read intersecting titles and see which session surrounds
+  another. Use the approved inset treatment with the same shared timeline.
+  Keep computed work, saved history and deadline semantics. No data changes.
+- See [Schedule](../specs/weekly-ledger.md#day-and-week-schedule) and
+  [installed launch](../pwa.md) for the current behavior.
+
 ## Release accessibility check — 2026-11-07
 
 - Empty calendar buttons include their visible “Choose date” text in their

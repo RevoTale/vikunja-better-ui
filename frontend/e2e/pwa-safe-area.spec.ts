@@ -3,7 +3,7 @@ import { discussionFixture } from "./discussion-fixture";
 
 test("PWA keeps Today below the sticky header with a top safe-area inset", async ({ page }) => {
   await discussionFixture(page);
-  await page.goto("/week");
+  await page.goto("/week?view=list");
   const today = page.locator("#week-today");
   await expect(today).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);

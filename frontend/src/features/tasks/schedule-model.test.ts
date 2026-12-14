@@ -105,4 +105,30 @@ describe("Schedule", () => {
       { status: "Skipped", caption: "" },
     ]);
   });
+  it("layers sessions, separates simultaneous labels and leaves touching sessions free", () => {
+    const session = (id: string, start: string, end: string) => ({
+      ...task,
+      id,
+      kind: "JOB" as const,
+      startAt: `${date}T${start}:00+02:00`,
+      endAt: `${date}T${end}:00+02:00`,
+    });
+    const hours = (...tasks: WeekTaskFragment[]) =>
+      scheduleDay({ date, tasks, projections: [] }, clock, now, false, false).hours;
+    const long = session("2", "09:00", "12:00");
+    const call = session("3", "10:00", "10:30");
+    const partial = session("4", "11:00", "13:00");
+    expect(hours(long, call, partial).map((b) => b.layer)).toEqual([
+      { inset: 0, contained: false, shift: 0 },
+      { inset: 1, contained: true, shift: 0 },
+      { inset: 1, contained: false, shift: 0 },
+    ]);
+    expect(hours(long, session("5", "09:00", "10:00"))[1]).toMatchObject({
+      caption: "09:00–10:00",
+      layer: { shift: 30 },
+    });
+    expect(hours(long, session("6", "12:00", "13:00")).map((b) => b.lanes)).toEqual([1, 1]);
+    expect(hours(call, call).every((b) => !b.layer && b.lanes === 2)).toBe(true);
+    expect(hours({ ...task, dueAt: call.startAt }, long).every((b) => !b.layer)).toBe(true);
+  });
 });

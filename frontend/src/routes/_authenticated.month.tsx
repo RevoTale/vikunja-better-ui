@@ -3,6 +3,10 @@ import { parseListSearch } from "@/features/tasks/list-search";
 export const Route = createFileRoute("/_authenticated/month")({
   validateSearch: parseListSearch,
   beforeLoad: ({ search }) => {
-    throw redirect({ to: "/week", search: { project: search.project }, replace: true });
+    throw redirect({
+      to: "/week",
+      search: { project: search.project, view: "list" },
+      replace: true,
+    });
   },
 });

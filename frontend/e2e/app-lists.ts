@@ -79,7 +79,7 @@ test("task lists expose loading, empty, error, and project-filter states", async
   ).toBeVisible();
   await expect(page.getByText(labeledTitle, { exact: true })).toBeVisible();
 
-  await page.goto(`/week?project=${emptyProjectID}`);
+  await page.goto(`/week?view=list&project=${emptyProjectID}`);
   await expect(page.getByRole("alert")).toContainText(
     "Week tasks could not be loaded. Try refreshing this page.",
   );

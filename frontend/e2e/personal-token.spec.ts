@@ -18,11 +18,11 @@ test("token login explains missing profile access and the first navigation works
     (await page.context().cookies()).some((cookie) => cookie.name.startsWith("vbu_session")),
   ).toBe(false);
 
-  // Click the first usable route link, without waiting for Today data or helper synchronization.
+  // Click the first usable route link, without waiting for Schedule data or helper synchronization.
   await submitToken(page);
-  await page.getByRole("link", { name: "Week", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "This week", exact: true })).toBeVisible();
-  await expect(page).toHaveURL((url) => url.pathname === "/week");
+  await page.getByRole("link", { name: /^Today/ }).click();
+  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+  await expect(page).toHaveURL((url) => url.pathname === "/today");
 });
 
 test("personal tokens enforce read-only access and upstream revocation", async ({

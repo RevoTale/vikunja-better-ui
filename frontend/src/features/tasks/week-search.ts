@@ -1,13 +1,13 @@
 import { parseProject } from "./list-search";
 
-export type WeekSearch = { project: string; week?: string; view?: "schedule" | "day" };
+export type WeekSearch = { project: string; week?: string; view?: "schedule" | "day" | "list" };
 
 export function parseWeekSearch(search: Record<string, unknown>): WeekSearch {
   const project = parseProject(search["project"]);
   const week = parseLocalDate(search["week"]);
   const view = search["view"];
   const result: WeekSearch = week ? { project, week } : { project };
-  if (view === "schedule" || view === "day") result.view = view;
+  if (view === "schedule" || view === "list" || view === "day") result.view = view;
   return result;
 }
 

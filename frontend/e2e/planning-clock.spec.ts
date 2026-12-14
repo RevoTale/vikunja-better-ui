@@ -7,7 +7,7 @@ import { chooseSelectOption } from "./app-layout";
 test("automatic availability uses creation time while explicit dates keep midnight", async ({
   page,
 }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await login(page);
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   const day = localDate();
@@ -40,7 +40,7 @@ test("automatic availability uses creation time while explicit dates keep midnig
 });
 
 test("a deadline needs no duration or availability window", async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await login(page);
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   const day = addCalendarDays(localDate(), -1);
@@ -75,7 +75,7 @@ test("a deadline needs no duration or availability window", async ({ page }) => 
 });
 
 test("documented one-hour Job keeps its completion window when edited", async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await login(page);
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   const day = localDate();
@@ -110,7 +110,7 @@ test("documented one-hour Job keeps its completion window when edited", async ({
 });
 
 test("optional start time persists for plans and recurring availability", async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("/login?returnTo=%2Ftoday");
   await login(page);
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   const today = localDate();

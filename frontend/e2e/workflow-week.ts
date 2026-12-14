@@ -3,7 +3,7 @@ import { addCalendarDays, localDate, mondayOfWeek } from "./app-calendar";
 import { elementPadding } from "./app-layout";
 
 export async function workflowWeek(page: Page) {
-  await page.goto("/week");
+  await page.goto("/week?view=list");
   const weekHeading = page.getByRole("heading", { name: "This week", exact: true });
   await expect(weekHeading).toBeVisible();
   const bodyFontFamily = await page
@@ -64,7 +64,13 @@ export async function workflowWeek(page: Page) {
     addCalendarDays(mondayOfWeek(localDate()), 7),
   );
   await page.getByRole("button", { name: "Today", exact: true }).click();
-  await expect(page).toHaveURL(/\/week\?project=all$/);
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/week" &&
+      url.searchParams.get("view") === "list" &&
+      url.searchParams.get("project") === "all" &&
+      !url.searchParams.has("week"),
+  );
   await expect(todayDay).toBeInViewport();
   await expect
     .poll(() => todayDay.evaluate((element) => element.getBoundingClientRect().top))

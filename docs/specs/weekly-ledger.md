@@ -134,9 +134,24 @@ silently truncated schedule. This bounds unusually short recurrence intervals.
 ## Day and week schedule
 
 [ADR-009](../decisions/0009-task-planning-windows.md#day-and-week-schedule--2026-12-12)
-records the design. Open **Week → Schedule**. Below 768 px this opens Day,
-otherwise Week. `/week?view=day` and `/week?view=schedule` accept the same
-local `week` date and project as List. Open a block for the full title, time,
+records the design. **Schedule** is the authenticated home at `/week`.
+Below 768 px it opens today's Day view in the profile timezone. Wider
+screens open Week. Explicit `view=day`, `view=schedule` and `view=list`
+select Day, Week and Week list with the same local `week` date and project.
+Switching views retains that date and project. In Day, swipe left for the
+next date and right for the previous one, including across week boundaries.
+Vertical scrolling, date buttons, arrows and Today remain available.
+Within the same schedule week reuse the loaded query and retain the
+minute refresh. Fetch the next week on crossing its boundary.
+
+Sessions overlapping in time can use inset blocks. A fully contained block
+leaves both edges of the longer block visible. A partial overlap continues
+to its own end. For simultaneous or close starts, a thin lead-in marks
+the start while titles are staggered. Retain separate columns for dense
+groups without title space or with deadline markers. These are display
+choices only. They create no task relationships or changes to time fields.
+
+Open a block for the full title, time,
 status and link to the task or source series. Completion and skipping stay
 on the existing task screen.
 
@@ -177,7 +192,7 @@ week never requires an additional request per task.
   default. Dim the color and show a check with an accessible completion label.
 - Keep a show/hide control visible alongside the schedule controls. Hiding
   completed work preserves the selected period and recurring-only filter.
-- The default Week list excludes completed tasks. Schedule includes
+- The Week list excludes completed tasks. Schedule includes
   completed one-time tasks and [recurring history snapshots](../decisions/0001-recurring-history-snapshots.md)
   for the displayed period, using the saved session interval.
 

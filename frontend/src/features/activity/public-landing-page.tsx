@@ -69,7 +69,7 @@ function LandingIntroduction({
       <div className="mt-8 flex flex-wrap items-center gap-3">
         <Link
           to="/login"
-          search={{ returnTo: "/today" }}
+          search={{ returnTo: "/week" }}
           className={cn(
             "inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 font-medium",
             "text-primary-foreground outline-none transition-opacity hover:opacity-90",

@@ -8,7 +8,7 @@ export const Route = createFileRoute("/")({
       .query({ query: AuthSessionDocument, fetchPolicy: "network-only" })
       .catch(() => ({ data: undefined }));
     if (data?.session.authenticated) {
-      throw redirect({ to: "/today", search: { project: "all", page: 1 } });
+      throw redirect({ to: "/week", search: { project: "all" } });
     }
   },
   component: PublicLandingPage,

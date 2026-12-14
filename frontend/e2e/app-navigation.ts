@@ -10,7 +10,7 @@ import {
   expectUnclippedLines,
 } from "./app-layout";
 
-test("anonymous root explains the product while signed-in root and logo open Today", async ({
+test("anonymous root explains the product while signed-in root and logo open Schedule", async ({
   page,
 }) => {
   await page.goto("/");
@@ -22,14 +22,14 @@ test("anonymous root explains the product while signed-in root and logo open Tod
   await expect(page.getByText("Your data stays in Vikunja.", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign in to your workspace" })).toBeVisible();
   await page.getByRole("link", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/login\?returnTo=%2Ftoday/);
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Fweek/);
   await login(page);
-  await expect(page).toHaveURL(/\/today/);
-  await page.goto("/week");
+  await expect(page).toHaveURL(/\/week/);
+  await page.goto("/today");
   await page.getByRole("link", { name: /Better Vikunja/ }).click();
-  await expect(page).toHaveURL(/\/today/);
+  await expect(page).toHaveURL(/\/week/);
   await page.goto("/");
-  await expect(page).toHaveURL(/\/today/);
+  await expect(page).toHaveURL(/\/week/);
 });
 
 test("anonymous root remains usable when session detection is unavailable", async ({ page }) => {

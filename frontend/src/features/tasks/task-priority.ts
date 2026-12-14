@@ -17,8 +17,8 @@ export const taskPriorityOptions = [
   {
     value: "LOW",
     label: "Low",
-    className: "border-sky-600/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
-    selectClassName: "border-sky-600/40 text-sky-700 dark:text-sky-300",
+    className: "border-sky-600/30 bg-sky-500/10 text-sky-800 dark:text-sky-300",
+    selectClassName: "border-sky-600/40 text-sky-800 dark:text-sky-300",
   },
   {
     value: "MEDIUM",

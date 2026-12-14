@@ -1,0 +1,108 @@
+.sc-block {
+  --paint: var(--tint);
+  --fill: 38%;
+  color: color-mix(in srgb, var(--paint) 22%, light-dark(#071023, #fff));
+  background: color-mix(in srgb, var(--paint) var(--fill), var(--paper));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  padding: 4px 6px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 16px;
+  border-radius: 5px;
+}
+.sc-column .sc-block {
+  position: absolute;
+}
+.sc-name {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  min-width: 0;
+}
+.sc-name i {
+  font-style: normal;
+  font-weight: 750;
+}
+.sc-name strong,
+.sc-block small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sc-name strong {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.sc-block[data-tall="true"] strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.sc-name time,
+.sc-block small {
+  font-size: 11px;
+  font-weight: 500;
+}
+.sc-block[data-status="Computed"] {
+  --fill: 23%;
+  outline: 1px dashed color-mix(in srgb, var(--paint) 62%, var(--foreground));
+  outline-offset: -1px;
+}
+.sc-block[data-status="Conditional"] {
+  --fill: 22%;
+  outline: 2px dotted color-mix(in srgb, var(--paint) 66%, var(--foreground));
+  outline-offset: -2px;
+}
+.sc-block[data-kind="deadline"] {
+  --paint: light-dark(#eb9500, #ffb443);
+  --fill: 23%;
+  padding: 3px 4px;
+  font-size: 12px;
+  border-radius: 4px;
+  box-shadow: inset 0 -2px color-mix(in srgb, var(--tint) 30%, transparent);
+}
+.sc-block:is([data-status="Completed"], [data-status="Skipped"]) {
+  --fill: 15%;
+  color: color-mix(in srgb, var(--paint) 16%, light-dark(#484556, #e4e3e4));
+}
+.sc-block[data-status="Overdue"] {
+  --paint: light-dark(#ef4034, #ef7467);
+  --fill: 19%;
+  color: light-dark(#9b2117, #ffbeb5);
+}
+.sc-block[data-status="Missed plan"] i {
+  color: light-dark(#9b2117, #ffbeb5);
+}
+.sc-block[data-kind="deadline"] i:first-child {
+  color: light-dark(#9e5000, #ffca77);
+}
+.sc-block:is(:hover, :focus-visible, [data-popup-open]) {
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
+}
+.sc-column .sc-inset {
+  box-shadow: 0 0 0 1.5px var(--paper);
+}
+.sc-column .sc-shifted {
+  overflow: visible;
+  clip-path: inset(calc(-1 * var(--shift) - 2px) -2px -2px);
+}
+.sc-column .sc-shifted::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: calc(100% - 4px);
+  height: calc(var(--shift) + 4px);
+  width: 4px;
+  border-radius: 4px;
+  background: inherit;
+  box-shadow: 0 0 0 1px var(--paper);
+  pointer-events: none;
+}

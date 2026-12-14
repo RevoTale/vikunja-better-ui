@@ -12,14 +12,15 @@ export async function login(page: Page, token = vikunjaToken) {
   await expect(page).toHaveURL(/\/login/);
   await submitToken(page, token);
   await expect(page).not.toHaveURL(/\/login/);
-  if (new URL(page.url()).pathname === "/today") {
+  const path = new URL(page.url()).pathname;
+  if (path === "/today" || path === "/week") {
     // WebKit can expose the new URL before the private router mounts and normalizes its filters.
-    await expect(page.getByRole("link", { name: "Week", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Schedule", exact: true })).toBeVisible();
     await expect(page).toHaveURL(
       (url) =>
-        url.pathname === "/today" &&
+        url.pathname === path &&
         url.searchParams.has("project") &&
-        url.searchParams.has("page"),
+        (path === "/week" || url.searchParams.has("page")),
     );
   }
 }

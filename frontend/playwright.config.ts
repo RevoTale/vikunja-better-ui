@@ -11,6 +11,7 @@ const chromiumExecutable = process.env["E2E_CHROMIUM_EXECUTABLE"];
 const chromiumLaunchOptions = chromiumExecutable ? { executablePath: chromiumExecutable } : {};
 const prChromiumSmoke = new RegExp(
   [
+    "Schedule home",
     "Today count supports planned finishes and deadlines",
     "date selection crosses month boundaries",
     "daily navigation supports real and computed days",
@@ -33,6 +34,7 @@ const prChromiumSmoke = new RegExp(
 );
 const prWebKitSmoke = new RegExp(
   [
+    "Schedule home",
     "PWA keeps authenticated reads",
     "PWA caches only the build",
     "PWA keeps Today below the sticky header",
@@ -70,6 +72,7 @@ export default defineConfig({
     {
       name: "pr-chromium",
       testMatch: [
+        "schedule-home.spec.ts",
         "calendar-navigation.spec.ts",
         "form-history-loading.spec.ts",
         "daily-navigation.spec.ts",
@@ -93,6 +96,7 @@ export default defineConfig({
     {
       name: "pr-webkit",
       testMatch: [
+        "schedule-home.spec.ts",
         "form-history-loading.spec.ts",
         "personal-token.spec.ts",
         "pwa-authenticated.spec.ts",
@@ -111,6 +115,7 @@ export default defineConfig({
     {
       name: "phone-320",
       testMatch: [
+        "schedule-home.spec.ts",
         "app-navigation-more.spec.ts",
         "loading-shell.spec.ts",
         "pwa-safe-area.spec.ts",
@@ -132,6 +137,7 @@ export default defineConfig({
     {
       name: "phone-webkit",
       testMatch: [
+        "schedule-home.spec.ts",
         "app-navigation-more.spec.ts",
         "form-history-loading.spec.ts",
         "loading-shell.spec.ts",

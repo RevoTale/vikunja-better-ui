@@ -18,7 +18,7 @@ test("week add rows preserve their day and selected project across task types", 
   page,
 }) => {
   await blockBrowserVikunjaCalls(page);
-  await page.goto(`/week?project=${projectID}`);
+  await page.goto(`/week?view=list&project=${projectID}`);
   await login(page);
 
   const date = localDate();
