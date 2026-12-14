@@ -82,13 +82,13 @@ func sampleProcess(ctx context.Context, command *exec.Cmd) measurement {
 		if err != nil {
 			return
 		}
-		rss := math.Round(float64(treeRSS(string(output), command.Process.Pid))/kibPerMiB*memoryPrecision) / memoryPrecision
+		rss := rssMiB(treeRSS(string(output), command.Process.Pid))
 		if metrics.PeakTreeRSSMiB == nil || rss > *metrics.PeakTreeRSSMiB {
 			metrics.PeakTreeRSSMiB = &rss
 		}
 		metrics.Samples++
 	}
-	// Capture before waiting so even short commands get a sample.
+	// Try to capture short commands before the first tick.
 	sample()
 	done := make(chan struct{})
 	go func() {
@@ -100,11 +100,25 @@ func sampleProcess(ctx context.Context, command *exec.Cmd) measurement {
 	for {
 		select {
 		case <-done:
+			if usage, ok := command.ProcessState.SysUsage().(*syscall.Rusage); ok {
+				metrics.fillMissedRSS(usage.Maxrss)
+			}
 			return metrics
 		case <-ticker.C:
 			sample()
 		}
 	}
+}
+
+// On Linux ps can see only a zombie. The kernel still records peak RSS in KiB.
+func (m *measurement) fillMissedRSS(peakKiB int64) {
+	if m.PeakTreeRSSMiB != nil && *m.PeakTreeRSSMiB == 0 && peakKiB > 0 {
+		*m.PeakTreeRSSMiB = rssMiB(peakKiB)
+	}
+}
+
+func rssMiB(kib int64) float64 {
+	return math.Round(float64(kib)/kibPerMiB*memoryPrecision) / memoryPrecision
 }
 
 func treeRSS(output string, root int) int64 {

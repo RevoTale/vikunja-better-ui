@@ -71,7 +71,11 @@ go run ./tests/e2e/harness measure task e2e:pr
 The Linux sampler uses `ps` every 250 ms and writes JSON to stderr. It propagates
 command failure rather than hiding it. `peakTreeRssMiB` sums descendant RSS at
 each sample: shared pages can be counted more than once, and short-lived peaks
-can be missed. This is not unique physical RAM, retained heap or a leak test.
+can be missed. If every successful sample reads zero because a short command
+has already exited, the sampler uses the Linux peak RSS from the command's
+exit status. That fallback measures a single process peak and can underestimate
+the simultaneous total for a tree. The sample count still counts only `ps` reads.
+This is not unique physical RAM, retained heap or a leak test.
 `null` means no sample was collected, not zero memory. The sampler itself and
 unrelated editor/preview processes are excluded.
 

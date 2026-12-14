@@ -57,6 +57,22 @@ func TestMeasureChild(_ *testing.T) {
 	}
 }
 
+func TestMissedRSSUsesKernelPeakOnlyForZeroSamples(t *testing.T) {
+	t.Parallel()
+	var metrics measurement
+	metrics.fillMissedRSS(2048)
+	if metrics.PeakTreeRSSMiB != nil {
+		t.Fatal("missing ps data must remain unavailable")
+	}
+	metrics.Samples = 1
+	metrics.PeakTreeRSSMiB = new(float64)
+	metrics.fillMissedRSS(2048)
+	metrics.fillMissedRSS(4096)
+	if *metrics.PeakTreeRSSMiB != 2 || metrics.Samples != 1 {
+		t.Fatalf("peak = %v MiB, samples = %d", *metrics.PeakTreeRSSMiB, metrics.Samples)
+	}
+}
+
 func TestMeasurementMissingExecutable(t *testing.T) {
 	t.Parallel()
 	code, err := measure(t.Context(), []string{"/nonexistent-test-command"}, io.Discard, io.Discard)
