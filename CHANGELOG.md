@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.5.3](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.5.3) - 2026-12-15
+
+### ❤️ Thanks to all contributors! ❤️
+
+@l-you
+
+### 🐛 Bug Fixes
+
+- Request microphone access on a completed tap before recording voice messages [[#203](https://github.com/RevoTale/vikunja-better-ui/pull/203)]
+
 ## [4.5.2](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.5.2) - 2026-12-15
 
 ### ❤️ Thanks to all contributors! ❤️
