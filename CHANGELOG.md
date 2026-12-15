@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.5.1](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.5.1) - 2026-12-15
+
+### ❤️ Thanks to all contributors! ❤️
+
+@l-you
+
+### 🐛 Bug Fixes
+
+- Keep overlapping tasks readable and stabilize Schedule loading [[#198](https://github.com/RevoTale/vikunja-better-ui/pull/198)]
+
 ## [4.5.0](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.5.0) - 2026-12-14
 
 ### ❤️ Thanks to all contributors! ❤️
