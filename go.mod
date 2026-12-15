@@ -7,7 +7,7 @@ tool github.com/99designs/gqlgen
 require (
 	github.com/99designs/gqlgen v0.17.98
 	github.com/google/jsonschema-go v0.4.3
-	github.com/modelcontextprotocol/go-sdk v1.9.0
+	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/vektah/gqlparser/v2 v2.5.64
 	golang.org/x/net v0.63.0
 	golang.org/x/sync v0.25.0
