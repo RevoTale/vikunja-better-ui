@@ -534,6 +534,19 @@ and [48-hour example](../specs/task-scheduling-examples.md#повтор-чере
 - See [Schedule](../specs/weekly-ledger.md#day-and-week-schedule) and
   [installed launch](../pwa.md) for the current behavior.
 
+### Deadline markers inside sessions — 2026-12-15
+
+- The user showed an 08:30–12:30 job squeezed into half a phone screen by
+  two deadlines. This replaces the mixed-group column fallback in Schedule
+  home. Keep the job continuous and place the 09:00 and 11:00 flags inside it.
+- In the approved phone preview, two flags at 10:00 share a row. Three
+  at 15:00 each have a full row, their own time and an independent target.
+  Three nested sessions retain three readable, progressively narrower titles.
+  The fourth level or insufficient title space uses the session lane fallback.
+- Week stacks pairs too, because each day has less width. This is a layout
+  choice. The same rules apply to forecasts. No parent link or duration is
+  inferred from a flag. See [Schedule](../specs/weekly-ledger.md#day-and-week-schedule).
+
 ## Release accessibility check — 2026-11-07
 
 - Empty calendar buttons include their visible “Choose date” text in their

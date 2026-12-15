@@ -1,10 +1,11 @@
 import type { WeekQuery, WeekTaskFragment } from "@/graphql/graphql";
+import { compareTasks, layout } from "./schedule-layout";
 import { visibleTaskLabels } from "./visible-task-labels";
 
 type Day = WeekQuery["week"]["days"][number];
 type Forecast = Day["projections"][number];
 export type ColorKey = { name: string; color: string };
-type Layer = { inset: number; shift: number; contained: boolean };
+export type Layer = { inset: number; shift: number; contained: boolean };
 export type Block = {
   layer?: Layer;
   task: WeekTaskFragment;
@@ -20,6 +21,7 @@ export type Block = {
   kind: "session" | "deadline" | "anytime" | "flexible";
 };
 export type LaneBlock = Block & {
+  marker?: { inset: number; index: number; count: number };
   lane: number;
   lanes: number;
 };
@@ -167,60 +169,6 @@ function endLabel(last: { date: string; time: string }, due: boolean, timed: boo
   return (due ? "Due " : "Plan ") + last.date.slice(5) + (timed ? ` ${last.time}` : "");
 }
 
-// Short items need room for a readable target, including the last minute of the day.
-export function displayEnd(item: Pick<Block, "start" | "end">) {
-  return Math.max(item.end, item.start + 30);
-}
-
-// Only layer sessions if every header can keep a full line. A close or
-// simultaneous start gets a short lead-in at its real start time.
-function layerSessions(group: LaneBlock[]) {
-  const active: LaneBlock[] = [];
-  const layers: Layer[] = [];
-  let nextTitle = 0;
-  for (const item of group) {
-    if (item.kind !== "session") return;
-    while (active.length && (active.at(-1)?.end ?? 0) <= item.start) active.pop();
-    if (!active.length && item !== group[0]) return;
-    const shift = Math.max(0, nextTitle - item.start);
-    if (active.length >= 4 || (shift && item.end - item.start - shift < 30)) return;
-    layers.push({ inset: active.length, shift, contained: item.end <= (active.at(-1)?.end ?? 0) });
-    nextTitle = item.start + shift + 30;
-    active.push(item);
-  }
-  return layers;
-}
-
-export function layout(input: Block[]): LaneBlock[] {
-  const ordered = input.sort((a, b) => a.start - b.start || b.end - a.end);
-  const result: LaneBlock[] = [];
-  let group: LaneBlock[] = [];
-  let ends: number[] = [];
-  let until = -1;
-  function close() {
-    const layers = group.length > 1 ? layerSessions(group) : undefined;
-    for (const [index, item] of group.entries()) {
-      item.lanes = ends.length;
-      const layer = layers?.[index];
-      if (layer) item.layer = layer;
-    }
-    group = [];
-    ends = [];
-  }
-  for (const item of ordered) {
-    if (item.start >= until) close();
-    const index = ends.findIndex((end) => end <= item.start);
-    const lane = index < 0 ? ends.length : index;
-    ends[lane] = displayEnd(item);
-    until = Math.max(until, ends[lane]);
-    const block = { ...item, lane, lanes: 1 };
-    group.push(block);
-    result.push(block);
-  }
-  close();
-  return result;
-}
-
 export function scheduleDay(
   day: Day,
   clock: Clock,
@@ -228,7 +176,9 @@ export function scheduleDay(
   regular: boolean,
   hide: boolean,
 ): ScheduleDay {
-  const rows: Block[] = [];
+  const hours: Block[] = [],
+    anytime: Block[] = [],
+    flexible: Block[] = [];
   function add(task: WeekTaskFragment, projection?: Forecast) {
     if (hide && task.completionOutcome === "COMPLETED") return;
     if (
@@ -237,15 +187,18 @@ export function scheduleDay(
       !task.labels.some((l) => l.title === "vbu:recurrence-history")
     )
       return;
-    rows.push(...blocks(task, projection, day.date, clock, now));
+    for (const row of blocks(task, projection, day.date, clock, now)) {
+      if (row.kind === "anytime") anytime.push(row);
+      else if (row.kind === "flexible") flexible.push(row);
+      else hours.push(row);
+    }
   }
   for (const task of day.tasks) add(task);
   for (const projection of day.projections) add(projection.sourceTask, projection);
-  const sorted = rows.sort((a, b) => a.sort - b.sort || a.task.title.localeCompare(b.task.title));
   return {
     date: day.date,
-    hours: layout(sorted.filter((b) => b.kind === "session" || b.kind === "deadline")),
-    anytime: sorted.filter((b) => b.kind === "anytime"),
-    flexible: sorted.filter((b) => b.kind === "flexible"),
+    hours: layout(hours),
+    anytime: anytime.sort(compareTasks),
+    flexible: flexible.sort(compareTasks),
   };
 }

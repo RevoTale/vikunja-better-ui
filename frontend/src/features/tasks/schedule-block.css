@@ -68,6 +68,23 @@
   border-radius: 4px;
   box-shadow: inset 0 -2px color-mix(in srgb, var(--tint) 30%, transparent);
 }
+.sc-block[data-layout] {
+  justify-content: center;
+  padding-inline: 6px;
+}
+.sc-block[data-layout="pair"] small {
+  padding-left: 14px;
+}
+.sc-block[data-layout="stack"] {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+}
+.sc-block[data-layout="stack"] small {
+  flex: none;
+}
 .sc-block:is([data-status="Completed"], [data-status="Skipped"]) {
   --fill: 15%;
   color: color-mix(in srgb, var(--paint) 16%, light-dark(#484556, #e4e3e4));

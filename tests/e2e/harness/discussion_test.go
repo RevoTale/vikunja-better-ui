@@ -57,7 +57,10 @@ func discussionSeedServer(t *testing.T, calls *atomic.Int64, failAt int64) *http
 		if index == 50 && !strings.Contains(body["comment"], "data-comment-id=\"101\"") {
 			t.Error("missing parent reference")
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"id": 100 + index, "created": time.Unix(1000+index, 0).UTC()})
+		response := map[string]any{"id": 100 + index, "created": time.Unix(1000+index, 0).UTC()}
+		if err := json.NewEncoder(w).Encode(response); err != nil {
+			t.Errorf("encode fixture: %v", err)
+		}
 	}))
 	t.Cleanup(server.Close)
 	return server

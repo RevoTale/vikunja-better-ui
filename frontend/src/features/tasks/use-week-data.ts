@@ -47,7 +47,7 @@ export function useWeekData(search: WeekSearch) {
   });
   return {
     week,
-    failed: (!week && query.error) || (!timezone && session.error) || projects.error,
+    failed: (!week && query.error) || (!timezone && session.error),
     timezone,
     session: session.data?.session,
     sessionError: session.error,

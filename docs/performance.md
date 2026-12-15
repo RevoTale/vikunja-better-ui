@@ -5,6 +5,29 @@ paths instead of adding caches or changing Vikunja semantics.
 
 ## Current baseline
 
+### Simultaneous Schedule deadlines — 2026-12-15
+
+The UI used to scan a growing array of session lanes for every deadline.
+It now groups consecutive flags at one minute after sorting and checks
+at most three session depths. Session lanes are allocated separately.
+
+In the Linux arm64 Dev Container with Node 26.15.0, compare `layout`
+at 433d3a2 with the new implementation. Use equal deadlines at minute 900,
+distinct keys and the same title. Warm up once per size, collect garbage,
+then measure the user and system CPU delta with `process.cpuUsage()`.
+Each of three fresh processes per version ran these sizes in order.
+
+| Flags × iterations | Before CPU (ms) | After CPU (ms) |
+| --- | ---: | ---: |
+| 100 × 100 | 8.4–9.5 | 2.5–4.6 |
+| 1,000 × 10 | 34.6–38.2 | 1.5–4.2 |
+| 10,000 × 1 | 302–343 | 1.0–2.7 |
+
+Peak process RSS across the sequence was 81,076–81,416 KiB before and
+76,648–80,820 KiB after. These stress results isolate placement at equal
+times. They do not measure DOM cost, allocations or typical page latency.
+The Week query and refresh policy are unchanged.
+
 ### Schedule home — 2026-12-14
 
 The previous Day query sent the selected date as `containing` on each

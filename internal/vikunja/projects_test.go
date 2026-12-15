@@ -79,14 +79,18 @@ func TestClientProjectsReadsEveryPage(t *testing.T) {
 			for index := range items {
 				items[index] = Project{ID: int64(index + 1), Title: fmt.Sprintf("Project %d", index+1)}
 			}
-			_ = json.NewEncoder(writer).Encode(page[Project]{
+			if err := json.NewEncoder(writer).Encode(page[Project]{
 				Items: items, Total: 1001, Page: 1, PerPage: 1000, TotalPages: 2,
-			})
+			}); err != nil {
+				t.Errorf("encode fixture: %v", err)
+			}
 		case "2":
-			_ = json.NewEncoder(writer).Encode(page[Project]{
+			if err := json.NewEncoder(writer).Encode(page[Project]{
 				Items: []Project{{ID: 1001, Title: "Last"}},
 				Total: 1001, Page: 2, PerPage: 1000, TotalPages: 2,
-			})
+			}); err != nil {
+				t.Errorf("encode fixture: %v", err)
+			}
 		default:
 			t.Errorf("unexpected page %q", request.URL.Query().Get("page"))
 		}

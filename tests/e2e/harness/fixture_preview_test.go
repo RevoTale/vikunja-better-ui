@@ -30,7 +30,9 @@ func TestPreviewDateSkipsNoOpAndVerifiesRestoration(t *testing.T) {
 					t.Error("unexpected restore request")
 				}
 				w.Header().Set("Content-Type", "application/json")
-				_ = json.NewEncoder(w).Encode(fixtureEntity{ID: 42, DoneAt: scenario.returned})
+				if err := json.NewEncoder(w).Encode(fixtureEntity{ID: 42, DoneAt: scenario.returned}); err != nil {
+					t.Errorf("encode fixture: %v", err)
+				}
 			}))
 			t.Cleanup(server.Close)
 			api := &fixtureAPI{baseURL: server.URL}

@@ -1,10 +1,10 @@
 import { CircleHelp } from "lucide-react";
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { useTwelveHourTime } from "@/lib/time-format-context";
 import { cn } from "@/lib/utils";
-import { scheduleAxis } from "./schedule-axis";
+import { markerRows, scheduleAxis } from "./schedule-axis";
 import { clockText, ScheduleBlock } from "./schedule-block";
 import type { ColorKey, LaneBlock, localClock, ScheduleDay } from "./schedule-model";
 import { useDaySwipe } from "./use-day-swipe";
@@ -43,6 +43,7 @@ export function ScheduleLegend({ days }: { days: ScheduleDay[] }) {
           <li>Inset blocks overlap in time. Open a block for its exact hours.</li>
           <li>✓ Completed · ↷ Skipped</li>
           <li>⚑ Deadline in amber · ! Missed plan or overdue</li>
+          <li>Flags inside a session are due during it. Stacked flags can share a time.</li>
           <li>Dashed lines mark shortened gaps. Full hours shows all 24 hours.</li>
           <li>◌ Computed · fixed schedule</li>
           <li>↻ From completion</li>
@@ -63,7 +64,30 @@ type Props = {
   onDate: (date: string) => void;
 };
 
-function blockStyle(block: LaneBlock, offset: (minute: number) => number): CSSProperties {
+function deadlineLayout(block: LaneBlock, single: boolean) {
+  if (!block.marker || (single && block.marker.count === 1)) return;
+  return single && block.marker.count > 2 ? "stack" : "pair";
+}
+
+function blockStyle(
+  block: LaneBlock,
+  axis: ReturnType<typeof scheduleAxis>,
+  single: boolean,
+): CSSProperties {
+  const { offset, markerTops } = axis;
+  if (block.marker) {
+    const { index, count, inset } = block.marker;
+    const { paired, stride } = markerRows(count, single);
+    const left = 2 + inset * 13;
+    const right = 2 + inset * 5;
+    const middle = (left - right) / 2;
+    return {
+      top: (markerTops.get(block.start) ?? offset(block.start)) + (paired ? 0 : index * stride),
+      height: stride - 3,
+      left: paired && index === 1 ? `calc(50% + ${middle + 2}px)` : left,
+      right: paired && index === 0 ? `calc(50% + ${2 - middle}px)` : right,
+    };
+  }
   const layer = block.layer;
   const top = offset(block.start + (layer?.shift ?? 0));
   const height = Math.max(24, offset(block.end) - top - 3);
@@ -140,10 +164,18 @@ function LowerDay({
 export function ScheduleGrid({ days, current, dates, selected, returnTo, onDate, full }: Props) {
   const single = days.length === 1;
   const swipe = useDaySwipe(selected, onDate);
-  const items = days.flatMap((day) => day.hours);
-  const { start, end, height, ticks, offset, labeled } = scheduleAxis(items, full);
+  const axis = useMemo(
+    () =>
+      scheduleAxis(
+        days.flatMap((day) => day.hours),
+        full,
+        single,
+      ),
+    [days, full, single],
+  );
+  const { start, end, height, ticks, offset, labeled } = axis;
   const twelve = useTwelveHourTime();
-  const empty = !items.length && !days.some((day) => day.anytime.length || day.flexible.length);
+  const empty = !days.some((day) => day.hours.length || day.anytime.length || day.flexible.length);
   return (
     <div
       {...(single ? swipe : {})}
@@ -169,7 +201,7 @@ export function ScheduleGrid({ days, current, dates, selected, returnTo, onDate,
         </p>
       ) : (
         <>
-          {items.length > 0 && (
+          {height > 0 && days.some((day) => day.hours.length) && (
             <div className="sc-row sc-hours" style={{ height }}>
               {ticks.map(({ top, text, afterGap }) => (
                 <div key={text} className="sc-rule" data-gap={afterGap} style={{ top }} />
@@ -187,9 +219,14 @@ export function ScheduleGrid({ days, current, dates, selected, returnTo, onDate,
                     <ScheduleBlock
                       key={b.key}
                       block={b}
-                      onTick={labeled.has(b.start)}
+                      onTick={
+                        labeled.has(b.start) &&
+                        !b.layer?.shift &&
+                        (!b.marker || axis.markerTops.get(b.start) === offset(b.start))
+                      }
+                      deadlineLayout={deadlineLayout(b, single)}
                       returnTo={returnTo}
-                      style={blockStyle(b, offset)}
+                      style={blockStyle(b, axis, single)}
                     />
                   ))}
                   {current?.date === day.date &&

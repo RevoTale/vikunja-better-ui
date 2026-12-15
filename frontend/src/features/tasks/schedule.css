@@ -38,17 +38,22 @@
 .sc-single .sc-dates {
   padding-left: 5px;
 }
-.sc-dates button {
+.sc-dates > :is(button, div) {
   display: grid;
   justify-items: center;
   gap: 1px;
   min-height: 44px;
-  cursor: pointer;
   font-size: 11px;
   text-transform: uppercase;
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--muted-foreground);
+}
+.sc-dates button {
+  cursor: pointer;
+}
+.sc-dates > div {
+  grid-template-rows: 1lh auto;
 }
 .sc-dates b {
   font-weight: 540;
@@ -171,7 +176,7 @@
   .sc-block {
     font-size: 14px;
   }
-  .sc-dates button {
+  .sc-dates > :is(button, div) {
     font-size: 10px;
   }
   .sc-dates b {

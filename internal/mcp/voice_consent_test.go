@@ -87,14 +87,18 @@ func voiceRetryUpstream(t *testing.T, attributes string, reads, writes *atomic.I
 		case "POST /api/v2/mcp":
 			w.WriteHeader(http.StatusAccepted)
 		case "GET /api/v2/tasks/1/comments/8":
-			_ = json.NewEncoder(w).Encode(comment)
+			if err := json.NewEncoder(w).Encode(comment); err != nil {
+				t.Errorf("encode fixture: %v", err)
+			}
 		case "GET /api/v2/tasks/1/attachments/7":
 			reads.Add(1)
 			w.Header().Set("Content-Type", "audio/wav")
 			_, _ = w.Write([]byte("RIFF\x24\x00\x00\x00WAVEfmt \x10\x00\x00\x00"))
 		case "PUT /api/v2/tasks/1/comments/8":
 			writes.Add(1)
-			_ = json.NewEncoder(w).Encode(comment)
+			if err := json.NewEncoder(w).Encode(comment); err != nil {
+				t.Errorf("encode fixture: %v", err)
+			}
 		default:
 			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
 			w.WriteHeader(http.StatusBadRequest)

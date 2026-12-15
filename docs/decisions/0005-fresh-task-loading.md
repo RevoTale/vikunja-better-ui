@@ -63,6 +63,13 @@ confirmation that every existing loading state implements it.
 
 ### Implemented loading treatments
 
+- Added 2026-12-15. The user wanted [Schedule](../specs/weekly-ledger.md#day-and-week-schedule)
+  to stay still while loading. Reserve the date line, seven dates and the
+  Day or Week grid. Keep the controls mounted. Wait for the profile timezone
+  before indicating today. Only show empty results after a successful read.
+  Preserve the refresh feedback and report project errors independently.
+  Check the top of the hour grid before and after a delayed Week response.
+
 - Added 2026-12-04. The static document reserves shell geometry while React and
   the first route are loading. The header and desktop sidebar edges align with
   the application shell. Back links from task creation and details use client

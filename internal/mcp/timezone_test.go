@@ -110,15 +110,19 @@ func timezoneHandler(t *testing.T, owner int64, zone, fallback string) http.Hand
 		case "/api/v2/mcp":
 			w.WriteHeader(http.StatusAccepted)
 		case "/api/v2/user":
-			_ = json.NewEncoder(w).Encode(map[string]any{"id": 1, "username": "bot-fixture",
-				"bot_owner_id": owner, "settings": map[string]any{"timezone": zone}})
+			if err := json.NewEncoder(w).Encode(map[string]any{"id": 1, "username": "bot-fixture",
+				"bot_owner_id": owner, "settings": map[string]any{"timezone": zone}}); err != nil {
+				t.Errorf("encode fixture: %v", err)
+			}
 		case "/api/v2/projects", "/api/v2/labels", "/api/v2/tasks":
 			pageSize := 1000
 			if raw := r.URL.Query().Get("per_page"); raw != "" {
 				pageSize, _ = strconv.Atoi(raw)
 			}
-			_ = json.NewEncoder(w).Encode(map[string]any{"items": []any{}, "page": 1,
-				"per_page": pageSize, "total": 0, "total_pages": 0})
+			if err := json.NewEncoder(w).Encode(map[string]any{"items": []any{}, "page": 1,
+				"per_page": pageSize, "total": 0, "total_pages": 0}); err != nil {
+				t.Errorf("encode fixture: %v", err)
+			}
 		default:
 			t.Errorf("unexpected upstream request: %s", r.URL.Path)
 			w.WriteHeader(http.StatusNotFound)

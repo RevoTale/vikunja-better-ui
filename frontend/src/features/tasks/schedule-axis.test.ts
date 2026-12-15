@@ -29,3 +29,27 @@ it("keeps a late marker visible without an unused morning or a spurious next day
   expect(axis.ticks.map((t) => t.text)).toEqual(["23:59"]);
   expect(scheduleAxis([], false).height).toBe(0);
 });
+
+const marker = (start: number, count: number, inset = 0) => ({
+  start,
+  end: start,
+  marker: { index: 0, count, inset },
+});
+
+it("reserves shared space for titles and flags without summing stacks across days", () => {
+  const points = [{ start: 600, end: 610 }, marker(600, 2, 1), marker(601, 3, 1), marker(610, 1)];
+  for (const full of [false, true]) {
+    const day = scheduleAxis(points, full);
+    const week = scheduleAxis([...points, ...points], full, false);
+    expect(day.markerTops.get(600)).toBeCloseTo(day.offset(600) + 26);
+    expect(day.offset(601) - day.offset(600)).toBeCloseTo(26 + 48 + 5);
+    expect(week.offset(601) - week.offset(600)).toBeCloseTo(26 + 2 * 48 + 5);
+    expect(day.offset(610) - day.offset(601)).toBeCloseTo(3 * 48 + 5);
+    expect(day.markerTops.get(610)).toBe(day.offset(610));
+  }
+});
+it("keeps a final stack inside the column at midnight", () => {
+  const axis = scheduleAxis([marker(1439, 3)], false);
+  expect(axis.height).toBeGreaterThanOrEqual(3 * 48);
+  expect(axis.ticks.map((t) => t.text)).toEqual(["23:59"]);
+});

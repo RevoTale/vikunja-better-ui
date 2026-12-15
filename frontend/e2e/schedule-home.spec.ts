@@ -1,7 +1,34 @@
 import { expect, type Page, test } from "@playwright/test";
 import { fixtureDay, sessions } from "./schedule-fixture";
 
-async function mockWeek(page: Page) {
+function overlapDays() {
+  const days = sessions.map(fixtureDay);
+  days[1] = fixtureDay(
+    [
+      [8.5, 12.5, "Робота", "Робота"],
+      [9, 0, "Розминка", "Спорт"],
+      [10, 0, "Розминка", "Спорт"],
+      [10, 0, "Вода", "Дім"],
+      [11, 0, "Склянка теплої води", "Дім"],
+      [15, 0, "Розминка", "Спорт"],
+      [15, 0, "Випити води", "Дім"],
+      [15, 0, "Перевірити пошту", "Робота"],
+      [15.25, 0, "Кава", "Дім"],
+    ],
+    1,
+  );
+  days[2] = fixtureDay(
+    [
+      [8.5, 12.5, "Робота", "Робота"],
+      [9, 11, "Зустріч", "Спорт"],
+      [9.5, 10, "Дзвінок", "Навчання"],
+    ],
+    2,
+  );
+  return days;
+}
+
+async function mockWeek(page: Page, hold?: Promise<void>) {
   const reads: string[] = [];
   const session = {
     __typename: "Session",
@@ -18,7 +45,7 @@ async function mockWeek(page: Page) {
       defaultProjectId: null,
     },
   };
-  const days = sessions.map(fixtureDay);
+  const days = overlapDays();
   days[0] = fixtureDay(
     [
       [9, 12, "Розробка", "Робота"],
@@ -39,7 +66,10 @@ async function mockWeek(page: Page) {
   await page.clock.setFixedTime(new Date("2026-12-13T22:30:00Z"));
   await page.route("**/graphql", async (route) => {
     const { operationName, variables } = route.request().postDataJSON();
-    if (operationName === "Week") reads.push(variables.input.containing ?? "current");
+    if (operationName === "Week") {
+      reads.push(variables.input.containing ?? "current");
+      await hold;
+    }
     const next = variables?.input?.containing === "2026-12-21";
     await route.fulfill({
       json: {
@@ -126,4 +156,75 @@ test("Schedule home keeps today in profile time and loads each week once", async
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Week list", exact: true }).click();
   await expect(page).toHaveURL(/view=list/);
+});
+
+test("Schedule home keeps the grid anchored and all overlapping tasks reachable", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  let release = () => {};
+  await mockWeek(
+    page,
+    new Promise<void>((resolve) => {
+      release = resolve;
+    }),
+  );
+  await page.goto("/");
+  const loading = page.getByRole("status", { name: "Loading schedule" });
+  await expect(loading).toBeVisible();
+  const top = () => page.locator(".sc-hours").evaluate((el) => el.getBoundingClientRect().top);
+  const before = await top();
+  release();
+  await expect(page.locator(".sc-column .sc-block").first()).toBeVisible();
+  expect(Math.abs((await top()) - before)).toBeLessThan(1);
+  await page.locator(".sc-dates button").nth(1).click();
+  const blocks = page.locator(".sc-column .sc-block");
+  await expect(blocks).toHaveCount(9);
+  const rects = await blocks.evaluateAll((els) =>
+    els.map((el) => el.getBoundingClientRect().toJSON()),
+  );
+  const [job, first, left, right, last, a, b, c, coffee] = rects;
+  const timeBottom = (i: number) =>
+    blocks
+      .nth(i)
+      .locator("small")
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().bottom);
+  expect(await timeBottom(0)).toBeLessThan(first.top);
+  expect(first.x).toBeGreaterThan(job.x);
+  expect(last.right).toBeLessThan(job.right);
+  expect(last.bottom).toBeLessThan(job.bottom);
+  expect(left.top).toBe(right.top);
+  expect(left.right).toBeLessThan(right.x);
+  expect(left.x).toBeGreaterThan(job.x);
+  expect(right.right).toBeLessThan(job.right);
+  expect(a.width).toBe(job.width);
+  expect(a.bottom).toBeLessThan(b.y);
+  expect(b.bottom).toBeLessThan(c.y);
+  expect(c.bottom).toBeLessThan(coffee.y);
+  await test.info().attach("Deadlines", {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
+  const stack = page.locator('.sc-column [data-layout="stack"]');
+  await expect(stack).toHaveCount(3);
+  for (const marker of await stack.all()) {
+    await expect(marker).toContainText("15:00");
+    const title = await marker.locator("strong").innerText();
+    await marker.click();
+    await expect(page.getByRole("dialog")).toContainText(title);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+  await page.locator(".sc-dates button").nth(2).click();
+  await expect(blocks).toHaveCount(3);
+  await expect(page.locator(".sc-inset")).toHaveCount(2);
+  for (const i of [0, 1]) {
+    const top = await blocks.nth(i + 1).evaluate((el) => el.getBoundingClientRect().top);
+    expect(await timeBottom(i)).toBeLessThan(top);
+  }
+  const widths = await blocks.evaluateAll((els) => els.map((el) => el.clientWidth));
+  expect(widths).toEqual([...widths].sort((a, b) => b - a));
+  expect(new Set(widths).size).toBe(3);
+  await test.info().attach("Layers", { body: await page.screenshot(), contentType: "image/png" });
 });

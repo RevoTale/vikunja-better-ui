@@ -70,9 +70,13 @@ func mediaFixture(t *testing.T) *httptest.Server {
 				t.Error(err)
 			}
 			saved.Comment = in.Comment
-			_ = json.NewEncoder(w).Encode(saved)
+			if err := json.NewEncoder(w).Encode(saved); err != nil {
+				t.Errorf("encode fixture: %v", err)
+			}
 		case "GET /api/v2/tasks/1/comments/8":
-			_ = json.NewEncoder(w).Encode(saved)
+			if err := json.NewEncoder(w).Encode(saved); err != nil {
+				t.Errorf("encode fixture: %v", err)
+			}
 		default:
 			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
 			w.WriteHeader(http.StatusBadRequest)
