@@ -147,9 +147,21 @@ minute refresh. Fetch the next week on crossing its boundary.
 Sessions overlapping in time can use inset blocks. A fully contained block
 leaves both edges of the longer block visible. A partial overlap continues
 to its own end. For simultaneous or close starts, a thin lead-in marks
-the start while titles are staggered. Retain separate columns for dense
-groups without title space or with deadline markers. These are display
-choices only. They create no task relationships or changes to time fields.
+the start while titles are staggered. Show up to three layers. Use separate
+session columns where more layers or short sessions leave too little title space.
+
+A deadline during a session (start inclusive, end exclusive) sits inside it
+without taking a session column. In Day two flags at one minute sit side by
+side. Three or more use separate rows. Week stacks flags even for pairs.
+Each grouped flag shows its own due time and opens its own details. Reserve
+room for titles and dense rows on the shared axis in both hour modes. Extra
+pixels change neither stored times nor relationships. The same rules apply
+to live tasks, history and projections.
+
+While loading, reserve the title, date strip and time grid. Use the profile
+timezone for today and keep a loaded schedule visible during refresh.
+A project directory error is separate from week data.
+[Loading policy](../decisions/0005-fresh-task-loading.md#implemented-loading-treatments)
 
 Open a block for the full title, time,
 status and link to the task or source series. Completion and skipping stay

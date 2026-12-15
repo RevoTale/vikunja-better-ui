@@ -105,6 +105,8 @@ describe("Schedule", () => {
       { status: "Skipped", caption: "" },
     ]);
   });
+});
+describe("Schedule overlaps", () => {
   it("layers sessions, separates simultaneous labels and leaves touching sessions free", () => {
     const session = (id: string, start: string, end: string) => ({
       ...task,
@@ -129,6 +131,25 @@ describe("Schedule", () => {
     });
     expect(hours(long, session("6", "12:00", "13:00")).map((b) => b.lanes)).toEqual([1, 1]);
     expect(hours(call, call).every((b) => !b.layer && b.lanes === 2)).toBe(true);
-    expect(hours({ ...task, dueAt: call.startAt }, long).every((b) => !b.layer)).toBe(true);
+    const deadline = { ...task, dueAt: call.startAt };
+    expect(hours(deadline, long)).toMatchObject([{ lanes: 1 }, { marker: { inset: 1, count: 1 } }]);
+    const meeting = session("5", "09:30", "11:00");
+    const nested = hours(long, meeting, call, deadline, {
+      ...deadline,
+      id: "6",
+      dueAt: long.endAt,
+    });
+    expect(nested.map((b) => b.layer?.inset ?? b.marker?.inset)).toEqual([0, 1, 2, 3, 0]);
+    expect(hours(long, meeting, call, session("6", "10:05", "10:25")).every((b) => !b.layer)).toBe(
+      true,
+    );
+  });
+  it("groups only equal deadline minutes, even at the placement limit", () => {
+    const tasks = Array.from({ length: 9999 }, (_, id) => ({ ...task, id: String(id + 2) }));
+    tasks.push({ ...task, dueAt: "2026-12-18T12:01:00Z" });
+    const { hours } = scheduleDay({ date, tasks, projections: [] }, clock, now, false, false);
+    expect(hours).toHaveLength(10000);
+    expect(hours[9998]).toMatchObject({ lanes: 1, marker: { index: 9998, count: 9999, inset: 0 } });
+    expect(hours[9999]?.marker).toEqual({ index: 0, count: 1, inset: 0 });
   });
 });

@@ -4,6 +4,7 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/compone
 import { useTwelveHourTime } from "@/lib/time-format-context";
 import { cn } from "@/lib/utils";
 import { recurrenceHint } from "./recurrence-hint";
+import { sessionHeader } from "./schedule-layout";
 import type { Block } from "./schedule-model";
 
 export function clockText(text: string, twelve: boolean) {
@@ -20,16 +21,20 @@ export function ScheduleBlock({
   returnTo,
   style,
   onTick,
+  deadlineLayout,
 }: {
   block: Block;
   returnTo: string;
   style?: CSSProperties;
   onTick?: boolean;
+  deadlineLayout?: "stack" | "pair" | undefined;
 }) {
   const { task, color, symbol, status, caption, kind } = block;
   const twelve = useTwelveHourTime();
   const text = clockText(caption, twelve);
-  const compact = kind === "deadline" || (kind === "session" && block.end - block.start < 48);
+  const header = kind === "session" ? sessionHeader(block) : undefined;
+  const compact = kind === "deadline" || header?.compact;
+  const showStatus = header?.showStatus ?? ["Missed plan", "Overdue", "Skipped"].includes(status);
   const label = [task.title, text, status, color.name].filter(Boolean).join(" · ");
   return (
     <Popover>
@@ -40,7 +45,8 @@ export function ScheduleBlock({
           !!block.layer?.shift && "sc-shifted",
         )}
         data-kind={kind}
-        data-tall={block.end - block.start >= 90}
+        data-layout={deadlineLayout}
+        data-tall={header?.tall}
         data-status={status}
         style={{ ...style, "--tint": color.color } as CSSProperties}
         aria-label={label}
@@ -48,22 +54,20 @@ export function ScheduleBlock({
         <span className="sc-name">
           {kind === "deadline" && <i>⚑</i>}
           {symbol && <i>{symbol}</i>}
-          {compact && !onTick && <time>{text.replace("Due ", "").split("–")[0]}</time>}
+          {compact && !onTick && !deadlineLayout && (
+            <time>{text.replace("Due ", "").split("–")[0]}</time>
+          )}
           <strong>{task.title}</strong>
         </span>
+        {deadlineLayout && <small>{text.replace("Due ", "")}</small>}
         {text && !compact && <small>{text}</small>}
-        {!compact && showStatus(block) && <small>{status}</small>}
+        {!compact && showStatus && <small>{status}</small>}
       </PopoverTrigger>
       <PopoverContent className="max-w-[90vw] p-4">
         <ScheduleDetails block={block} returnTo={returnTo} text={text} />
       </PopoverContent>
     </Popover>
   );
-}
-
-function showStatus(block: Block) {
-  if (block.kind === "session" && block.end - block.start < 70) return false;
-  return ["Missed plan", "Overdue", "Skipped"].includes(block.status);
 }
 
 function ScheduleDetails({

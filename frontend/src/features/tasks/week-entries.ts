@@ -2,8 +2,7 @@ import type { TaskKind } from "@/graphql/graphql";
 import { taskFinishInstant } from "./planning-dates";
 
 export type WeekEntry<Task, Projection> =
-  | { kind: "task"; task: Task }
-  | { kind: "projection"; projection: Projection };
+  { kind: "task"; task: Task } | { kind: "projection"; projection: Projection };
 
 type WeekTaskSchedule = {
   kind?: TaskKind;

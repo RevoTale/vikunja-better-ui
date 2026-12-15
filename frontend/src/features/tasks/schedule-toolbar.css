@@ -20,6 +20,11 @@
   color: var(--muted-foreground);
   font-size: 14px;
 }
+.sc-title > div {
+  min-height: 1lh;
+  display: grid;
+  align-items: center;
+}
 .sc-title h1 {
   font-weight: 650;
   font-size: 24px;
@@ -80,7 +85,7 @@
 @container (max-width: 640px) {
   .sc-header {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 6px;
     padding-bottom: 5px;
   }
@@ -95,7 +100,7 @@
   }
   .sc-tools {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 2px 6px;
     padding-bottom: 2px;
   }
@@ -131,5 +136,15 @@
   }
   .sc-title h1 {
     margin-bottom: 2px;
+  }
+}
+@container (max-width: 415px) {
+  .sc-title[data-week="true"] > div {
+    min-height: 2lh;
+  }
+}
+@container (max-width: 310px) {
+  .sc-title > div {
+    font-size: 11px;
   }
 }
