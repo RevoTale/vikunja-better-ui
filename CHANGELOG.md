@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.5.2](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.5.2) - 2026-12-15
+
+### ❤️ Thanks to all contributors! ❤️
+
+@l-you
+
+### 🐛 Bug Fixes
+
+- Keep Schedule controls stable and preserve task drafts, dates and status across views [[#201](https://github.com/RevoTale/vikunja-better-ui/pull/201)]
+
 ## [4.5.1](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.5.1) - 2026-12-15
 
 ### ❤️ Thanks to all contributors! ❤️
