@@ -1353,8 +1353,10 @@ See [Share links](docs/specs/share-links.md) for behavior and limitations.
 
 ## Voice messages
 
-Use a trusted HTTPS origin and grant microphone permission. Hold the
-microphone and release to send in a discussion or insert audio into a task
+Use trusted HTTPS even over WireGuard. On touch devices and in the installed
+app, tap **Enable microphone** when shown and allow access if prompted.
+This step sends nothing. Hold the microphone until **Recording…** appears,
+speak and release to send in a discussion or insert audio into a task
 description. Playback works with or without transcription.
 
 For LocalAI, set `APP_TRANSCRIPTION_PROVIDER` in the Better UI service

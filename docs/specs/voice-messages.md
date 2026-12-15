@@ -4,7 +4,12 @@
 
 ## Record and save
 
-- Hold the microphone and release to send. Space provides the same gesture on
+- On touch devices and in standalone mode, tap **Enable microphone** when
+  shown. Allow access if prompted. This tap opens and immediately stops
+  a test stream. It never saves or sends audio. **Cancel request** ignores
+  a late grant and stops its tracks. The browser owns the permission dialog.
+- Hold the microphone until **Recording…** appears, speak and release to send.
+  Letting go during startup cancels that attempt. Space provides the same gesture on
   the keyboard. Slide up to keep recording hands-free. Then pause or resume
   with the separate button, and press the square to send.
 - In discussion, release creates a standalone voice comment or reply. Typed
@@ -23,6 +28,11 @@
 Browser recording needs a trusted HTTPS origin and microphone permission.
 Localhost also works in supported browsers. Private WireGuard HTTP on an IP
 address can still play saved attachments but browsers restrict its microphone.
+Keep trusted HTTPS when switching to WireGuard. If access is blocked, check
+the browser and device microphone permissions, then tap Enable microphone
+again. If iOS still shows no prompt, fully close the Home Screen app and
+reopen it. Better Vikunja cannot override a device restriction or force a
+system prompt. See [installed app behavior](../pwa.md#microphone-access).
 
 ## Transcribe
 
@@ -60,6 +70,15 @@ for a recording across tabs. An ambiguous provider response can still repeat
 compute if the provider lacks idempotency support.
 
 ## Evidence
+
+The [permission tests](../../frontend/e2e/voice-permission.spec.ts) cover a
+completed touch tap with an active service worker, a simulated refusal,
+a delayed grant, cancellation, revoked permission and a fresh hold to send.
+WebKit automation does not reproduce the iOS Home Screen permission sheet.
+On an iPhone, use an installation with microphone access set to Ask, launch
+from the Home Screen, tap Enable microphone and allow access. Confirm that
+this sends nothing. Hold until Recording, speak, release and check one
+playable message. Repeat after declining access and allowing a fresh request.
 
 The repository implements recording, attachment streaming, and browser-driven
 retry. The focused Playwright scenario runs against Vikunja 2.8.0 with

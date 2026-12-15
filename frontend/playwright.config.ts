@@ -34,6 +34,7 @@ const prChromiumSmoke = new RegExp(
 );
 const prWebKitSmoke = new RegExp(
   [
+    "a completed tap requests microphone access",
     "Schedule home",
     "PWA keeps authenticated reads",
     "PWA caches only the build",
@@ -103,6 +104,7 @@ export default defineConfig({
         "pwa.spec.ts",
         "pwa-safe-area.spec.ts",
         "task-discussion-rich-text.spec.ts",
+        "voice-permission.spec.ts",
       ],
       grep: prWebKitSmoke,
       use: {
@@ -155,6 +157,7 @@ export default defineConfig({
         "task-discussion-rich-text.spec.ts",
         "time-format.spec.ts",
         "voice-messages.spec.ts",
+        "voice-permission.spec.ts",
       ],
       // route.fetch() does not preserve a multipart upload on WebKit, so its
       // lost-response simulation belongs to the Chromium transport suite.

@@ -4,25 +4,56 @@ import { voiceLimit, voiceWAV } from "./voice-wav";
 
 const voiceSampleRate = 16_000;
 
+export function stopTracks(stream: MediaStream) {
+  for (const track of stream.getTracks()) track.stop();
+}
+
 export async function openVoiceRecorder(
   scope: string,
+  signal: AbortSignal,
   onStorageError: () => void,
   onInterrupted: () => void,
 ) {
-  const context = new AudioContext();
-  const id = crypto.randomUUID();
-  const requested = navigator.mediaDevices.getUserMedia({ audio: true });
+  const microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
+  let context: AudioContext | undefined;
   try {
-    const [microphone] = await Promise.all([
-      requested,
-      context.resume(),
-      context.audioWorklet.addModule(worklet),
-    ]);
-    return connectRecorder(context, microphone, scope, id, onStorageError, onInterrupted);
+    signal.throwIfAborted();
+    // WebKit can resume Web Audio once this document is capturing.
+    context = new AudioContext();
+    await startAudio(context, signal);
+    signal.throwIfAborted();
+    return connectRecorder(
+      context,
+      microphone,
+      scope,
+      crypto.randomUUID(),
+      onStorageError,
+      onInterrupted,
+    );
   } catch (error) {
-    void requested.then(stopTracks, () => undefined);
-    await context.close();
-    throw error;
+    stopTracks(microphone);
+    void context?.close().catch(() => undefined);
+    if (signal.aborted) throw error;
+    throw new Error("Audio initialization failed.", { cause: error });
+  }
+}
+
+async function startAudio(context: AudioContext, signal: AbortSignal) {
+  let interrupt: () => void;
+  const interrupted = new Promise<never>((_, reject) => {
+    interrupt = () => reject(new Error("Audio initialization interrupted."));
+  });
+  const abort = () => interrupt();
+  const timeout = window.setTimeout(abort, 10_000);
+  signal.addEventListener("abort", abort, { once: true });
+  try {
+    await Promise.race([
+      Promise.all([context.resume(), context.audioWorklet.addModule(worklet)]),
+      interrupted,
+    ]);
+  } finally {
+    signal.removeEventListener("abort", abort);
+    window.clearTimeout(timeout);
   }
 }
 
@@ -94,7 +125,7 @@ function connectRecorder(
     if (stopped) return null;
     stopped = true;
     stopTracks(stream);
-    if (paused) await context.resume();
+    if (paused) void context.resume().catch(() => undefined);
     await new Promise<void>((resolve) => {
       const timeout = window.setTimeout(resolve, 800);
       flushed = () => {
@@ -117,8 +148,4 @@ function connectRecorder(
   }
 
   return { id, stop, pause };
-}
-
-function stopTracks(stream: MediaStream) {
-  for (const track of stream.getTracks()) track.stop();
 }
