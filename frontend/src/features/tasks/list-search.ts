@@ -1,7 +1,20 @@
-import type { TaskPriority } from "@/graphql/graphql";
+import type { TaskPriority, TaskScope } from "@/graphql/graphql";
 import { parseTaskPriority } from "./task-priority";
 
 export type ListSearch = { project: string; page: number; label?: string; priority?: TaskPriority };
+
+export const labelScopes = new Set<TaskScope>([
+  "TODAY",
+  "UNSCHEDULED",
+  "LONG_TERM",
+  "ACTIVE",
+  "PERIOD",
+  "RECURRING",
+]);
+
+export function supportsPriorityFilter(scope: TaskScope) {
+  return labelScopes.has(scope) || scope === "JOBS";
+}
 
 export function parseListSearch(search: Record<string, unknown>): ListSearch {
   const priority = parseTaskPriority(search["priority"]);

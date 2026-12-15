@@ -45,7 +45,9 @@ test("task labels support explicit independent reuse of deadline date and time w
   await page.getByRole("button", { name: "Use last due time", exact: true }).click();
   await expect(page.getByLabel("Deadline time (optional)", { exact: true })).toHaveValue("14:30");
   await expect(page.locator('input[name="dueDate"]')).toHaveValue("2026-10-18");
-  await page.getByRole("button", { name: "Use last deadline", exact: true }).click();
+  const deadline = page.getByRole("button", { name: "Use last deadline", exact: true });
+  await expect(deadline).toHaveAttribute("title", "Use last deadline: 6 Oct 2026");
+  await deadline.click();
   await expect(page.locator('input[name="dueDate"]')).toHaveValue("2026-10-06");
   await expect(page.getByLabel("Deadline time (optional)", { exact: true })).toHaveValue("14:30");
   await page.getByRole("button", { name: "Repeat", exact: true }).click();

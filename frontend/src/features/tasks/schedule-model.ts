@@ -1,4 +1,5 @@
 import type { WeekQuery, WeekTaskFragment } from "@/graphql/graphql";
+import { displayDate } from "@/lib/display-date";
 import { compareTasks, layout } from "./schedule-layout";
 import { visibleTaskLabels } from "./visible-task-labels";
 
@@ -166,7 +167,9 @@ function windowNotes(date: string, start: ReturnType<Clock>, finish: ReturnType<
 }
 
 function endLabel(last: { date: string; time: string }, due: boolean, timed: boolean) {
-  return (due ? "Due " : "Plan ") + last.date.slice(5) + (timed ? ` ${last.time}` : "");
+  return (
+    (due ? "Due " : "Plan ") + displayDate(last.date, "short") + (timed ? ` ${last.time}` : "")
+  );
 }
 
 export function scheduleDay(

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { displayTime, displayTimestamp, inputTime, parseTime } from "./time-format";
+import {
+  displayLocalTime,
+  displayTime,
+  displayTimestamp,
+  inputTime,
+  parseTime,
+} from "./time-format";
 
 describe("configured clock format", () => {
   it("defaults to 24 hours and keeps midnight as 00:00", () => {
@@ -16,6 +22,13 @@ describe("configured clock format", () => {
     expect(parseTime("12:00", true, "AM")).toBe("00:00");
     expect(parseTime("12:00", true, "PM")).toBe("12:00");
     expect(parseTime("11:07", true, "PM")).toBe("23:07");
+  });
+  it("uses the same calendar date in previews and zoned timestamps across midnight", () => {
+    expect(displayLocalTime("2026-12-05", false)).toBe("5 Dec 2026");
+    expect(displayLocalTime("2026-12-05T13:07", true)).toBe("5 Dec 2026, 01:07 PM");
+    expect(displayTimestamp("2026-12-04T23:07:03Z", false, "Europe/Kyiv")).toBe(
+      "5 Dec 2026, 01:07:03",
+    );
   });
   it("accepts numeric mobile input and rejects impossible or partial times", () => {
     expect(parseTime("2107", false, "AM")).toBe("21:07");

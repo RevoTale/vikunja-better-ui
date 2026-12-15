@@ -1,3 +1,5 @@
+import { displayDate, displayInstantDate } from "./display-date";
+
 export function displayTime(
   value: Date,
   timeZone: string | undefined,
@@ -39,13 +41,14 @@ export function parseTime(
 export function displayLocalTime(value: string | undefined, use12HourTime: boolean): string {
   if (!value) return "";
   const time = value.slice(11);
-  if (!time) return value;
+  const date = displayDate(value.slice(0, 10));
+  if (!time) return date;
   const period = Number(time.slice(0, 2)) >= 12 ? "PM" : "AM";
-  return `${value.slice(0, 10)} ${inputTime(time, use12HourTime)}${use12HourTime ? ` ${period}` : ""}`;
+  return `${date}, ${inputTime(time, use12HourTime)}${use12HourTime ? ` ${period}` : ""}`;
 }
 
 export function displayTimestamp(value: string, use12HourTime: boolean, timeZone?: string): string {
   const date = new Date(value);
-  const calendarDate = date.toLocaleDateString(undefined, timeZone ? { timeZone } : {});
+  const calendarDate = displayInstantDate(date, timeZone);
   return `${calendarDate}, ${displayTime(date, timeZone, use12HourTime, true)}`;
 }

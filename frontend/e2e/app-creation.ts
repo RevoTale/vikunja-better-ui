@@ -96,7 +96,7 @@ test("task creation and display use the Vikunja timezone", async ({ page }) => {
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   await expect(
     page.getByRole("button", {
-      name: `Edit deadline: ${displayDate(dueDate)} - 00:30`,
+      name: `Edit deadline: ${displayDate(dueDate)}, 00:30`,
       exact: true,
     }),
   ).toBeVisible();
@@ -108,7 +108,7 @@ test("task creation and display use the Vikunja timezone", async ({ page }) => {
   await page.reload();
   await expect(
     page.getByRole("button", {
-      name: `Edit deadline: ${displayDate(dueDate)} - 00:30`,
+      name: `Edit deadline: ${displayDate(dueDate)}, 00:30`,
       exact: true,
     }),
   ).toBeVisible();

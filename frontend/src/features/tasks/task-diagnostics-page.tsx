@@ -1,6 +1,7 @@
 import { useQuery } from "@apollo/client/react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
+import { LoadFailure } from "@/components/load-failure";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TaskDiagnosticsDocument } from "@/graphql/graphql";
@@ -9,13 +10,15 @@ import { cn } from "@/lib/utils";
 import { taskPriorityLabel } from "./task-priority";
 
 export function TaskDiagnosticsPage({ taskId, returnTo }: { taskId: string; returnTo: string }) {
-  const { data, loading, error } = useQuery(TaskDiagnosticsDocument, { variables: { id: taskId } });
+  const { data, loading, error, refetch } = useQuery(TaskDiagnosticsDocument, {
+    variables: { id: taskId },
+  });
   if (loading) return <p>Loading diagnostics…</p>;
   if (error)
     return (
-      <p role="alert" className="text-destructive">
+      <LoadFailure onRetry={() => void refetch().catch(() => undefined)}>
         {graphQLErrorMessage(error, "Diagnostics could not be loaded.")}
-      </p>
+      </LoadFailure>
     );
   const task = data?.taskDiagnostics;
   if (!task) return <p>Task not found.</p>;
@@ -43,12 +46,12 @@ export function TaskDiagnosticsPage({ taskId, returnTo }: { taskId: string; retu
       >
         <ArrowLeft /> Back to task
       </Link>
-      <h1 className="font-serif text-3xl font-semibold">Extended properties</h1>
+      <h1 className="page-title">Extended properties</h1>
       <p className="mt-1 text-sm text-muted-foreground">Read-only Vikunja-source diagnostics.</p>
       <Card className="mt-6">
         <CardHeader>
           <CardTitle>
-            <h2>{task.title}</h2>
+            <h2 className="section-title">{task.title}</h2>
           </CardTitle>
         </CardHeader>
         <CardContent>

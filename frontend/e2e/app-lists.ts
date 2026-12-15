@@ -80,13 +80,13 @@ test("task lists expose loading, empty, error, and project-filter states", async
   await expect(page.getByText(labeledTitle, { exact: true })).toBeVisible();
 
   await page.goto(`/week?view=list&project=${emptyProjectID}`);
-  await expect(page.getByRole("alert")).toContainText(
-    "Week tasks could not be loaded. Try refreshing this page.",
-  );
+  await expect(page.getByRole("alert")).toContainText("Week tasks could not be loaded.");
+  await expect(page.getByRole("button", { name: "Reload page", exact: true })).toBeVisible();
   failListLoads = false;
-  await page.getByRole("button", { name: "Reload page" }).click();
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Week" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Schedule", exact: true })).toBeVisible();
+  await expect(page.locator('[data-slot="week-day"]')).toHaveCount(7);
 });
 
 test("skip and delete actions preserve recurring history in Vikunja", async ({ page, request }) => {
@@ -129,6 +129,10 @@ test("skip and delete actions preserve recurring history in Vikunja", async ({ p
   await expect(page.getByRole("button", { name: "Skip", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Delete", exact: true })).toHaveCount(0);
   await expectGraphQLDeleteRejected(page, String(snapshot.id), "TASK_NOT_ACTIVE");
+  await expect(page.getByText("Skipped at", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Open separately: Discussion" }).click();
+  await expect(page.getByRole("heading", { name: "Discussion", exact: true })).toBeVisible();
+  await expect(page.locator("main header").filter({ hasText: title })).toContainText("· Skipped");
 
   await page.goto(`/tasks/${taskID}?returnTo=%2Ftoday`);
   await page.getByRole("button", { name: "More task actions", exact: true }).click();

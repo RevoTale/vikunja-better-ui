@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
-
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,6 +13,7 @@ import { TaskDiscussionLink } from "./task-discussion-link";
 import { taskKindLabels } from "./task-kind-label";
 import { taskRowContentClassName } from "./task-row-layout";
 import { type TaskUrgency, taskSchedule } from "./task-schedule";
+import { taskStatus } from "./task-status";
 import { visibleTaskLabels } from "./visible-task-labels";
 
 export type TaskItem = TaskListQuery["tasks"]["items"][number];
@@ -193,16 +193,13 @@ function TaskMetadata({
       {task.completionOutcome ? (
         <li className="min-w-0 max-w-full">
           <Badge variant={task.completionOutcome === "SKIPPED" ? "secondary" : "outline"}>
-            {task.completionOutcome === "SKIPPED" ? "Skipped" : "Completed"}
+            {taskStatus(task)}
           </Badge>
         </li>
       ) : null}
       {labels.map((label) => (
         <li className="min-w-0 max-w-full" key={label.id}>
-          <Badge
-            className={cn(wrappingMetadataBadgeClassName, "text-muted-foreground")}
-            variant="outline"
-          >
+          <Badge className="task-label" variant="outline">
             {label.title}
           </Badge>
         </li>

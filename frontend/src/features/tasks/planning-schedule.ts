@@ -1,3 +1,4 @@
+import { displayInstantDate } from "@/lib/display-date";
 import { displayTime } from "@/lib/time-format";
 import { currentDateInTimeZone } from "./local-date-time";
 import {
@@ -62,9 +63,5 @@ function planningDetails(task: ScheduleTask, use12Hours: boolean, active: boolea
 }
 
 function scheduleDate(date: Date, timezone: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    timeZone: timezone,
-  }).format(date);
+  return displayInstantDate(date, timezone, "short");
 }

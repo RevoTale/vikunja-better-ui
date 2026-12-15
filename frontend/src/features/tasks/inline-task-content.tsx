@@ -20,8 +20,7 @@ const Editor = lazy(() =>
     default: module.DiscussionEditor,
   })),
 );
-const titleClass =
-  "w-full text-left text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl";
+const titleClass = "page-title w-full text-left";
 
 export function InlineTaskContent({
   task,
@@ -85,7 +84,7 @@ export function InlineTaskContent({
       )}
       <div className="min-w-0 max-w-prose space-y-2 pt-3 pb-2">
         <div className="flex min-h-11 items-center justify-between gap-2">
-          <h2 className="text-xs font-medium text-muted-foreground">Description</h2>
+          <h2 className="section-title">Description</h2>
           {!task.isDone && !unsupported && editor.active !== "description" ? (
             <button
               ref={descriptionTrigger}

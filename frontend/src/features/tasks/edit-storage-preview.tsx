@@ -24,7 +24,7 @@ export function StoragePreview({
   return (
     <Dialog>
       <DialogTrigger
-        render={<Button type="button" variant="outline" disabled={disabled} />}
+        render={<Button type="button" variant="outline" className="min-h-11" disabled={disabled} />}
         onClick={(event) => {
           const form = event.currentTarget.closest("form");
           if (form) setDraft(readRows(form));

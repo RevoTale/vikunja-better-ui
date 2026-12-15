@@ -15,7 +15,7 @@ export function CreationRepairPanel({
 }) {
   return (
     <section>
-      <h1 className="font-serif text-3xl font-semibold">Task created; metadata needs repair</h1>
+      <h1 className="page-title">Task created; metadata needs repair</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         The task exists in Vikunja. Continue the idempotent repair instead of submitting the form
         again.
@@ -41,7 +41,7 @@ export function CreationLabelWarningPanel({
 }) {
   return (
     <section className="mx-auto max-w-2xl">
-      <h1 className="font-serif text-3xl font-semibold">Task created</h1>
+      <h1 className="page-title">Task created</h1>
       <p role="alert" className="mt-4">
         {labelWarning.message}
       </p>

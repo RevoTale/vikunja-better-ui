@@ -7,14 +7,34 @@ import { displayLocalTime } from "@/lib/time-format";
 import { useTwelveHourTime } from "@/lib/time-format-context";
 import { type ScheduleFields, type ScheduleTarget, shiftSchedule } from "./shift-schedule";
 
-const labels = { start: "Start", end: "End", due: "Due" };
+function shiftTitle(label: string | undefined) {
+  if (!label) return "Shift schedule";
+  if (label === "Available from") return "Shift availability";
+  if (label === "Due") return "Shift due date";
+  return `Shift ${label.toLowerCase()}`;
+}
+
+function previewShift(
+  fields: ScheduleFields,
+  target: ScheduleTarget,
+  minutes: number,
+  timezone: string,
+): { preview?: ScheduleFields; error?: string } {
+  try {
+    return { preview: shiftSchedule(fields, target, minutes, timezone) };
+  } catch (caught) {
+    return { error: caught instanceof Error ? caught.message : "The schedule cannot be shifted." };
+  }
+}
 
 export function ScheduleShift({
   fields,
+  labels,
   timezone,
   onChange,
 }: {
   fields: ScheduleFields;
+  labels: Record<keyof ScheduleFields, string>;
   timezone: string;
   onChange: (fields: ScheduleFields) => void;
 }) {
@@ -24,37 +44,32 @@ export function ScheduleShift({
   const [direction, setDirection] = useState<"later" | "earlier">("later");
   const [target, setTarget] = useState<ScheduleTarget>("all");
   const available = (["start", "end", "due"] as const).filter((field) => Boolean(fields[field]));
+  const single = available.length === 1 ? available[0] : undefined;
   const effectiveTarget = target === "all" || available.includes(target) ? target : "all";
-  let preview: ScheduleFields | undefined;
-  let error = "";
-  try {
-    if (available.length > 0 && minutes)
-      preview = shiftSchedule(
-        fields,
-        effectiveTarget,
-        Number(minutes) * (direction === "later" ? 1 : -1),
-        timezone,
-      );
-  } catch (caught) {
-    error = caught instanceof Error ? caught.message : "The schedule cannot be shifted.";
-  }
+  const offset = Number(minutes) * (direction === "later" ? 1 : -1);
+  const { preview, error } =
+    available.length && minutes ? previewShift(fields, effectiveTarget, offset, timezone) : {};
   return (
     <details className="rounded-md border p-3">
-      <summary className="cursor-pointer text-sm font-medium">Shift schedule</summary>
+      <summary className="cursor-pointer py-2 text-sm font-medium">
+        {shiftTitle(single && labels[single])}
+      </summary>
       <div className="mt-3 grid gap-3">
         <p className="text-sm text-muted-foreground">
           Preview only — apply to update the date fields.
         </p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <AppSelect
-            aria-label="Shift target"
-            value={effectiveTarget}
-            onValueChange={setTarget}
-            options={[
-              { value: "all", label: "Whole schedule" },
-              ...available.map((value) => ({ value, label: labels[value] })),
-            ]}
-          />
+        <div className={available.length > 1 ? "grid gap-3 sm:grid-cols-2" : ""}>
+          {available.length > 1 ? (
+            <AppSelect
+              aria-label="Shift target"
+              value={effectiveTarget}
+              onValueChange={setTarget}
+              options={[
+                { value: "all", label: "Whole schedule" },
+                ...available.map((value) => ({ value, label: labels[value] })),
+              ]}
+            />
+          ) : null}
           <AppSelect
             aria-label="Shift direction"
             value={direction}
@@ -85,7 +100,7 @@ export function ScheduleShift({
               .map((field) => (
                 <p key={field}>
                   {labels[field]}: {displayLocalTime(fields[field], use12Hours)} →{" "}
-                  {displayLocalTime(preview?.[field], use12Hours)}
+                  {displayLocalTime(preview[field], use12Hours)}
                 </p>
               ))
           ) : (
@@ -100,6 +115,7 @@ export function ScheduleShift({
         <Button
           type="button"
           variant="outline"
+          className="min-h-11"
           disabled={!preview}
           onClick={() => {
             if (preview) {

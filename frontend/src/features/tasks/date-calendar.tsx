@@ -7,6 +7,7 @@ import {
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { displayDate } from "@/lib/display-date";
 import { cn } from "@/lib/utils";
 import { calendarDateFromISO } from "./calendar-date";
 export function DateCalendar({
@@ -134,12 +135,5 @@ function CalendarDayButton({ className, day, modifiers, ...props }: DayButtonPro
 }
 
 export function formatDate(value: string): string {
-  const date = calendarDateFromISO(value);
-  if (!date) return "";
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date);
+  return calendarDateFromISO(value) ? displayDate(value) : "";
 }

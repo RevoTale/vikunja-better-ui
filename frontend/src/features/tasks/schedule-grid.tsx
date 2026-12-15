@@ -26,7 +26,10 @@ export function ScheduleLegend({ days }: { days: ScheduleDay[] }) {
         <CircleHelp />
         <span>Colors and symbols</span>
       </PopoverTrigger>
-      <PopoverContent align="end" className="max-h-[70svh] w-80 max-w-[90vw] overflow-y-auto p-4">
+      <PopoverContent
+        align="end"
+        className="max-h-[70svh] w-[min(20rem,90vw)] overflow-y-auto p-4 data-closed:hidden"
+      >
         <PopoverTitle>Colors and symbols</PopoverTitle>
         <p className="text-xs text-muted-foreground">
           First colored label A–Z, otherwise the project.
@@ -147,7 +150,7 @@ function LowerDay({
   return (
     <div className="sc-stack">
       <div className="text-center text-xs text-muted-foreground">
-        {formatDayName(day.date).slice(0, 3)} {day.date.slice(-2)}
+        {formatDayName(day.date).slice(0, 3)} {Number(day.date.slice(-2))}
       </div>
       {items.slice(0, open ? undefined : limit).map((block) => (
         <ScheduleBlock key={block.key} block={block} returnTo={returnTo} />

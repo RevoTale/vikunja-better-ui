@@ -25,7 +25,17 @@ describe("full task schedule editing", () => {
         />,
       );
       expect(markup).not.toContain("Exact schedule");
-      expect(markup).toContain("Shift schedule");
+      if ("start" in fields) {
+        expect(markup).toContain("Shift schedule");
+        expect(markup).toContain('aria-label="Shift target"');
+        expect(markup).toContain("Available from:");
+        expect(markup).toContain("Planned finish:");
+      } else {
+        expect(markup).toContain("Shift deadline");
+        expect(markup).not.toContain('aria-label="Shift target"');
+        expect(markup).not.toContain("Whole schedule");
+      }
+      expect(markup).toContain("Deadline:");
       expect(markup).toContain('name="start-time"');
       expect(markup).toContain('name="end-time"');
     },

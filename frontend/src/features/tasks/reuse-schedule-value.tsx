@@ -1,3 +1,6 @@
+import { displayDate } from "@/lib/display-date";
+import { displayTime } from "@/lib/time-format";
+import { useTwelveHourTime } from "@/lib/time-format-context";
 import { ReuseValueButton, useTaskReuseValues } from "./task-reuse";
 
 export function ReuseScheduleValue({
@@ -13,10 +16,16 @@ export function ReuseScheduleValue({
 }) {
   const previous = useTaskReuseValues();
   const value = previous?.[field];
+  const twelve = useTwelveHourTime();
+  const hint =
+    value &&
+    (field.endsWith("Date")
+      ? displayDate(value)
+      : displayTime(new Date(`2000-01-01T${value}Z`), "UTC", twelve));
   return (
     <ReuseValueButton
       label={label}
-      value={value}
+      value={hint}
       disabled={disabled}
       onApply={() => {
         if (value) onApply(value);

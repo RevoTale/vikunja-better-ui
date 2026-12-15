@@ -93,7 +93,7 @@ function TaskDetailContent({
         </section>
         <section aria-label="Discussion" className="min-w-0 space-y-4 border-t pt-5 lg:col-start-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-base font-semibold">
+            <h2 className="section-title flex items-center gap-2">
               <MessageSquare aria-hidden="true" className="size-4 text-muted-foreground" />{" "}
               Discussion
             </h2>
@@ -119,7 +119,7 @@ function TaskDetailContent({
             </p>
           ) : null}
           <Suspense fallback={<CommentsLoading />}>
-            <DiscussionThread key={task.id} taskId={task.id} />
+            <DiscussionThread embedded key={task.id} taskId={task.id} />
           </Suspense>
         </section>
       </div>

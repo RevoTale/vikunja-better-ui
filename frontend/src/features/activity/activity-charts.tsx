@@ -1,8 +1,8 @@
 import { taskPriorityOption } from "@/features/tasks/task-priority";
+import { displayDate } from "@/lib/display-date";
 import { ActivityOnTimeChart } from "./activity-on-time-chart";
 import type { ActivityView } from "./activity-view-model";
 
-const colors = ["var(--muted-foreground)", "#0284c7", "#16a34a", "#d97706", "#dc2626", "#9333ea"];
 const weekdayFormatter = new Intl.DateTimeFormat(undefined, { weekday: "short", timeZone: "UTC" });
 export const activityChartLayout = {
   daily: "min-h-100 w-full rounded-lg",
@@ -21,16 +21,18 @@ export function ActivityCharts({ activity }: { activity: ActivityView }) {
 
 function DailyChart({ activity }: { activity: ActivityView }) {
   const maximum = Math.max(1, ...activity.days.map((day) => day.count));
+  const first = activity.days[0]?.date;
+  const last = activity.days.at(-1)?.date;
   return (
     <section
       className={`${activityChartLayout.daily} border bg-card p-4 sm:p-6`}
       aria-labelledby="daily-title"
     >
-      <h2 id="daily-title" className="font-semibold">
+      <h2 id="daily-title" className="section-title">
         {activity.total} tasks completed
       </h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        {activity.days[0]?.date} – {activity.days.at(-1)?.date}
+        {first && last && `${displayDate(first)} – ${displayDate(last)}`}
       </p>
       <ol
         aria-label="Daily completions"
@@ -55,7 +57,7 @@ function DailyChart({ activity }: { activity: ActivityView }) {
             </svg>
             <time
               dateTime={day.date}
-              title={day.date}
+              title={displayDate(day.date)}
               className="flex h-8 flex-col items-center text-xs leading-4 text-muted-foreground"
             >
               <span>{weekdayFormatter.format(new Date(`${day.date}T00:00:00Z`))}</span>
@@ -83,7 +85,7 @@ export function PriorityChart({
       className={`${activityChartLayout.priority} border bg-card p-4 sm:p-6`}
       aria-labelledby="priority-title"
     >
-      <h2 id="priority-title" className="font-semibold">
+      <h2 id="priority-title" className="section-title">
         Completed by priority
       </h2>
       {activity.total === 0 ? (
@@ -97,7 +99,7 @@ export function PriorityChart({
           aria-label="Priority distribution; counts and percentages listed beside the chart"
         >
           <circle cx="50" cy="50" r="40" fill="none" stroke="var(--muted)" strokeWidth="15" />
-          {activity.priorities.map((item, index) => {
+          {activity.priorities.map((item) => {
             const percent = activity.total ? (item.count / activity.total) * 100 : 0;
             const start = offset;
             offset += percent;
@@ -108,7 +110,8 @@ export function PriorityChart({
                 cy="50"
                 r="40"
                 fill="none"
-                stroke={colors[index]}
+                className={taskPriorityOption(item.priority).chartClassName}
+                stroke="currentColor"
                 strokeWidth="15"
                 pathLength="100"
                 strokeDasharray={`${percent} ${100 - percent}`}
@@ -122,10 +125,16 @@ export function PriorityChart({
           </text>
         </svg>
         <ul className="w-full min-w-0 space-y-2 text-sm sm:w-auto sm:flex-1">
-          {activity.priorities.map((item, index) => (
+          {activity.priorities.map((item) => (
             <li key={item.priority} className="flex items-center gap-2">
               <svg className="size-3 shrink-0" aria-hidden="true">
-                <circle cx="6" cy="6" r="5" fill={colors[index]} />
+                <circle
+                  cx="6"
+                  cy="6"
+                  r="5"
+                  className={taskPriorityOption(item.priority).chartClassName}
+                  fill="currentColor"
+                />
               </svg>
               <span>{taskPriorityOption(item.priority).label}</span>
               <span className="ml-auto whitespace-nowrap tabular-nums">

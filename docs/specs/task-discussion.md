@@ -108,6 +108,10 @@ task demo
 
 ## Success criteria
 
+- The standalone header uses the task's status, including Overdue and Skipped.
+  A skipped snapshot stays Skipped even though Vikunja marks it done.
+  See [ADR-003](../decisions/0003-skipped-recurring-occurrences.md).
+  In task details the composer heading is subordinate to Discussion.
 - A user can open a task's Discussion page and understand the task context
   without returning to the task editor.
 - A comment can be written with Lexical on mobile and desktop and is visible

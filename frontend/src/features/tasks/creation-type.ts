@@ -1,11 +1,6 @@
-import type { CreationType } from "./task-form-validation";
+import type { CreationBaseType } from "./task-form-validation";
 
-const taskTypeLabels: Record<CreationType, string> = {
-  "one-time": "one-time task",
-  recurring: "recurring task",
-  job: "timed session",
-};
-
-export function taskTypeLabel(type: CreationType): string {
-  return taskTypeLabels[type];
+export function taskTypeLabel(type: CreationBaseType, timed: boolean): string {
+  if (timed) return type === "recurring" ? "recurring timed session" : "timed session";
+  return type === "recurring" ? "recurring task" : "one-time task";
 }

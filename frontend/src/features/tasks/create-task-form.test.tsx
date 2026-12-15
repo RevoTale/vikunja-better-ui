@@ -5,6 +5,7 @@ import { CreateTaskForm } from "./create-task-form";
 vi.mock("./task-form-sections", () => ({ TaskFormSections: () => <input name="title" /> }));
 vi.mock("./create-type-fields", () => ({ TaskTypeFields: () => null }));
 vi.mock("./schedule-shift", () => ({ ScheduleShift: () => null }));
+vi.mock("./task-back-link", () => ({ TaskBackLink: () => <a href="/today">Cancel</a> }));
 vi.mock("./task-reuse", () => ({
   TaskReuseProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
@@ -14,6 +15,9 @@ describe("creation settings refresh", () => {
     it(`keeps the ready form mounted during refresh ${Boolean(settingsError)}`, () => {
       const html = renderToStaticMarkup(
         <CreateTaskForm
+          error=""
+          returnTo="/today"
+          onRetry={() => undefined}
           type="one-time"
           onFrequencyChange={() => undefined}
           initialJob={false}
@@ -32,6 +36,8 @@ describe("creation settings refresh", () => {
         />,
       );
       expect(html).toContain("<form");
+      expect(html).toContain("New one-time task");
+      expect(html).toContain("Create one-time task");
       expect(html).toContain('name="title"');
       expect(html).not.toContain("Loading task settings");
     });

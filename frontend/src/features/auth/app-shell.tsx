@@ -1,13 +1,13 @@
 import { useMutation, useQuery } from "@apollo/client/react";
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { CalendarDays, Layers, ListChecks, LogOut, Menu, Plus } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { BrandMark } from "@/components/brand-mark";
 import { LoadingPlaceholder } from "@/components/loading-placeholder";
 import { PageShare } from "@/components/page-share";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { MoreViews } from "@/features/navigation/more-page";
+import { MoreViews, needsPrivateDocument } from "@/features/navigation/more-page";
 import { createActionForPath } from "@/features/tasks/create-action";
 import { creationContext } from "@/features/tasks/creation-context";
 import { NavigationCountBadge } from "@/features/tasks/navigation-count-badge";
@@ -25,12 +25,18 @@ const navigation = [
   { to: "/more", label: "More", mobileLabel: "More", icon: Menu },
 ] as const;
 
-const morePaths = new Set(["/more", "/recurring", "/jobs", "/unscheduled", "/history", "/plan"]);
+const morePaths = new Set([
+  "/more",
+  "/recurring",
+  "/jobs",
+  "/unscheduled",
+  "/history",
+  "/plan",
+  "/activity",
+  "/all-time-activity",
+]);
 
-export function AppShell() {
-  const location = useLocation();
-  const counts = useNavigationCounts(location.pathname);
-  const { data, loading: sessionLoading, error: sessionError } = useQuery(SessionDocument);
+function SignOutControls({ sessionError }: { sessionError: unknown }) {
   const [logout, { loading }] = useMutation(LogoutDocument);
   const [signOutError, setSignOutError] = useState("");
 
@@ -56,9 +62,7 @@ export function AppShell() {
     finishSessionChange("/login?returnTo=%2Fweek");
   }
 
-  const returnTo = `${location.pathname}${location.searchStr}`;
-  const createAction = createActionForPath(location.pathname);
-  const signOutControls = (
+  return (
     <div className="grid gap-2">
       <Button
         variant="ghost"
@@ -75,6 +79,45 @@ export function AppShell() {
       ) : null}
     </div>
   );
+}
+
+function HeaderActions() {
+  const { pathname, searchStr } = useLocation();
+  if (/^\/tasks\/new\/?$/i.test(pathname)) return null;
+  const action = createActionForPath(pathname);
+  return (
+    <div className="flex items-center gap-1">
+      <PageShare />
+      <Link
+        className={cn(buttonVariants({ size: "sm" }), "max-sm:min-h-11")}
+        aria-label={action.label}
+        to="/tasks/new"
+        reloadDocument={needsPrivateDocument()}
+        search={{
+          type: action.type,
+          returnTo: pathname + searchStr,
+          ...creationContext(pathname, searchStr),
+        }}
+      >
+        <Plus aria-hidden="true" />
+        <span className="sm:hidden">New</span>
+        <span className="hidden sm:inline">{action.label}</span>
+      </Link>
+    </div>
+  );
+}
+
+export function AppShell({
+  children,
+  mainClassName,
+}: {
+  children?: ReactNode;
+  mainClassName?: string;
+}) {
+  const location = useLocation();
+  const counts = useNavigationCounts(location.pathname);
+  const { data, loading: sessionLoading, error: sessionError } = useQuery(SessionDocument);
+  const signOutControls = <SignOutControls sessionError={sessionError} />;
 
   return (
     <div className="min-h-svh bg-background lg:grid lg:grid-cols-[15rem_1fr]">
@@ -104,26 +147,18 @@ export function AppShell() {
           <div className="min-w-0 flex-1 lg:hidden">
             <Brand timezone={data?.session.vikunjaUser?.timezone} loading={sessionLoading} />
           </div>
-          <p className="hidden text-sm text-muted-foreground sm:block">
+          <p className="hidden truncate text-sm text-muted-foreground sm:block sm:max-lg:max-w-32">
             {data?.session.vikunjaUser?.username}
           </p>
-          <div className="flex items-center gap-1">
-            <PageShare />
-            <Link
-              className={cn(buttonVariants({ size: "sm" }))}
-              to="/tasks/new"
-              search={{
-                type: createAction.type,
-                returnTo,
-                ...creationContext(location.pathname, location.searchStr),
-              }}
-            >
-              <Plus /> {createAction.label}
-            </Link>
-          </div>
+          <HeaderActions />
         </header>
-        <main className="app-safe-content mx-auto w-full max-w-6xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-          <Outlet />
+        <main
+          className={cn(
+            "app-safe-content mx-auto w-full max-w-6xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8",
+            mainClassName,
+          )}
+        >
+          {children ?? <Outlet />}
           {location.pathname === "/more" ? (
             <div className="mx-auto mt-5 max-w-3xl border-t pt-2 lg:hidden">{signOutControls}</div>
           ) : null}
@@ -151,17 +186,19 @@ function Brand({ timezone, loading }: { timezone: string | undefined; loading: b
   return (
     <Link
       to="/week"
+      reloadDocument={needsPrivateDocument()}
       search={{ project: "all" }}
       className="flex w-full items-center gap-2.5 rounded-sm leading-tight outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
       <BrandMark className="size-8 shrink-0" />
       <span className="min-w-0">
-        <span className="block font-serif text-lg font-semibold tracking-tight">
+        <span className="block font-serif text-base font-semibold tracking-tight sm:text-lg">
           Better Vikunja
         </span>
         <span
           data-slot="timezone"
-          className="mt-0.5 block min-h-4 wrap-anywhere text-[0.65rem] leading-4 text-muted-foreground"
+          title={timezone}
+          className="mt-0.5 block min-h-4 truncate text-[0.65rem] leading-4 text-muted-foreground"
         >
           {timezone ? (
             `Timezone ${timezone}`
@@ -195,6 +232,7 @@ function NavigationLink({
   return (
     <Link
       to={to}
+      reloadDocument={needsPrivateDocument()}
       {...(to === "/more" ? {} : { search: { project: "all", page: 1 } })}
       className={cn(
         "relative flex items-center gap-3 rounded-md text-sm font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",

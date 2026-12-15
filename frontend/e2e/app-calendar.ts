@@ -41,14 +41,14 @@ export function datePart(parts: Intl.DateTimeFormatPart[], type: Intl.DateTimeFo
 }
 
 export function displayDate(value: string) {
-  return `${value.slice(8, 10)}-${value.slice(5, 7)}-${value.slice(0, 4)}`;
+  return `${displayShortDate(value)} ${value.slice(0, 4)}`;
 }
 
 export function displayShortDate(value: string) {
   const month = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(
     new Date(`${value}T00:00:00Z`),
   );
-  return `${value.slice(8, 10)} ${month}`;
+  return `${Number(value.slice(8, 10))} ${month}`;
 }
 
 export async function selectDate(page: Page, label: string, value: string) {

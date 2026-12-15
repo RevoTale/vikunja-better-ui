@@ -27,7 +27,7 @@ describe("planning workflow", () => {
     expect(taskSchedule(task, now, false, { active: true }).completeBy).toContain(
       "Available 1 Nov 2026 – 30 Nov 2026",
     );
-    expect(taskSchedule(task, now).completeBy).toContain("Deadline 05 Dec, 14:00");
+    expect(taskSchedule(task, now).completeBy).toContain("Deadline 5 Dec, 14:00");
   });
   it("distinguishes a missed plan from an overdue deadline", () => {
     const missed = { ...task, endAt: "2026-11-02T21:59:59Z" };
@@ -41,7 +41,7 @@ describe("planning workflow", () => {
     expect(
       taskSchedule(task, now, false, { period: { from: "2026-12-01", through: "2026-12-31" } })
         .date,
-    ).toBe("05 Dec");
+    ).toBe("5 Dec");
   });
   it("shows the selected finish even when an imported task has an earlier deadline outside the range", () => {
     const imported = { ...task, dueAt: "2026-11-20T12:00:00Z" };

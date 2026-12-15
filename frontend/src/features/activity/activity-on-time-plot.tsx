@@ -1,3 +1,4 @@
+import { displayDate } from "@/lib/display-date";
 import { ActivityChartViewport } from "./activity-chart-viewport";
 import type { ActivityDayView } from "./activity-view-model";
 import { activityWeekLabel } from "./activity-week-label";
@@ -101,9 +102,10 @@ function PlotDay({
   cadence: "day" | "week";
 }) {
   const label = percent === null ? "No data" : `${Math.round(percent)}%`;
+  const week = cadence === "week" ? activityWeekLabel(day.date) : null;
   return (
     <g>
-      <title>{`${cadence === "week" ? activityWeekLabel(day.date).range : day.date}: ${label} (${day.completedOnTime}/${day.completedWithDeadline})`}</title>
+      <title>{`${week?.range ?? displayDate(day.date)}: ${label} (${day.completedOnTime}/${day.completedWithDeadline})`}</title>
       {percent === null ? (
         <text x={x} y="224" textAnchor="middle" className="fill-muted-foreground text-xs">
           —
@@ -128,13 +130,9 @@ function PlotDay({
         </>
       )}
       <text x={x} y="246" textAnchor="middle" className="fill-muted-foreground text-xs">
-        <tspan x={x}>
-          {cadence === "week"
-            ? activityWeekLabel(day.date).start
-            : weekday.format(new Date(`${day.date}T00:00:00Z`))}
-        </tspan>
+        <tspan x={x}>{week?.start ?? weekday.format(new Date(`${day.date}T00:00:00Z`))}</tspan>
         <tspan x={x} dy="16">
-          {cadence === "week" ? `– ${activityWeekLabel(day.date).end}` : day.date.slice(8)}
+          {week ? `– ${week.end}` : day.date.slice(8)}
         </tspan>
       </text>
     </g>

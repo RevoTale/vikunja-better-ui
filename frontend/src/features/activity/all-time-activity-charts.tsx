@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { displayDate } from "@/lib/display-date";
 import { ActivityChartViewport } from "./activity-chart-viewport";
 import { activityChartLayout, PriorityChart } from "./activity-charts";
 import { ActivityOnTimeChart } from "./activity-on-time-chart";
@@ -22,6 +23,7 @@ export function AllTimeActivityCharts({
   const filtered = filterable ? filterAllTimePriorities(activity, selected) : activity;
   const end = Math.max(0, activity.weeks.length - offset);
   const weeks = filtered.weeks.slice(Math.max(0, end - windowWeeks), end);
+  const firstWeek = weeks[0];
   const lastWeek = weeks.at(-1);
   return (
     <>
@@ -40,8 +42,8 @@ export function AllTimeActivityCharts({
           className="order-last w-full text-sm tabular-nums sm:order-none sm:w-auto"
           aria-live="polite"
         >
-          {lastWeek
-            ? `${weeks[0]?.date} – ${activityWeekLabel(lastWeek.date).endDate}`
+          {firstWeek && lastWeek
+            ? `${displayDate(firstWeek.date)} – ${displayDate(activityWeekLabel(lastWeek.date).endDate)}`
             : "No completed weeks"}
         </span>
         {filterable ? (
@@ -74,7 +76,7 @@ function WeeklyCompletions({
       className={`${activityChartLayout.daily} border bg-card p-4 sm:p-6`}
       aria-labelledby="weekly-title"
     >
-      <h2 id="weekly-title" className="font-semibold">
+      <h2 id="weekly-title" className="section-title">
         {total} tasks completed · All time
       </h2>
       <p className="mt-1 text-xs text-muted-foreground">
@@ -86,37 +88,40 @@ function WeeklyCompletions({
           aria-label="Weekly completions"
           className="grid min-w-180 grid-flow-col auto-cols-fr gap-1"
         >
-          {weeks.map((week) => (
-            <li
-              key={week.date}
-              className="flex min-w-0 flex-col items-center gap-2 text-xs tabular-nums"
-            >
-              <svg
-                viewBox="0 0 24 100"
-                className="h-36 w-full"
-                aria-hidden="true"
-                preserveAspectRatio="none"
+          {weeks.map((week) => {
+            const label = activityWeekLabel(week.date);
+            return (
+              <li
+                key={week.date}
+                className="flex min-w-0 flex-col items-center gap-2 text-xs tabular-nums"
               >
-                <rect
-                  x="4"
-                  y={100 - (week.count / maximum) * 100}
-                  width="16"
-                  height={(week.count / maximum) * 100}
-                  rx="2"
-                  className="fill-primary"
-                />
-              </svg>
-              <time
-                dateTime={week.date}
-                title={activityWeekLabel(week.date).range}
-                className="flex h-8 flex-col items-center whitespace-nowrap leading-4 text-muted-foreground"
-              >
-                <span>{activityWeekLabel(week.date).start}</span>
-                <span>– {activityWeekLabel(week.date).end}</span>
-              </time>
-              <span>{week.count}</span>
-            </li>
-          ))}
+                <svg
+                  viewBox="0 0 24 100"
+                  className="h-36 w-full"
+                  aria-hidden="true"
+                  preserveAspectRatio="none"
+                >
+                  <rect
+                    x="4"
+                    y={100 - (week.count / maximum) * 100}
+                    width="16"
+                    height={(week.count / maximum) * 100}
+                    rx="2"
+                    className="fill-primary"
+                  />
+                </svg>
+                <time
+                  dateTime={week.date}
+                  title={label.range}
+                  className="flex h-8 flex-col items-center whitespace-nowrap leading-4 text-muted-foreground"
+                >
+                  <span>{label.start}</span>
+                  <span>– {label.end}</span>
+                </time>
+                <span>{week.count}</span>
+              </li>
+            );
+          })}
         </ol>
       </ActivityChartViewport>
     </section>

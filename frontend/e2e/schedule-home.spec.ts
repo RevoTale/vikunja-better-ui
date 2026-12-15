@@ -228,3 +228,47 @@ test("Schedule home keeps the grid anchored and all overlapping tasks reachable"
   expect(new Set(widths).size).toBe(3);
   await test.info().attach("Layers", { body: await page.screenshot(), contentType: "image/png" });
 });
+
+test("Schedule home keeps the same toolbar and selected state across all three views", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const reads = await mockWeek(page);
+  await page.goto("/week?week=2026-12-16&view=day");
+  await expect(page.locator(".sc-column")).toHaveCount(1);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const controls = page.locator(".sc-header h1, .sc-nav button, .sc-project");
+  const positions = () =>
+    controls.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { x, y, width, height };
+      }),
+    );
+  await expect(controls).toHaveCount(8);
+  const initial = await positions();
+  const active = page.locator('.sc-nav [aria-pressed="true"]');
+  const background = await active.evaluate((el) => getComputedStyle(el).backgroundColor);
+  await page.getByRole("button", { name: "Recurring only" }).click();
+  await page.getByLabel("Hide completed").check();
+  expect(reads).toEqual(["2026-12-16"]);
+  for (const name of ["Week", "Week list", "Day"]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(active).toHaveAccessibleName(name);
+    await expect(active).toHaveCSS("background-color", background);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Schedule");
+    if (name === "Week list") {
+      await expect(page.locator('[data-slot="week-day"]')).toHaveCount(7);
+      await expect(page.getByLabel("Hide completed")).toHaveCount(0);
+    } else {
+      await expect(page.locator(".sc-dates button")).toHaveCount(7);
+      await expect(page.getByLabel("Hide completed")).toBeChecked();
+      await expect(page.getByRole("button", { name: "Recurring only" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    }
+    expect(await positions()).toEqual(initial);
+  }
+  await expect(page.locator('.sc-dates [aria-pressed="true"]')).toHaveText(/16/);
+});

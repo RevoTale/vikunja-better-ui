@@ -92,6 +92,20 @@
   }
 }
 
+@layer components {
+  .page-title {
+    @apply font-serif text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl;
+  }
+
+  .section-title {
+    @apply text-base font-semibold wrap-anywhere;
+  }
+}
+
+[data-slot="badge"].task-label {
+  @apply h-auto min-h-5 max-w-full rounded-full px-2 py-0.5 text-left text-xs leading-tight font-medium whitespace-normal text-muted-foreground wrap-anywhere;
+}
+
 /* Wide views keep the same content width as navigation adds or removes a scrollbar. */
 @media (min-width: 64rem) {
   html {

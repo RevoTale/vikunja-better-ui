@@ -13,7 +13,8 @@ import {
 import { graphQLErrorMessage } from "@/lib/user-error";
 import { ActiveWorkCount } from "./active-work-count";
 import { CompletionTaskList } from "./completion-task-list";
-import type { ListSearch } from "./list-search";
+import { emptyListMessage } from "./empty-list-message";
+import { type ListSearch, labelScopes, supportsPriorityFilter } from "./list-search";
 import { IssueList, ListMessage, ListSettingsError } from "./list-state";
 import { LongTermTasks } from "./long-term-tasks";
 import type { PlanningPeriod } from "./planning-dates";
@@ -27,15 +28,6 @@ import { type TaskItem, TaskRow } from "./task-row";
 import { useHistoryPage } from "./use-history-page";
 import { useTaskListActions } from "./use-task-list-actions";
 import { useTaskRefreshFeedback } from "./use-task-refresh-feedback";
-
-const labelScopes = new Set<TaskScope>([
-  "TODAY",
-  "UNSCHEDULED",
-  "LONG_TERM",
-  "ACTIVE",
-  "PERIOD",
-  "RECURRING",
-]);
 
 const groupedLists: Partial<Record<TaskScope, typeof LongTermTasks>> = {
   UNSCHEDULED: ProjectTaskGroups,
@@ -66,9 +58,9 @@ export function TaskListPage({
 }: TaskListPageProps) {
   const location = useLocation();
   const supportsLabels = labelScopes.has(scope);
-  const supportsPriority = supportsLabels || scope === "JOBS";
-  const { data: sessionData, error: sessionError } = useQuery(SessionDocument);
-  const { data: projectData, error: projectError } = useQuery(ProjectsDocument);
+  const supportsPriority = supportsPriorityFilter(scope);
+  const session = useQuery(SessionDocument);
+  const projects = useQuery(ProjectsDocument);
   const { data, loading, error, refetch } = useQuery(TaskListDocument, {
     variables: { input: listInput(scope, search, activeOrder, period) },
     fetchPolicy: "cache-and-network",
@@ -76,7 +68,7 @@ export function TaskListPage({
     skipPollAttempt: () => document.visibilityState !== "visible",
     notifyOnNetworkStatusChange: true,
   });
-  const actions = useTaskListActions(sessionData?.session.csrfToken ?? undefined, refetch);
+  const actions = useTaskListActions(session.data?.session.csrfToken ?? undefined, refetch);
 
   const previousHistoryPage = useHistoryPage(
     scope === "HISTORY" ? search.project : undefined,
@@ -86,13 +78,15 @@ export function TaskListPage({
   );
   const taskPage = data?.tasks ?? previousHistoryPage;
   const returnTo = listReturnURL(location.pathname, location.searchStr, previousHistoryPage?.page);
-  const backgroundError =
-    error && taskPage
-      ? graphQLErrorMessage(error, "Tasks could not be refreshed. Showing previously loaded data.")
-      : undefined;
   useTaskRefreshFeedback({
     refreshing: loading && Boolean(data?.tasks),
-    errorMessage: backgroundError,
+    errorMessage:
+      error && taskPage
+        ? graphQLErrorMessage(
+            error,
+            "Tasks could not be refreshed. Showing previously loaded data.",
+          )
+        : undefined,
   });
 
   return (
@@ -104,7 +98,7 @@ export function TaskListPage({
           <ActiveWorkCount scope={scope} page={taskPage} loading={loading} error={error} />
         }
         description={description}
-        projects={projectData?.projects.items ?? []}
+        projects={projects.data?.projects.items ?? []}
         supportsLabels={supportsLabels}
         supportsPriority={supportsPriority}
         search={search}
@@ -118,12 +112,14 @@ export function TaskListPage({
       <div className="mt-4 sm:mt-6" aria-busy={loading}>
         <ListSettingsError
           taskError={error}
-          sessionError={sessionError}
-          projectError={projectError}
-          message="Task settings could not be loaded. Refresh the page and try again."
+          sessionError={session.error}
+          projectError={projects.error}
+          message="Task settings could not be loaded."
+          onRetry={() => retrySettings(session, projects)}
         />
         <TaskListContent
           emptyMessage={emptyListMessage(scope, search)}
+          onRetry={() => void refetch().catch(() => undefined)}
           dataLoaded={Boolean(taskPage)}
           error={error}
           loading={loading}
@@ -147,7 +143,14 @@ export function TaskListPage({
   );
 }
 
+function retrySettings(...queries: { error?: unknown; refetch: () => Promise<unknown> }[]) {
+  for (const query of queries) {
+    if (query.error) void query.refetch().catch(() => undefined);
+  }
+}
+
 function TaskListContent({
+  onRetry,
   emptyMessage,
   dataLoaded,
   error,
@@ -159,6 +162,7 @@ function TaskListContent({
   completingTaskID,
   onComplete,
 }: {
+  onRetry: () => void;
   emptyMessage: string;
   dataLoaded: boolean;
   error: unknown;
@@ -173,8 +177,8 @@ function TaskListContent({
   if (loading && !dataLoaded) return <TaskListLoading />;
   if (error && !taskPage) {
     return (
-      <LoadFailure>
-        {graphQLErrorMessage(error, "Tasks could not be loaded. Try refreshing this page.")}
+      <LoadFailure onRetry={onRetry}>
+        {graphQLErrorMessage(error, "Tasks could not be loaded.")}
       </LoadFailure>
     );
   }
@@ -225,20 +229,6 @@ function TaskListContent({
   );
 }
 
-function emptyListMessage(scope: TaskScope, search: ListSearch): string {
-  if (
-    (scope === "TODAY" || scope === "ACTIVE" || scope === "RECURRING") &&
-    (search.project !== "all" || search.label || search.priority)
-  )
-    return "No tasks match these filters.";
-  if (scope === "RECURRING")
-    return "No recurring tasks yet. Choose New recurring task to add your first routine.";
-  if (scope === "TODAY") return "Nothing left to finish today.";
-  if (scope === "ACTIVE")
-    return "No active planning windows. Add a planning window to a task to find it here.";
-  return "No tasks here.";
-}
-
 function listInput(
   scope: TaskScope,
   search: ListSearch,
@@ -254,9 +244,7 @@ function listInput(
     pageSize: 30,
     projectId: search.project === "all" ? null : search.project,
     ...(supportsLabels && search.label ? { labelId: search.label } : {}),
-    ...((supportsLabels || scope === "JOBS") && search.priority
-      ? { priority: search.priority }
-      : {}),
+    ...(supportsPriorityFilter(scope) && search.priority ? { priority: search.priority } : {}),
   };
 }
 

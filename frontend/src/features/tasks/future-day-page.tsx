@@ -14,6 +14,16 @@ import { useTaskRefreshFeedback } from "./use-task-refresh-feedback";
 import { formatDayDate, formatDayName } from "./week-date-format";
 import { WeekDaySection } from "./week-day-section";
 
+type DayPageProps = {
+  search: DaySearch;
+  date: string;
+  setSearch: (next: DaySearch) => void;
+  navigation: ReactNode;
+  session: SessionQuery | undefined;
+  sessionError: Error | undefined;
+  retrySession: () => void;
+};
+
 export function FutureDayPage({
   search,
   date,
@@ -21,16 +31,10 @@ export function FutureDayPage({
   navigation,
   session,
   sessionError,
-}: {
-  search: DaySearch;
-  date: string;
-  setSearch: (next: DaySearch) => void;
-  navigation: ReactNode;
-  session: SessionQuery | undefined;
-  sessionError: Error | undefined;
-}) {
+  retrySession,
+}: DayPageProps) {
   const location = useLocation();
-  const { data: projects, error: projectError } = useQuery(ProjectsDocument);
+  const projects = useQuery(ProjectsDocument);
   const { data, loading, error, refetch } = useQuery(DayDocument, {
     variables: {
       input: {
@@ -60,7 +64,7 @@ export function FutureDayPage({
       <TaskListHeader
         title={`${formatDayName(date)}, ${formatDayDate(date)}`}
         description="Real tasks and computed scheduled cycles, assuming earlier cycles are completed."
-        projects={projects?.projects.items ?? []}
+        projects={projects.data?.projects.items ?? []}
         supportsLabels
         supportsPriority
         search={search}
@@ -71,12 +75,17 @@ export function FutureDayPage({
         <ListSettingsError
           taskError={error}
           sessionError={sessionError}
-          projectError={projectError}
-          message="Day settings could not be loaded. Refresh the page and try again."
+          projectError={projects.error}
+          message="Day settings could not be loaded."
+          onRetry={() => {
+            if (sessionError) retrySession();
+            if (projects.error) void projects.refetch().catch(() => undefined);
+          }}
         />
         <DayContent
           view={view}
           error={error}
+          onRetry={() => void refetch().catch(() => undefined)}
           countLoading={loading}
           returnTo={`${location.pathname}${location.searchStr}`}
           completingTaskID={actions.completingTaskID}
@@ -94,14 +103,16 @@ export function FutureDayPage({
 function DayContent({
   view,
   error,
+  onRetry,
   ...props
 }: Omit<ComponentProps<typeof WeekDaySection>, "day"> & {
   view: DayQuery["day"] | undefined;
   error: unknown;
+  onRetry: () => void;
 }) {
   if (!view)
     return error ? (
-      <LoadFailure>Day tasks could not be loaded. Try refreshing this page.</LoadFailure>
+      <LoadFailure onRetry={onRetry}>Day tasks could not be loaded.</LoadFailure>
     ) : (
       <TaskListLoading />
     );

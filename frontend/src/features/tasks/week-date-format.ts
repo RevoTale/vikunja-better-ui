@@ -1,27 +1,15 @@
-const fullDate = new Intl.DateTimeFormat(undefined, {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
-const dayName = new Intl.DateTimeFormat(undefined, { weekday: "long", timeZone: "UTC" });
-const dayDate = new Intl.DateTimeFormat(undefined, {
-  day: "numeric",
-  month: "short",
-  timeZone: "UTC",
-});
+import { displayDate } from "@/lib/display-date";
+
+const dayName = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
 
 export function formatWeekRange(start: string, end: string): string {
-  return `${fullDate.format(noon(start))} – ${fullDate.format(noon(end))}`;
+  return `${displayDate(start)} – ${displayDate(end)}`;
 }
 
 export function formatDayName(value: string): string {
-  return dayName.format(noon(value));
-}
-export function formatDayDate(value: string): string {
-  return dayDate.format(noon(value));
+  return dayName.format(new Date(`${value}T12:00:00Z`));
 }
 
-function noon(value: string) {
-  return new Date(`${value}T12:00:00Z`);
+export function formatDayDate(value: string): string {
+  return displayDate(value, "short");
 }

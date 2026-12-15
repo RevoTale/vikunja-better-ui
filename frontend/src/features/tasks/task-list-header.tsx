@@ -27,7 +27,7 @@ export function TaskListHeader({
   return (
     <div>
       <div>
-        <h1 id="page-title" className="flex items-center gap-3 font-serif text-3xl font-semibold">
+        <h1 id="page-title" className="page-title flex items-center gap-3">
           {title}
           {titleSuffix}
         </h1>

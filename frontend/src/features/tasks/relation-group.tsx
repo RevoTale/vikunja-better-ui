@@ -23,7 +23,7 @@ export function RelationGroup({
   return (
     <section aria-label={title} className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">
+        <h2 className="section-title">
           {title}{" "}
           <span className="text-sm font-normal text-muted-foreground">
             {items.filter((task) => task.isDone).length}/{items.length}

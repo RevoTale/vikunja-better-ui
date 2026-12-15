@@ -119,7 +119,8 @@ dueAt = endAt + completion window
   days or weeks and restores the selected local start time, including across
   daylight-saving changes.
 
-Live recurring Jobs display separate **Job** and **Recurring** badges. They do
+Live recurring Jobs display separate **Timed session** and **Recurring** badges.
+**Next start** follows the session start. **Next due** describes an ordinary repeat. They do
 not offer Undo. See the [Recurring Jobs specification](docs/specs/recurring-jobs.md)
 and [ADR-006](docs/decisions/0006-recurring-jobs-use-native-renewal.md) for the
 full creation, renewal, repair, projection, and History contracts.
@@ -129,8 +130,10 @@ full creation, renewal, repair, projection, and History contracts.
 New task starts from the project, ordinary label and priority selected in the
 originating view. A selected calendar day initializes a one-day plan for a
 one-time task, the first due date for recurrence or the start date for a Job.
-Suggestions never fill fields automatically. Choose Job above the fields;
-changing Job or recurring mode preserves shared values entered in this form.
+Schedule → Day carries an explicitly selected date. Week alone supplies no date.
+Suggestions never fill fields automatically. Choose **Schedule a timed session**
+to switch modes. The heading and Create button follow the selection. The global
+New action stays hidden during creation to protect the current draft.
 
 Use the history icon beside title, project, priority, labels, dates, times, or Job
 duration and completion window to reuse that field from the latest task. Labels
@@ -253,8 +256,8 @@ marks revalidation as busy and its tooltip identifies the last known count.
 
 ### Editing tasks and adjusting dates
 
-Today is the default landing page, the logo's destination and the PWA start page.
-Signing in preserves an explicitly requested page; otherwise it opens Today.
+Schedule is the default landing page, logo destination and PWA start page.
+Signing in preserves an explicitly requested page. Otherwise it opens Schedule.
 
 **Previous day**, **Next day**, and **Today** navigate by calendar date in the
 Vikunja user's timezone. Today keeps its overdue queue. Other dates show only
@@ -263,7 +266,7 @@ earlier cycles are completed. Completion-relative recurrence is not predicted.
 Project and label filters remain selected; **Add task** prefills the selected
 date. No occurrences are created by browsing future dates.
 
-Week starts at the top and never auto-scrolls on entry or refresh. Its **Today**
+Week list starts at the top and never auto-scrolls on entry or refresh. Its **Today**
 button explicitly returns to the current week and scrolls to today's heading.
 
 **Long term** replaces **No date** and includes both **Later** (active tasks due
@@ -295,11 +298,12 @@ duration adjustments. **Save changes** writes that form.
 Recurring edits affect the live task and future projections, never completed
 history. Completed tasks remain read-only.
 
-**Shift schedule** previews a relative adjustment before applying it to the
-form. Choose the whole schedule or just Start, End, or Due; choose Earlier or
-Later; then enter any whole-minute duration, such as 56 minutes or 1 hour.
-Creation forms shift the due date or the Job start (its end and due follow the
-configured durations). Missing dates stay empty.
+When only one date can move, the action names it, for example **Shift
+deadline** or **Shift start**. New task keeps planning dates in place when
+shifting a deadline. Session end and due follow a shifted start using the
+configured durations. In Edit with several dates, **Shift schedule** offers
+**Whole schedule** or a specific field. Choose Earlier or Later and enter a
+whole-minute duration. Missing dates stay empty.
 
 The preview is not saved automatically. **Apply shift to fields** updates the
 visible date fields and clears the shift amount to prevent accidental repeated
@@ -311,7 +315,9 @@ Duration and completion-window inputs accept **minutes, hours, or days**. Four
 hours is stored as 240 minutes; changing units preserves the duration. In the
 editor, **Set duration and extra time** recalculates End and Due from
 Start. Timed durations use elapsed time: one day is 24 hours, including across
-DST. Whole-day shifts of a date-only deadline use calendar days. Ambiguous or
+DST. Whole-day shifts of a date-only deadline use calendar days.
+Other shifts start at 23:59 local time. An hour later than 18 December without
+a time is 19 December at 00:59. Ambiguous or
 nonexistent local times are rejected; the Vikunja user timezone is authoritative.
 Shifts into a repeated DST hour are rejected in the preview before Apply is
 enabled, since the form cannot distinguish the two occurrences of that hour.
@@ -322,9 +328,9 @@ data. Vikunja stores task fields and marker labels through separate requests;
 if a metadata update fails, the app reports partial success and asks you to
 reload before retrying. It never reports that failure as a successful save.
 
-Primary navigation contains **Today**, **Week**, **Active work** (Active on
-mobile), and **More**. More includes This month, This year, Custom period,
-Jobs, Long term, History, Last 14 days, and All-time activity.
+Primary navigation includes **Schedule**, **Today’s tasks**, **Active work**
+and **More** on phones. Signed-in Activity pages retain the app navigation.
+Guest charts use the public aggregates.
 
 Month is no longer a navigation tab. Existing `/month` links redirect to Week.
 The GraphQL `MONTH` scope remains available for existing consumers.
@@ -374,7 +380,9 @@ for `TODAY`, `UNSCHEDULED` and `LONG_TERM`; creation payloads expose nullable `l
 **Schedule** opens after sign-in unless you followed a specific link.
 On phones, swipe left for the next day or right for the previous day.
 **Today** returns to the current date. Larger screens open the seven-day grid.
-Choose **Day**, **Week** or **Week list** to switch views. The separate
+Choose **Day**, **Week** or **Week list** in the shared toolbar. **Recurring only**
+and **Hide completed** stay in the URL for Back and Share. **Full hours** is
+temporary. The separate
 **Today’s tasks** list includes earlier unfinished work. Schedule places timed
 sessions on the hour grid, flags deadlines and groups dated work without a
 booked interval below. Use **Colors and symbols** for the legend.

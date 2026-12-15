@@ -1,5 +1,5 @@
 import { deadlineReason, propertyRows, type Row, repeatRows } from "./edit-storage-rows";
-import { jobTitlePlaceholder } from "./job-title";
+import { generatedJobTitle } from "./job-title";
 import { reminderPreviewRows } from "./reminder-preview";
 import { formatLocalInstant, localInstant } from "./shift-schedule";
 import { type CreationBaseType, validateTaskForm } from "./task-form-validation";
@@ -36,7 +36,7 @@ export function createStorageRows(form: FormData, type: CreationBaseType, timezo
     ...propertyRows(
       {
         title: autoTitle
-          ? jobTitlePlaceholder({ date: text("startDate"), time: text("startTime") })
+          ? generatedJobTitle({ date: text("startDate"), time: text("startTime") })
           : text("title"),
         description: text("description"),
         projectId: text("projectId"),

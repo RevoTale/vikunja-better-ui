@@ -29,6 +29,11 @@ test("public activity shows daily on-time samples, real zeros and missing data w
     page.getByRole("heading", { name: "On-time completion 40%", exact: true }),
   ).toBeVisible();
   await expect(page.getByText("2 of 5 completed tasks with deadlines were on time.")).toBeVisible();
+  await expect(page.getByText("2 Oct 2026 – 15 Oct 2026")).toBeVisible();
+  const time = process.env["APP_TIME_FORMAT"] === "12h" ? "03:00:00 PM" : "15:00:00";
+  await expect(page.locator('time[datetime="2026-10-15T12:00:00Z"]')).toHaveText(
+    `15 Oct 2026, ${time}`,
+  );
   const chart = page.getByRole("img", { name: "Daily on-time completion chart" });
   await expect(chart).toBeVisible();
   await expect(chart.locator("polyline")).toHaveCount(1);

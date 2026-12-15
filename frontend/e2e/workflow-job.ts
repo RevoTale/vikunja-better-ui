@@ -4,18 +4,30 @@ import { displayDate, localDate, localDateTime, selectDate } from "./app-calenda
 import { chooseSelectOption } from "./app-layout";
 import { findTaskInPaginatedList } from "./app-pagination";
 
+function defaultTitle(date: string, time: string) {
+  return `Job ${date.split("-").reverse().join("-")} - ${time}`;
+}
+
 export async function workflowJob(page: Page) {
   await page.goto("/tasks/new?type=job&returnTo=%2Fjobs");
   const jobDate = localDate();
   await expect(page.getByLabel("Title (optional)")).toHaveAttribute(
     "placeholder",
-    `Job ${displayDate(jobDate)} - 09:00`,
+    `Timed session · ${displayDate(jobDate)}, 09:00`,
   );
-  const generatedJob = `Job ${displayDate(jobDate)} - 10:15`;
+  const generatedJob = defaultTitle(jobDate, "10:15");
   const job = `${generatedJob} E2E ${Date.now()}`;
   await selectDate(page, "Start date", jobDate);
   await page.getByLabel("Start time", { exact: true }).fill("10:15");
-  await expect(page.getByLabel("Title (optional)")).toHaveAttribute("placeholder", generatedJob);
+  await expect(page.getByLabel("Title (optional)")).toHaveAttribute(
+    "placeholder",
+    `Timed session · ${displayDate(jobDate)}, 10:15`,
+  );
+  await page.getByRole("button", { name: "Preview Vikunja fields" }).click();
+  const preview = page.getByRole("dialog", { name: "Vikunja field preview" });
+  await expect(preview.getByText(generatedJob, { exact: true })).toBeVisible();
+  await preview.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(preview).toHaveCount(0);
   await page.getByLabel("Title (optional)").fill(job);
   await chooseSelectOption(page, "Duration unit", "Minutes");
   await page.getByLabel("Duration", { exact: true }).fill("45");
@@ -38,13 +50,13 @@ export async function workflowJob(page: Page) {
     60 * 60_000,
   );
   await expect(
-    page.getByRole("button", { name: `Edit start: ${displayDate(jobDate)} - 10:15`, exact: true }),
+    page.getByRole("button", { name: `Edit start: ${displayDate(jobDate)}, 10:15`, exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: `Edit end: ${displayDate(jobDate)} - 11:00`, exact: true }),
+    page.getByRole("button", { name: `Edit end: ${displayDate(jobDate)}, 11:00`, exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: `Edit due: ${displayDate(jobDate)} - 12:00`, exact: true }),
+    page.getByRole("button", { name: `Edit due: ${displayDate(jobDate)}, 12:00`, exact: true }),
   ).toBeVisible();
   await page.goto("/jobs");
   await findTaskInPaginatedList(page, job);

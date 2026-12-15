@@ -80,6 +80,7 @@ func TestPublicActivityHTMLEmbedsBoundedSnapshotAndDatasetMetadata(t *testing.T)
 	summary := service.ActivitySummary{
 		Total: 7, Timezone: "Europe/Kyiv", GeneratedAt: now, RefreshAt: now.Add(time.Hour),
 	}
+	summary.Days[0] = service.ActivityDay{Date: "2026-10-12"}
 	summary.Days[13] = service.ActivityDay{Date: "2026-10-25", Count: 7, WithDeadlineCount: 6, OnTimeCount: 5}
 	handler := newPublicPages([]byte(publicPageTestIndex), PublicPageOptions{
 		PublicURL: mustPublicURL(t), ActivityEnabled: true,
@@ -93,6 +94,8 @@ func TestPublicActivityHTMLEmbedsBoundedSnapshotAndDatasetMetadata(t *testing.T)
 		`"contentUrl":"https://tasks.example.test/public/v1/activity"`,
 		`7 tasks completed`,
 		`2026-10-25`,
+		`12 Oct 2026 – 25 Oct 2026 · Europe/Kyiv`,
+		`<time datetime="2026-10-25">25 Oct 2026</time>`,
 		`id="public-activity-bootstrap"`,
 		`"total":7`,
 		`"dateModified":"2026-10-25T12:00:00Z"`,
@@ -104,6 +107,16 @@ func TestPublicActivityHTMLEmbedsBoundedSnapshotAndDatasetMetadata(t *testing.T)
 	if recorder.Header().Get("Cache-Control") != "public, max-age=300, s-maxage=3600, stale-while-revalidate=60" ||
 		recorder.Header().Get("Content-Security-Policy") == "" {
 		t.Fatalf("activity headers = %#v", recorder.Header())
+	}
+}
+
+func TestPublicAllTimeHTMLShowsTheLocalWeekStartAndKeepsItsMachineDate(t *testing.T) {
+	t.Parallel()
+	content := allTimePageContent(newPublicPageTemplates().allTime, publicAllTimeActivityResponse{
+		Weeks: []publicActivityWeek{{Date: "2027-01-04", Count: 3}}, Timezone: "Pacific/Honolulu",
+	}, true)
+	if !strings.Contains(string(content), `Week of <time datetime="2027-01-04">4 Jan 2027</time>: 3`) {
+		t.Fatalf("unexpected week label in %s", content)
 	}
 }
 

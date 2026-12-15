@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { AppInput } from "@/components/app-input";
 import { AppSelect } from "@/components/app-select";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { TaskCreationValues } from "./task-creation-values";
 import { type ExistingDescriptionMedia, TaskDescriptionField } from "./task-description-field";
@@ -107,17 +108,15 @@ export function TaskFormSections({
       <TaskFormSection title="Labels">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {picker.selected.map((label) => (
-            <span
-              key={label.id}
-              className="max-w-full rounded-md bg-muted px-2 py-1 text-xs wrap-anywhere"
-            >
+            <Badge key={label.id} variant="outline" className="task-label">
               {label.title}
-            </span>
+            </Badge>
           ))}
           <Button
             type="button"
             variant="outline"
             size="sm"
+            className="min-h-11"
             aria-expanded={editingLabels}
             onClick={() => setEditingLabels(!editingLabels)}
           >

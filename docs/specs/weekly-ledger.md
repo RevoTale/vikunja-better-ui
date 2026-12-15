@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The Week view answers two questions without becoming a general calendar:
+The Week list in [Schedule](#day-and-week-schedule) answers two questions.
 
 1. What active work is planned to finish or due on each day?
 2. Which scheduled recurring occurrences are computed later in the week?
@@ -12,8 +12,8 @@ completion controls remain readable on phone, tablet, and desktop.
 
 ## Navigation and boundaries
 
-- Opening Week selects the current Vikunja week. The application's default
-  landing page is Today.
+- The authenticated landing page is Schedule. Week list opens the current
+  Vikunja week unless a date is already selected.
 - Previous and Next move by seven calendar days. Today returns to the current
   week and scrolls to today's row.
 - A selected week is stored as an absolute `YYYY-MM-DD` date in the `week` URL
@@ -70,15 +70,19 @@ backfilled, while the next interval-aligned occurrences remain visible.
 Completing the overdue task then refreshes the Week view from Vikunja's
 resulting live due date.
 
-From-completion recurrence is never placed on a future day because its next
+In Week list, From-completion recurrence is never projected because its next
 date depends on the actual completion time. An overdue From-completion task
 therefore remains under its due-date day with no computed occurrence. Its active
-card instead explains:
+card explains when the task repeats.
 
-- `Next: N days after completion` for date-only recurrence;
-- `Next: N calendar days after completion at HH:MM` when Keep due time is on;
-  or
-- `Next: exactly N hours after completion` for strict elapsed recurrence.
+- `Next due: N days after completion` for date-only recurrence.
+- `Next due: N calendar days after completion at HH:MM` with Keep due time.
+- `Next due: exactly N hours after completion` for strict elapsed recurrence.
+
+Timed sessions use **Next start**. For a 09:00–10:00 session due at 10:30,
+Keep start time of day preserves 09:00. Schedule, Week list and Recurring
+use the same start time in the hint. The [session rules](recurring-jobs.md#schedule-model)
+define the next start after completion.
 
 ## Data contract
 
@@ -122,13 +126,12 @@ silently truncated schedule. This bounds unusually short recurrence intervals.
   creation type can change without losing this context.
 - The add row remains visibly labelled and keyboard accessible. Its touch target
   is at least 44 CSS pixels high on narrow screens; it does not depend on hover.
-- Today uses the standard secondary Badge beside its date without changing the
-  background or outline of the full day row. The date also uses
+- A Today divider marks the current day without changing the
+  background of the full day row. The date also uses
   `aria-current="date"`; Computed remains visible text in addition to its border
   treatment, and overdue real tasks retain their explicit overdue schedule text.
-- The current week keeps a document heading hierarchy of page title, group and
-  current-day headings, then the day headings inside Earlier this week and
-  Upcoming.
+- The current week lists past days in order, followed by the Today and
+  Upcoming headings with their day headings one level below.
 - Week navigation and every task action remain keyboard accessible.
 
 ## Day and week schedule
@@ -138,11 +141,28 @@ records the design. **Schedule** is the authenticated home at `/week`.
 Below 768 px it opens today's Day view in the profile timezone. Wider
 screens open Week. Explicit `view=day`, `view=schedule` and `view=list`
 select Day, Week and Week list with the same local `week` date and project.
-Switching views retains that date and project. In Day, swipe left for the
+The Schedule heading, date, arrows, Today, view selector and project stay in
+the same place in all three views. Day and Week show the filters,
+Full hours and Colors and symbols. Week list shows its own legend.
+Switching views retains the selected date and project. In Day, swipe left for the
 next date and right for the previous one, including across week boundaries.
 Vertical scrolling, date buttons, arrows and Today remain available.
 Within the same schedule week reuse the loaded query and retain the
 minute refresh. Fetch the next week on crossing its boundary.
+
+**New task** uses an explicitly selected Day (`view=day&week=YYYY-MM-DD`)
+as a one-day plan. For example, selecting 16 December prefills both
+Available from and Planned finish with 16 December. Deadline stays empty.
+The default Day without a selected date and the two whole-week views leave
+the plan empty. Each **Add task** row in Week list still uses its own date.
+
+**Recurring only** and **Hide completed** use `recurringOnly=true` and
+`hideCompleted=true` in the URL. Disabled filters are omitted. The grid
+applies these filters locally without an extra Week request. Week list
+retains the two choices in the URL for the return to the grid and keeps
+its existing rules for active tasks and projections. Opening a task and
+choosing Back, reloading or following a [shared link](share-links.md)
+restores the filters. Full hours is temporary.
 
 Sessions overlapping in time can use inset blocks. A fully contained block
 leaves both edges of the longer block visible. A partial overlap continues
@@ -160,7 +180,8 @@ to live tasks, history and projections.
 
 While loading, reserve the title, date strip and time grid. Use the profile
 timezone for today and keep a loaded schedule visible during refresh.
-A project directory error is separate from week data.
+A project directory error is separate from week data. Retry repeats
+the failed read in place and keeps the current view and filters.
 [Loading policy](../decisions/0005-fresh-task-loading.md#implemented-loading-treatments)
 
 Open a block for the full title, time,

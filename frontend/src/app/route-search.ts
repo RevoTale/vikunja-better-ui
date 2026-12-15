@@ -11,6 +11,7 @@ export function safeReturnTo(value: unknown): string {
     if (url.origin !== "https://app.invalid" || url.hash || !isApplicationPath(url.pathname)) {
       return "/week";
     }
+    if (url.pathname === "/activity" || url.pathname === "/all-time-activity") return url.pathname;
     return `${url.pathname}${url.search}`;
   } catch {
     return "/week";
@@ -44,6 +45,7 @@ function isPositiveID(value: string): boolean {
 }
 
 function isApplicationPath(pathname: string): boolean {
+  if (pathname === "/activity" || pathname === "/all-time-activity") return true;
   if (/^\/(today|week|month|active|plan|more|recurring|jobs|unscheduled|history)$/.test(pathname)) {
     return true;
   }

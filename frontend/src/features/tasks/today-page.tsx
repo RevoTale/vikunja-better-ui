@@ -16,7 +16,8 @@ export function TodayPage({
   search: DaySearch;
   setSearch: (next: DaySearch) => void;
 }) {
-  const { data, error } = useQuery(SessionDocument);
+  const { data, error, refetch } = useQuery(SessionDocument);
+  const retrySession = () => void refetch().catch(() => undefined);
   const timezone = data?.session.vikunjaUser?.timezone;
   const today = useCalendarToday(timezone);
   const date = search.date ?? today;
@@ -25,21 +26,23 @@ export function TodayPage({
     if (next) setSearch(next);
   };
   const navigation = (
-    <nav aria-label="Day navigation" className="mt-4 flex flex-wrap gap-2">
+    <nav aria-label="Day navigation" className="mt-4 flex gap-2">
       <Button variant="outline" disabled={!date} onClick={() => navigate(-1)}>
-        <ChevronLeft aria-hidden="true" /> Previous day
+        <ChevronLeft aria-hidden="true" />
+        <span className="sr-only sm:not-sr-only">Previous day</span>
       </Button>
       <Button variant="outline" onClick={() => navigate(null)}>
         Today
       </Button>
       <Button variant="outline" disabled={!date} onClick={() => navigate(1)}>
-        Next day <ChevronRight aria-hidden="true" />
+        <span className="sr-only sm:not-sr-only">Next day</span>
+        <ChevronRight aria-hidden="true" />
       </Button>
     </nav>
   );
   if (search.date && !today) {
     return error ? (
-      <LoadFailure>Timezone could not be loaded. Refresh the page.</LoadFailure>
+      <LoadFailure onRetry={retrySession}>Timezone could not be loaded.</LoadFailure>
     ) : (
       <TaskListLoading />
     );
@@ -53,6 +56,7 @@ export function TodayPage({
         navigation={navigation}
         session={data}
         sessionError={error}
+        retrySession={retrySession}
       />
     );
   }

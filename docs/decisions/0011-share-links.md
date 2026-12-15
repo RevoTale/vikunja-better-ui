@@ -21,3 +21,11 @@ Implementation correction: an initial Share icon in task metadata made longer
 project labels wrap into an extra row at 320px. Existing geometry tests caught
 this. Keep task Share in detail instead; do not widen cards, shrink labels or
 weaken skeleton/layout assertions to accommodate an extra list action.
+
+## Schedule filters — 2026-12-15
+
+The user wanted the filtered Schedule to survive opening a task and returning.
+Keep `recurringOnly=true` and `hideCompleted=true` with the view, project and
+date in the page URL. Back and Share use those same values. Week list retains
+the grid choices for the return trip. Full hours remains a temporary display
+choice. See [Share links](../specs/share-links.md).

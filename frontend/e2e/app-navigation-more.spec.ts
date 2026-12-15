@@ -25,6 +25,9 @@ test("More keeps secondary task views and activity out of the primary navigation
   if (mobile) {
     await primary.getByRole("link", { name: "More" }).click();
     await expect(page.getByRole("heading", { name: "More", exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Tasks due more than seven days from now or with no deadline."),
+    ).toBeVisible();
   }
   const views = page.getByRole("navigation", { name: "More views" });
   for (const name of [
@@ -56,6 +59,40 @@ test("More keeps secondary task views and activity out of the primary navigation
     ? primary.getByRole("link", { name: "More" })
     : views.getByRole("link", { name: /^Timed sessions/ });
   await expect(current).toHaveAttribute("aria-current", "page");
+});
+
+test("signed-in activity keeps app navigation without public data requests", async ({ page }) => {
+  await page.goto("/login?returnTo=%2Ftoday");
+  await login(page);
+  let publicReads = 0;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/public/v1/")) publicReads++;
+  });
+  const mobile = (page.viewportSize()?.width ?? 0) < 1024;
+  const main = page.getByRole("navigation", { name: "Main navigation" });
+  const more = main.getByRole("link", { name: "More" });
+  if (mobile) await more.click();
+  for (const [name, path] of [
+    ["Last 14 days", "/activity"],
+    ["All-time activity", "/all-time-activity"],
+  ] as const) {
+    const link = page.getByRole("link", { name: new RegExp(`^${name}`) });
+    await link.click();
+    await expect(page).toHaveURL((url) => url.pathname === path);
+    await expect(page.getByText("Current private data.", { exact: false })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Schedule" })).toBeVisible();
+    await expect(mobile ? more : link).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("link", { name: "Back to app" })).toHaveCount(0);
+    await expect(page.getByRole("main")).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
+  await page.getByRole("link", { name: "New task", exact: true }).click();
+  await page.getByRole("link", { name: "Back", exact: true }).click();
+  await expect(page).toHaveURL(/\/all-time-activity$/);
+  await expect(page.getByText("Current private data.", { exact: false })).toBeVisible();
+  expect(publicReads).toBe(0);
 });
 
 test("Active work count stays visible across routes and independent of list filters", async ({

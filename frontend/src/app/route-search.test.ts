@@ -12,6 +12,11 @@ describe("safeReturnTo", () => {
   it("preserves a comment target through login", () => {
     expect(safeReturnTo("/tasks/42/discussion?comment=7")).toBe("/tasks/42/discussion?comment=7");
   });
+  it.each(["/activity", "/all-time-activity"])("allows returning from creation to %s", (path) => {
+    expect(safeReturnTo(path)).toBe(path);
+    expect(safeReturnTo(`${path}?project=42`)).toBe(path);
+    expect(safeReturnTo(`${path}/other`)).toBe("/week");
+  });
   it("preserves edit deep links and their return destination", () => {
     const path = "/tasks/42/edit?returnTo=%2Fweek%3Fproject%3D8";
     expect(safeReturnTo(path)).toBe(path);

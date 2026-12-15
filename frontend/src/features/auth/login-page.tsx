@@ -53,7 +53,7 @@ export function LoginPage({ returnTo }: LoginPageProps) {
             </p>
           </div>
           <CardTitle>
-            <h1>Better daily tasks</h1>
+            <h1 className="page-title">Better daily tasks</h1>
           </CardTitle>
           <CardDescription>Use a token from Settings → API Tokens in Vikunja.</CardDescription>
         </CardHeader>

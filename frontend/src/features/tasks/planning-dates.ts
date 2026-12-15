@@ -1,4 +1,5 @@
 import type { TaskKind } from "@/graphql/graphql";
+import { displayDate } from "@/lib/display-date";
 import { currentDateInTimeZone, isValidLocalDate } from "./local-date-time";
 import { formatLocalInstant } from "./shift-schedule";
 
@@ -70,12 +71,7 @@ export function taskFinishInstant(
 }
 
 export function planningDateLabel(date: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${date}T12:00:00Z`));
+  return displayDate(date);
 }
 
 export function planningRangeLabel(from: string, through: string): string {

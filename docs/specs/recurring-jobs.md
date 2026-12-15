@@ -12,17 +12,23 @@ recurrence identity.
 
 ## User experience
 
-- Task creation offers `One-time` and `Recurring` as the primary task types.
-- A `Job` checkbox is available for both types.
+- Task creation offers `Do once` and `Repeat` as the primary task types.
+- A `Schedule a timed session` checkbox is available for both types.
 - A one-time Job may keep its generated title when the title is empty.
 - A recurring Job requires a stable title.
 - Job fields are `startAt`, duration, and completion window.
-- A live recurring Job displays separate `Job` and `Recurring` badges.
+- A live recurring Job displays separate `Timed session` and `Recurring` badges.
 - Completion and Skip have no confirmation or Undo for every recurring task,
   including recurring Jobs.
 
 The legacy `type=job` creation URL remains accepted and opens a one-time task
 with Job enabled.
+
+For From completion, Schedule, Week list and Recurring use **Next start**
+for sessions and **Next due** for ordinary repeats. With Keep start time of
+day enabled, a 09:00–10:00 session due at 10:30 repeats at 09:00 local time
+after the configured number of calendar days. Without it, the hint gives the
+elapsed interval. Only a conditional forecast may show an estimated date.
 
 ## Schedule model
 
@@ -81,7 +87,7 @@ The next occurrence is anchored by `startAt`:
 ## Test matrix
 
 - Create one-time Job with generated title.
-- Create recurring Job with required title and separate Job/Recurring badges.
+- Create recurring Job with required title and separate Timed session/Recurring badges.
 - Reject recurring Job without a title.
 - Scheduled day/week/month renewal anchors to the prior `startAt` and preserves
   duration and completion window, including overdue completion.

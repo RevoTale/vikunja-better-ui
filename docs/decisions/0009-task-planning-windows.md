@@ -554,3 +554,34 @@ and [48-hour example](../specs/task-scheduling-examples.md#повтор-чере
   displayed value; browser checks assert that full name, including the distinction
   between a one-time Deadline and a recurring task or timed session Due date.
 - Scheduling choices and stored Vikunja dates remain unchanged.
+
+### Consistent scheduling controls — 2026-12-15
+
+The user accepted the UI review after switching views moved the controls
+and identical actions appeared to do different things.
+
+- Keep Schedule, date navigation, the view switch and project selection in
+  place across Day, Week and Week list. Show mode-specific options separately.
+  Use the same selected treatment in Recurring and Finish in period.
+- Starting a one-time task from a [selected day](../specs/task-scheduling-examples.md#запланувати-на-вибраний-день)
+  preselects that planning window. A week alone supplies no arbitrary date.
+- Match the New heading and Create action to the current task type and repeat
+  choice. Describe a timed session consistently while keeping the exact generated
+  title visible in the storage preview. Back precedes the form. Cancel sits next
+  to Create or Save changes. See [planning controls](../specs/task-planning-ui-proposal.md).
+- A shift with one target names the field. Only the full editor with multiple
+  dates offers Whole schedule. Existing storage and renewal rules still apply.
+- Long term in More describes tasks without deadlines or due more than seven
+  local days ahead. The week boundary has no bearing on this list.
+- Use the same page and section headings, outline labels, day–month–year
+  dates and configured clock across task views. Keep machine values in
+  diagnostics and URLs. See the [weekly specification](../specs/weekly-ledger.md).
+
+### Shifting a deadline without a time — 2026-12-15
+
+The user confirmed that a sub-day shift starts at the last minute of the
+deadline day. Starting at midnight made a later shift move the effective
+deadline earlier. For 18 December plus one hour, preview 19 December at
+00:59 in the profile timezone. Whole-day shifts retain a calendar date.
+Applying a shift edits the draft. Saving writes the new `due_date`.
+See [Shifting dates](../specs/task-planning-ui-proposal.md#shifting-dates-in-the-draft).

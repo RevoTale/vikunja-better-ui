@@ -8,14 +8,20 @@ export function ListSettingsError({
   sessionError,
   projectError,
   message,
+  onRetry,
 }: {
   taskError: unknown;
   sessionError: unknown;
   projectError: unknown;
   message: string;
+  onRetry: () => void;
 }) {
   if (taskError || !(sessionError || projectError)) return null;
-  return <LoadFailure>{graphQLErrorMessage(sessionError ?? projectError, message)}</LoadFailure>;
+  return (
+    <LoadFailure onRetry={onRetry}>
+      {graphQLErrorMessage(sessionError ?? projectError, message)}
+    </LoadFailure>
+  );
 }
 
 export function ListMessage({ children, tone }: { children: string; tone?: "error" }) {

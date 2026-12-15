@@ -240,7 +240,7 @@ test("planning windows separate active work from today's completions", async ({ 
   await page.goto(`/plan?period=custom&from=${finish}&through=${finish}&project=${emptyProjectID}`);
   await expect(item).toBeVisible();
   await chooseSelectOption(page, "Filter by priority", "High");
-  await expect(page.getByText("No tasks here.", { exact: true })).toBeVisible();
+  await expect(page.getByText("No tasks match these filters.", { exact: true })).toBeVisible();
   await chooseSelectOption(page, "Filter by priority", "All priorities");
   await expect(item).toBeVisible();
   await item.click();

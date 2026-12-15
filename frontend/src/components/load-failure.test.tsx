@@ -9,7 +9,7 @@ describe("load recovery", () => {
 
     expect(markup).toContain('role="alert"');
     expect(markup).toContain("Reload page");
-    expect(markup).not.toContain("Try again");
+    expect(markup).not.toContain("Retry");
   });
 
   it("keeps a lightweight retry before the full reload fallback", () => {
@@ -17,7 +17,7 @@ describe("load recovery", () => {
       <LoadFailure onRetry={() => undefined}>Task could not be loaded.</LoadFailure>,
     );
 
-    expect(markup).toContain("Try again");
+    expect(markup).toContain("Retry");
     expect(markup).toContain("Reload page");
   });
 
