@@ -63,3 +63,28 @@ For example, after changing the endpoint or model, MCP stops before reading
 pending audio and directs the user to Better UI for approval. It can still
 return text already saved on the voice link. The original revision lives in
 the existing `data-voice-provider` attribute.
+
+## 2026-12-15. Microphone access from the iPhone Home Screen
+
+The user opens Better Vikunja from the iPhone Home Screen over trusted HTTPS.
+The app reported a disabled microphone without a permission prompt. The user
+also plans to access the app through WireGuard. Keep HTTPS inside the tunnel.
+
+The previous control opened Web Audio and requested the microphone on pointer
+down. Letting go during the prompt could stop the new stream immediately or
+replace a permission error with a recording error. WebKit recognizes a completed
+[touch gesture](https://webkit.org/blog/13862/the-user-activation-api/) and
+[checks user interaction on retries](https://bugs.webkit.org/show_bug.cgi?id=203362).
+The browser decides whether to show a prompt.
+
+- Use a separate Enable microphone tap on touch devices and in standalone mode.
+  Stop the permission stream immediately. A late grant after cancellation
+  must also stop, with no stored audio, task attachment or comment.
+- Start Web Audio after obtaining a fresh stream on hold. Show Recording only
+  once the recorder is ready. Keep release-to-send for the active gesture.
+  A lost gesture or background interruption must never send a comment.
+- Keep denial, unavailable hardware, insecure transport and recorder startup
+  failures distinguishable. A failure leaves an explicit retry.
+- No new permissions are persisted by the application. No Vikunja fields,
+  attachment rules or transcription consent change. See the
+  [recording checks](../specs/voice-messages.md#evidence).

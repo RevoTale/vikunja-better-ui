@@ -3,6 +3,7 @@ import { Mic, Pause, Play, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SessionDocument, VoiceProviderDocument } from "@/graphql/graphql";
+import { recordingUnavailable } from "./microphone-access";
 import { useVoiceCapture } from "./use-voice-capture";
 import { discardVoice, recoverVoice, type VoiceChunk } from "./voice-draft-storage";
 import { voiceWAV } from "./voice-wav";
@@ -36,10 +37,9 @@ function RecorderControl({
   onRecording,
   onCheckpoint,
 }: VoiceCaptureProps & { scope: string; userId: string }) {
-  const available =
-    typeof AudioWorkletNode === "function" && Boolean(navigator.mediaDevices?.getUserMedia);
+  const unavailable = recordingUnavailable();
   const configuration = useQuery(VoiceProviderDocument, {
-    skip: !available,
+    skip: Boolean(unavailable),
     fetchPolicy: "cache-first",
   });
   const [drafts, setDrafts] = useState<VoiceChunk[][]>([]);
@@ -118,17 +118,15 @@ function RecorderControl({
     <div className="flex flex-wrap items-center gap-2">
       <Microphone
         capture={capture}
-        disabled={Boolean(disabled || sending || !available || configuration.loading)}
+        disabled={Boolean(disabled || sending || unavailable || configuration.loading)}
       />
       <RecoveredRecordings
         drafts={drafts}
-        disabled={Boolean(sending || disabled || capture.recording || configuration.loading)}
+        disabled={Boolean(sending || disabled || capture.busy || configuration.loading)}
         send={send}
       />
       <p className="text-xs text-muted-foreground" role="status">
-        {available
-          ? feedback || (sending ? "Saving voice message…" : "")
-          : "Recording requires HTTPS and microphone access."}
+        {unavailable || feedback || (sending ? "Saving voice message…" : "")}
       </p>
     </div>
   );
@@ -174,6 +172,35 @@ function Microphone({
   capture: ReturnType<typeof useVoiceCapture>;
   disabled: boolean;
 }) {
+  const permissionPress = useRef(false);
+  if (capture.access.required) {
+    return (
+      <Button
+        key="permission"
+        type="button"
+        variant="outline"
+        className="min-h-11"
+        disabled={disabled}
+        onPointerDown={(event) => {
+          permissionPress.current = event.isPrimary && event.button === 0;
+        }}
+        onPointerCancel={() => {
+          permissionPress.current = false;
+        }}
+        onClick={(event) => {
+          // A refused hold can replace the record button before its click arrives.
+          // Keyboard and assistive clicks have no preceding pointer press.
+          if (event.detail !== 0 && !permissionPress.current) return;
+          permissionPress.current = false;
+          if (capture.access.requesting) capture.access.cancel();
+          else void capture.access.enable();
+        }}
+      >
+        <Mic aria-hidden="true" />{" "}
+        {capture.access.requesting ? "Cancel request" : "Enable microphone"}
+      </Button>
+    );
+  }
   const label = capture.recording
     ? capture.locked
       ? "Send voice message"
@@ -182,6 +209,7 @@ function Microphone({
   return (
     <>
       <Button
+        key="record"
         type="button"
         variant="outline"
         size="icon"

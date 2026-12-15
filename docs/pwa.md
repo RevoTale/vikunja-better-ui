@@ -25,6 +25,16 @@ on a non-loopback HTTP address. WireGuard provides the network transport. Better
 UI opens online without a worker and offers a selectable link when automatic
 sharing is unavailable.
 
+## Microphone access
+
+Open the app over trusted HTTPS, including when connected through WireGuard.
+A private HTTP address cannot request the microphone. On the Home Screen,
+tap **Enable microphone** in Discussion or a task description. Allow access
+if prompted. The app closes this first stream immediately. Hold the microphone
+to record after it is ready. If a request stalls, cancel it and retry.
+See [voice messages](specs/voice-messages.md#record-and-save) for recovery
+and the physical iPhone check.
+
 ## Cache without stale tasks
 
 The production build attempts worker registration when the browser exposes the
