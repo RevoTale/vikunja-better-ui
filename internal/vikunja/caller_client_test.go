@@ -13,7 +13,9 @@ func TestCallerClientsShareTransportButNotCredentialsOrMetadata(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		name := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-		_ = json.NewEncoder(w).Encode(User{ID: 1, Username: name})
+		if err := json.NewEncoder(w).Encode(User{ID: 1, Username: name}); err != nil {
+			t.Errorf("encode fixture: %v", err)
+		}
 	}))
 	t.Cleanup(server.Close)
 	base := testClient(t, server.URL, "")

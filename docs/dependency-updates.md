@@ -39,10 +39,15 @@ Renovate extends the RevoTale organization preset, which follows the official
 `config:best-practices` preset. In particular, npm releases must be at least
 three days old before Renovate creates a branch; pnpm independently rejects
 packages newer than one day during a frozen install unless their exact versions
-appear in the workspace exceptions. On 2026-11-29 the owner approved early
-adoption of lucide-react 1.84.0 and TanStack router-plugin 1.170.0. The latter
-requires router-generator 1.169.0, released in the same window. The Dependency
-Dashboard shows updates waiting for either policy. This repository uses only
+appear in the workspace exceptions. On 2026-12-15 the owner approved updating
+all packages including Vite 8.4.3 and @types/react 19.3.4 within that window.
+Only those two exact versions bypass the one-day delay. Remove exceptions
+when they expire on the next refresh. The scoped minimatch 11.0.13 override
+covers the vulnerable version selected by graphql-config 6.0.0. Recheck
+the override with a frozen install, code generation and `pnpm audit` when
+graphql-config changes.
+
+The Dependency Dashboard shows updates waiting for either policy. This repository uses only
 Renovate's built-in Dockerfile, Dev Container, npm, and Go module managers.
 
 Renovate groups runtime updates so Go, Node.js, and pnpm pins change together.

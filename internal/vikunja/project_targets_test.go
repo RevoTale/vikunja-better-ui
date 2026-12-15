@@ -32,9 +32,11 @@ func TestClientProjectsCountsOnlyPersistedProjectsOnEveryPage(t *testing.T) {
 					items = append(items, tc.real[number-1])
 				}
 				w.Header().Set("Content-Type", "application/json")
-				_ = json.NewEncoder(w).Encode(page[Project]{
+				if err := json.NewEncoder(w).Encode(page[Project]{
 					Items: items, Page: number, PerPage: 1, Total: int64(len(tc.real)), TotalPages: int64(len(tc.real)),
-				})
+				}); err != nil {
+					t.Errorf("encode fixture: %v", err)
+				}
 			}))
 			t.Cleanup(server.Close)
 			projects, err := testClient(t, server.URL, "test-token").Projects(t.Context())
@@ -61,9 +63,11 @@ func TestClientProjectsKeepsPaginationAndProjectIDValidation(t *testing.T) {
 			t.Parallel()
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
-				_ = json.NewEncoder(w).Encode(page[Project]{
+				if err := json.NewEncoder(w).Encode(page[Project]{
 					Items: tc.items, Page: 1, PerPage: 1, Total: tc.total, TotalPages: tc.total,
-				})
+				}); err != nil {
+					t.Errorf("encode fixture: %v", err)
+				}
 			}))
 			t.Cleanup(server.Close)
 			_, err := testClient(t, server.URL, "test-token").Projects(t.Context())

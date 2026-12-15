@@ -2,10 +2,8 @@ onlyBuiltDependencies: []
 
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
-  - lucide-react@1.84.0
-  - "@tanstack/router-plugin@1.170.0"
-  - "@tanstack/router-generator@1.169.0"
+  - vite@8.4.3
+  - "@types/react@19.3.4"
 
-peerDependencyRules:
-  allowedVersions:
-    "graphql-config@5.1.6>graphql": "17"
+overrides:
+  "graphql-config@6.0.0>minimatch": "11.0.13"
