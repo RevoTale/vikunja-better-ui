@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createRecurringJob, createTask, expectStatusMessage, login } from "./app-actions";
 import { addCalendarDays, localDate, mondayOfWeek, selectDate } from "./app-calendar";
+import { projectID } from "./app-fixture";
 
 test("schedule keeps the ledger, explains predictions and supports narrow day navigation", async ({
   page,
@@ -110,4 +111,116 @@ test("a skip saved today stays on the original Sunday even with completed work h
   await expect(saved).not.toContainText("✓");
   await saved.click();
   await expect(page.getByText("Due 20:00", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Open task", exact: true }).click();
+  await page.getByRole("link", { name: "Back", exact: true }).click();
+  await expect(page.getByLabel("Hide completed")).toBeChecked();
+  await expect(page.getByRole("button", { name: "Recurring only" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(saved).toHaveAttribute("data-status", "Skipped");
+});
+
+test("Schedule shares the selected date, project and filters and creates a plan only for Day", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await login(page);
+  await page.goto(`/week?view=day&project=${projectID}`);
+  await page.getByRole("button", { name: "Next day" }).click();
+  const tomorrow = addCalendarDays(localDate(), 1);
+  await expect(page).toHaveURL(new RegExp(`week=${tomorrow}`));
+  await page.getByRole("button", { name: "Recurring only" }).click();
+  await page.getByLabel("Hide completed").check();
+  await page.getByLabel("Full hours").check();
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+  });
+  await page.getByRole("button", { name: "Share page" }).click();
+  const link = await page.getByRole("textbox", { name: "Link to share" }).inputValue();
+  expect(Object.fromEntries(new URL(link).searchParams)).toEqual({
+    project: projectID,
+    week: tomorrow,
+    view: "day",
+    recurringOnly: "true",
+    hideCompleted: "true",
+  });
+  await page.goto(link);
+  await expect(page.getByLabel("Hide completed")).toBeChecked();
+  await expect(page.getByLabel("Full hours")).not.toBeChecked();
+  const newTask = page.getByRole("link", { name: "New task", exact: true });
+  await newTask.click();
+  await expect(page.locator('input[name="planningStartsOn"]')).toHaveValue(tomorrow);
+  await expect(page.locator('input[name="planningEndsOn"]')).toHaveValue(tomorrow);
+  await expect(page.locator('input[name="dueDate"]')).toHaveValue("");
+  await page.getByRole("link", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: "Week", exact: true }).click();
+  await expect(page).toHaveURL(/view=schedule/);
+  await newTask.click();
+  await expect(page.locator('input[name="planningEndsOn"]')).toHaveValue("");
+  await page.getByRole("link", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await expect(page).not.toHaveURL(/week=\d/);
+  await expect(page.getByLabel("Hide completed")).toBeChecked();
+  await page.getByLabel("Hide completed").uncheck();
+  await page.getByRole("button", { name: "All tasks", exact: true }).click();
+  await expect(page).not.toHaveURL(/recurringOnly|hideCompleted/);
+});
+
+test("Schedule and daily task lists retry a failed read without a page reload", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await login(page);
+  const tomorrow = addCalendarDays(localDate(), 1);
+  for (const [path, operation, success] of [
+    [`/week?view=day&week=${tomorrow}`, "Week", ".sc-dates button:first-child"],
+    [`/today?date=${tomorrow}`, "Day", '[data-slot="week-day"]'],
+  ] as const) {
+    let reads = 0;
+    await page.route("**/graphql", (route) => {
+      if (route.request().postDataJSON().operationName === operation) {
+        reads++;
+        if (reads === 1) return route.abort("failed");
+      }
+      return route.continue();
+    });
+    await page.goto(path);
+    const retry = page.getByRole("button", { name: "Retry", exact: true });
+    await expect(retry).toBeVisible();
+    await page.evaluate(() => {
+      document.documentElement.dataset["beforeRetry"] = "1";
+    });
+    await retry.click();
+    await expect(page.locator(success)).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-before-retry", "1");
+    expect(reads).toBe(2);
+    await page.unrouteAll({ behavior: "wait" });
+  }
+});
+
+test("mobile day arrows stay on one row and completion periods use two equal rows", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/login?returnTo=%2Ftoday");
+  await login(page);
+  const arrows = page.getByRole("navigation", { name: "Day navigation" }).getByRole("button");
+  await expect(arrows).toHaveCount(3);
+  const positions = await arrows.evaluateAll((buttons) =>
+    buttons.map((b) => b.getBoundingClientRect().top),
+  );
+  expect(new Set(positions).size).toBe(1);
+  await page.goto("/plan?period=month");
+  const periods = page.getByRole("group", { name: "Completion period" }).getByRole("button");
+  await expect(periods).toHaveCount(4);
+  const rows = await periods.evaluateAll((buttons) =>
+    buttons.map((b) => b.getBoundingClientRect().top),
+  );
+  expect(rows[0]).toBe(rows[1]);
+  expect(rows[2]).toBe(rows[3]);
+  expect(rows[1]).not.toBe(rows[2]);
+  await periods.last().click();
+  await expect(periods.last()).toHaveAttribute("aria-pressed", "true");
 });

@@ -2,6 +2,19 @@ import { describe, expect, it } from "vitest";
 import { creationContext, creationContextFromReturnTo } from "./creation-context";
 
 describe("creation context from active filters", () => {
+  it("plans only for an explicitly selected Schedule day", () => {
+    const query = "?project=7&week=2026-12-16&recurringOnly=true&hideCompleted=true";
+    expect(creationContext("/week", `${query}&view=day`)).toEqual({
+      project: "7",
+      date: "2026-12-16",
+    });
+    for (const view of ["schedule", "list"]) {
+      expect(creationContext("/week", `${query}&view=${view}`)).toEqual({ project: "7" });
+    }
+    expect(creationContext("/week", "?view=day")).toEqual({});
+    expect(creationContext("/week", "?view=day&week=2026-02-29")).toEqual({});
+  });
+
   it("preserves daily footer filters without leaking them into weekly creation", () => {
     expect(
       creationContextFromReturnTo("/today?project=7&label=9&priority=UNSET&date=2026-10-18"),

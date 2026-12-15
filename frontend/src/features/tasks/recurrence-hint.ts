@@ -1,8 +1,11 @@
+import type { TaskKind } from "@/graphql/graphql";
 import { displayTime } from "@/lib/time-format";
 
 type RecurrenceUnit = "DAY" | "WEEK" | "MONTH";
 
 type RecurrenceHintTask = {
+  kind: TaskKind;
+  startAt: string | null;
   dueAt: string | null;
   hasDueTime: boolean;
   timezone: string;
@@ -18,14 +21,19 @@ export function recurrenceHint(task: RecurrenceHintTask, use12HourTime = false):
   const rule = task.recurrenceRule;
   if (rule?.mode !== "FROM_COMPLETION") return null;
 
-  if (task.hasDueTime && rule.keepDueTime && task.dueAt) {
-    return `Next: ${quantity(rule.interval, `calendar ${unitName(rule.unit)}`)} after completion at ${displayTime(new Date(task.dueAt), task.timezone, use12HourTime)}.`;
+  const session = task.kind === "JOB";
+  const next = session ? "Next start" : "Next due";
+  const anchor = session ? task.startAt : task.dueAt;
+  const timed = session || task.hasDueTime;
+  if (timed && rule.keepDueTime) {
+    if (!anchor) return null;
+    return `${next}: ${quantity(rule.interval, `calendar ${unitName(rule.unit)}`)} after completion at ${displayTime(new Date(anchor), task.timezone, use12HourTime)}.`;
   }
-  if (task.hasDueTime) {
+  if (timed) {
     const hours = rule.interval * (rule.unit === "WEEK" ? 168 : 24);
-    return `Next: exactly ${quantity(hours, "hour")} after completion.`;
+    return `${next}: exactly ${quantity(hours, "hour")} after completion.`;
   }
-  return `Next: ${quantity(rule.interval, unitName(rule.unit))} after completion.`;
+  return `${next}: ${quantity(rule.interval, unitName(rule.unit))} after completion.`;
 }
 
 function unitName(unit: RecurrenceUnit): string {

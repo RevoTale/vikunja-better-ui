@@ -118,3 +118,12 @@ more harmful second renewal.
   application read because no parallel application state exists.
 - Marker creation and attachment can partially fail, so recurring repair must
   carry and verify the intended outcome.
+
+## Display recorded outcomes — 2026-12-15
+
+The user reported that a skipped occurrence looked completed in Discussion.
+The same snapshot must read **Skipped** in History, Properties and Discussion.
+Check `completionOutcome` before `isDone`. Label `doneAt` **Skipped at** for
+a skip and **Completed at** for a completion. Preserve **Overdue** for open,
+overdue tasks. The existing snapshot labels and writes stay unchanged.
+See [Discussion](../specs/task-discussion.md).

@@ -1,6 +1,12 @@
 import { parseProject } from "./list-search";
 
-export type WeekSearch = { project: string; week?: string; view?: "schedule" | "day" | "list" };
+export type WeekSearch = {
+  project: string;
+  week?: string;
+  view?: "schedule" | "day" | "list";
+  recurringOnly?: true;
+  hideCompleted?: true;
+};
 
 export function parseWeekSearch(search: Record<string, unknown>): WeekSearch {
   const project = parseProject(search["project"]);
@@ -8,6 +14,9 @@ export function parseWeekSearch(search: Record<string, unknown>): WeekSearch {
   const view = search["view"];
   const result: WeekSearch = week ? { project, week } : { project };
   if (view === "schedule" || view === "list" || view === "day") result.view = view;
+  for (const key of ["recurringOnly", "hideCompleted"] as const) {
+    if (search[key] === true || search[key] === "true") result[key] = true;
+  }
   return result;
 }
 

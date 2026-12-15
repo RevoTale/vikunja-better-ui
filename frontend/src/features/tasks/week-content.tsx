@@ -1,4 +1,3 @@
-import { LoadFailure } from "@/components/load-failure";
 import type { WeekQuery } from "@/graphql/graphql";
 import { IssueList } from "./list-state";
 import { TaskListLoading } from "./task-list-loading";
@@ -8,7 +7,6 @@ import { WeekDaySection } from "./week-day-section";
 
 type WeekContentProps = {
   dataLoaded: boolean;
-  error: unknown;
   loading: boolean;
   week: WeekQuery["week"] | undefined;
   returnTo: string;
@@ -20,7 +18,6 @@ type WeekContentProps = {
 
 export function WeekContent({
   dataLoaded,
-  error,
   loading,
   week,
   returnTo,
@@ -30,9 +27,6 @@ export function WeekContent({
   createProjectID,
 }: WeekContentProps) {
   if (loading && !dataLoaded) return <TaskListLoading />;
-  if (error && !week) {
-    return <LoadFailure>Week tasks could not be loaded. Try refreshing this page.</LoadFailure>;
-  }
   if (!week?.isComplete) return <IssueList issues={week?.issues ?? []} />;
 
   const currentWeek = today ? groupCurrentWeekDays(week.days, today) : undefined;

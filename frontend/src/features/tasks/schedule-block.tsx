@@ -82,9 +82,7 @@ function ScheduleDetails({
   const { task, status, color, symbol } = block;
   const twelve = useTwelveHourTime();
   const forecast = status === "Conditional" || status === "Computed";
-  const hint =
-    !forecast &&
-    recurrenceHint(task.kind === "JOB" ? { ...task, dueAt: task.startAt } : task, twelve);
+  const hint = !forecast && recurrenceHint(task, twelve);
   return (
     <>
       <PopoverTitle className="wrap-anywhere">{task.title}</PopoverTitle>

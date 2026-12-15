@@ -1,4 +1,5 @@
 import type { TaskKind } from "@/graphql/graphql";
+import { displayInstantDate } from "@/lib/display-date";
 import { displayTime as formatTime } from "@/lib/time-format";
 import { localTaskDate, planningRangeLabel } from "./planning-dates";
 import { planningSchedule, type ScheduleContext } from "./planning-schedule";
@@ -98,9 +99,5 @@ function jobInterval(task: ScheduleTask, use12HourTime: boolean): string | null 
 }
 
 function formatDate(value: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    day: "2-digit",
-    month: "short",
-  }).format(value);
+  return displayInstantDate(value, timeZone, "short");
 }

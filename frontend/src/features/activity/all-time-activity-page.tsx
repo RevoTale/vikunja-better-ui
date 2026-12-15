@@ -1,51 +1,18 @@
-import { Link } from "@tanstack/react-router";
-import { BrandMark } from "@/components/brand-mark";
 import { LoadingPlaceholder } from "@/components/loading-placeholder";
 import { Button } from "@/components/ui/button";
 import { activityChartLayout } from "./activity-charts";
+import { ActivityLayout, ActivitySnapshotTime } from "./activity-layout";
 import { activityOnTimeLayout } from "./activity-on-time-chart";
-import {
-  type AllTimeActivityView,
-  activityDataStatus,
-  activitySubtitle,
-} from "./activity-view-model";
+import { type AllTimeActivityView, activityDataStatus } from "./activity-view-model";
 import { AllTimeActivityCharts } from "./all-time-activity-charts";
-import { readPublicAvailability } from "./public-activity-client";
-import { PublicPageFooter } from "./public-page-footer";
 import { type ActivitySource, useAllTimeActivitySource } from "./use-activity-source";
 
 export function AllTimeActivityPage() {
   const source = useAllTimeActivitySource();
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
-      <header className="flex items-center gap-3">
-        <BrandMark className="size-9" />
-        <div>
-          <h1 className="font-serif text-2xl font-semibold">All-time activity</h1>
-          <p role="status" className="text-sm text-muted-foreground">
-            {activitySubtitle(source, "Weekly history")}
-          </p>
-        </div>
-      </header>
-      <AllTimeNavigation authenticated={source.authenticated} />
+    <ActivityLayout source={source} allTime>
       <AllTimeBody source={source} />
-    </main>
-  );
-}
-
-function AllTimeNavigation({ authenticated }: { authenticated: boolean }) {
-  const availability = readPublicAvailability();
-  return (
-    <nav aria-label="Activity navigation" className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-      <Link to={authenticated ? "/more" : "/"} className="underline underline-offset-4">
-        {authenticated ? "Back to app" : "About Better Vikunja"}
-      </Link>
-      {authenticated || availability?.activityEnabled ? (
-        <Link to="/activity" className="underline underline-offset-4">
-          Last 14 days
-        </Link>
-      ) : null}
-    </nav>
+    </ActivityLayout>
   );
 }
 
@@ -86,15 +53,13 @@ function AllTimeBody({ source }: { source: ActivitySource<AllTimeActivityView> }
           {activityDataStatus(valueSource, updating || error)}
           {valueSource === "public" ? " Reload after expiry for newer data." : ""}
         </p>
+        <ActivitySnapshotTime generatedAt={activity.generatedAt} timezone={activity.timezone} />
         <p>
-          Snapshot: <time dateTime={activity.generatedAt}>{activity.generatedAt}</time>
-        </p>
-        <p>
-          Anonymous completion facts only. Skips and unfinished tasks are excluded. Deleted tasks
-          and missing recurrence history cannot be recovered.
+          {valueSource === "public" && "Anonymous completion facts only. "}
+          Skips and unfinished tasks are excluded. Deleted tasks and missing recurrence history
+          cannot be recovered.
         </p>
       </footer>
-      <PublicPageFooter />
     </>
   );
 }

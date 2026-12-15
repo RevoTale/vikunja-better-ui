@@ -55,7 +55,7 @@ const sections = [
       {
         to: "/unscheduled",
         label: "Long term",
-        description: "Tasks due after this week and tasks without a deadline.",
+        description: "Tasks due more than seven days from now or with no deadline.",
         icon: TimerOff,
       },
     ],
@@ -89,7 +89,7 @@ export function MorePage() {
   return (
     <section className="mx-auto max-w-3xl space-y-5">
       <header>
-        <h1 className="font-serif text-2xl font-semibold">More</h1>
+        <h1 className="page-title">More</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Focused task views and activity insights.
         </p>
@@ -97,6 +97,11 @@ export function MorePage() {
       <MoreViews />
     </section>
   );
+}
+
+// The cached public HTML lacks the private document's CSP nonce and media rules.
+export function needsPrivateDocument() {
+  return typeof document !== "undefined" && !!document.getElementById("public-page-config");
 }
 
 export function MoreViews({ sidebar = false }: { sidebar?: boolean }) {
@@ -117,6 +122,9 @@ export function MoreViews({ sidebar = false }: { sidebar?: boolean }) {
                 <Link
                   key={label}
                   to={to}
+                  reloadDocument={
+                    to !== "/activity" && to !== "/all-time-activity" && needsPrivateDocument()
+                  }
                   {...view}
                   aria-current={active ? "page" : undefined}
                   className={

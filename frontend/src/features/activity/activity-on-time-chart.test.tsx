@@ -18,7 +18,8 @@ describe("ActivityOnTimeChart", () => {
     expect(html.match(/<polyline/g)).toHaveLength(1);
     expect(html.match(/<circle/g)).toHaveLength(3);
     expect(html).toContain("50%");
-    expect(html).toContain("2026-10-14: No data");
+    expect(html).toContain("14 Oct 2026: No data");
+    expect(html).toMatch(/datetime="2026-10-14"/i);
   });
 
   it("uses the combined sample instead of averaging daily percentages", () => {
@@ -66,14 +67,9 @@ describe("ActivityOnTimeChart", () => {
       />,
     );
     expect(html).toContain('cx="372"');
-    expect(html).toContain("2026-12-28 – 2027-01-03");
-    const formatter = new Intl.DateTimeFormat(undefined, {
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    });
-    expect(html).toContain(formatter.format(new Date("2026-12-28T00:00:00Z")));
-    expect(html).toContain(formatter.format(new Date("2027-01-03T00:00:00Z")));
+    expect(html).toContain("28 Dec 2026 – 3 Jan 2027");
+    expect(html).toContain(">28 Dec</tspan>");
+    expect(html).toContain(">– 3 Jan</tspan>");
     expect(html).toContain("Latest week is partial");
   });
 });

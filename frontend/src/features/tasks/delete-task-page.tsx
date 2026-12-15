@@ -15,7 +15,9 @@ export function DeleteTaskPage({ taskId, returnTo }: { taskId: string; returnTo:
   const navigate = useNavigate();
   const client = useApolloClient();
   const { data: sessionData, error: sessionError } = useQuery(SessionDocument);
-  const { data, loading, error } = useQuery(TaskDetailsDocument, { variables: { id: taskId } });
+  const { data, loading, error, refetch } = useQuery(TaskDetailsDocument, {
+    variables: { id: taskId },
+  });
   const [deleteTask, deleteState] = useMutation(DeleteTaskDocument);
   const [mutationError, setMutationError] = useState("");
   const task = data?.task;
@@ -61,7 +63,11 @@ export function DeleteTaskPage({ taskId, returnTo }: { taskId: string; returnTo:
 
   if (loading && !data) return <p>Loading task…</p>;
   if (error || !task)
-    return <LoadFailure>{graphQLErrorMessage(error, "Task could not be loaded.")}</LoadFailure>;
+    return (
+      <LoadFailure onRetry={() => void refetch().catch(() => undefined)}>
+        {graphQLErrorMessage(error, "Task could not be loaded.")}
+      </LoadFailure>
+    );
 
   const canDelete = taskDetailActionPolicy(task).canDelete;
   return (
@@ -77,7 +83,9 @@ export function DeleteTaskPage({ taskId, returnTo }: { taskId: string; returnTo:
       <Card>
         <CardHeader>
           <CardTitle>
-            <h1>{canDelete ? `Delete ${task.title}?` : "This task cannot be deleted"}</h1>
+            <h1 className="page-title">
+              {canDelete ? `Delete ${task.title}?` : "This task cannot be deleted"}
+            </h1>
           </CardTitle>
         </CardHeader>
         <CardContent>

@@ -16,12 +16,14 @@ export function PlanningPage({
   search: PlanningSearch;
   setSearch: (next: PlanningSearch) => void;
 }) {
-  const { data, error } = useQuery(SessionDocument);
+  const { data, error, refetch } = useQuery(SessionDocument);
   const user = data?.session.vikunjaUser;
   const today = useCalendarToday(user?.timezone);
   if (!user || !today)
     return error ? (
-      <LoadFailure>Planning settings could not be loaded. Refresh the page.</LoadFailure>
+      <LoadFailure onRetry={() => void refetch().catch(() => undefined)}>
+        Planning settings could not be loaded.
+      </LoadFailure>
     ) : (
       <TaskListLoading />
     );
@@ -39,7 +41,7 @@ export function PlanningPage({
   if (!valid)
     return (
       <section className="mx-auto w-full max-w-5xl">
-        <h1 className="font-serif text-3xl font-semibold">Finish in period</h1>
+        <h1 className="page-title">Finish in period</h1>
         {navigation}
         <p role="alert" className="mt-4 text-sm text-destructive">
           Choose both dates, with Through on or after From.

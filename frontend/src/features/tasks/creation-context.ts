@@ -8,7 +8,7 @@ export function creationContext(pathname: string, search: string) {
   const label = ["/today", "/unscheduled", "/active", "/plan", "/recurring"].includes(pathname)
     ? creationProjectID(parameters.get("label"))
     : undefined;
-  const date = pathname === "/today" ? creationDate(parameters.get("date")) : undefined;
+  const date = selectedDay(pathname, parameters);
   const priority = ["/today", "/unscheduled", "/jobs", "/active", "/plan", "/recurring"].includes(
     pathname,
   )
@@ -20,6 +20,13 @@ export function creationContext(pathname: string, search: string) {
     ...(date ? { date } : {}),
     ...(priority ? { priority } : {}),
   };
+}
+
+function selectedDay(pathname: string, parameters: URLSearchParams) {
+  if (pathname === "/today") return creationDate(parameters.get("date"));
+  if (pathname === "/week" && parameters.get("view") === "day")
+    return creationDate(parameters.get("week"));
+  return undefined;
 }
 
 export function creationContextFromReturnTo(returnTo: string) {

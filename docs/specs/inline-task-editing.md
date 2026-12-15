@@ -35,6 +35,12 @@ rich formatting remain. On desktop Properties occupies a separate side column;
 on phones content comes first, then Properties, Relationships and Discussion. Group schedule
 fields separately, preserve editable empty values and match the loading skeleton.
 
+The full editor keeps **Back to task** above its heading while loading.
+Once loaded, **Cancel** sits with **Save changes**, directly below it on a
+phone. Both exit links return to the task without applying the draft and
+preserve the original list destination. [New task and full Edit](task-planning-ui-proposal.md)
+use the same section headings and outlined task labels.
+
 The separate Discussion page remains reachable from the Discussion heading.
 Recurring tasks explain that discussion belongs to the whole series. Completed
 details explain read-only fields without disabling the discussion itself.

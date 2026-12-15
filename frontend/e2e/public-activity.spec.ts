@@ -15,11 +15,20 @@ test("public activity supports anonymous fixed aggregates without task access", 
   page,
 }) => {
   const errors: string[] = [];
+  const privateReads: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() !== "POST" || !request.url().endsWith("/graphql")) return;
+    const { operationName } = request.postDataJSON() as { operationName: string };
+    if (operationName !== "AuthSession") privateReads.push(operationName);
+  });
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/activity");
   await expect(page.getByRole("heading", { name: "Activity", exact: true })).toBeVisible();
   await expect(page.getByText("Public activity · Last 14 days")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Completed by priority" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "About Better Vikunja" })).toBeVisible();
+  expect(privateReads).toEqual([]);
   const days = page.getByRole("list", { name: "Daily completions" }).getByRole("listitem");
   await expect(days).toHaveCount(14);
   const firstBox = await days.nth(0).boundingBox();
@@ -107,6 +116,7 @@ test("public activity identifies the cached snapshot until private data arrives"
   await login(page);
   await page.goto("/activity");
   await expect(page.getByText("Public snapshot · Loading yours…")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
   await expect(
     page.getByText("Public snapshot cached for 1 hour.", { exact: false }),
   ).toBeVisible();
@@ -119,6 +129,22 @@ test("public activity identifies the cached snapshot until private data arrives"
   const refreshed = await chart.boundingBox();
   expect(refreshed?.x).toBe(initial?.x);
   expect(refreshed?.y).toBe(initial?.y);
+});
+
+test("signed-in activity opens a private document for task drafts and returns to the chart", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await login(page);
+  await page.goto("/activity");
+  await expect(page.locator("#public-page-config")).toHaveCount(1);
+  await page.getByRole("link", { name: "New task", exact: true }).click();
+  await expect(page.getByLabel("Title", { exact: true })).toBeEditable();
+  await expect(page.locator("#public-page-config")).toHaveCount(0);
+  await expect(page.locator('meta[name="csp-nonce"]')).toHaveCount(1);
+  await page.getByRole("link", { name: "Cancel", exact: true }).click();
+  await expect(page).toHaveURL(/\/activity$/);
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
 });
 
 test("a profile-only token sees a permission error on both personal activity views", async ({

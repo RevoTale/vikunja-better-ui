@@ -53,7 +53,7 @@ test("task labels support create, deselect, edit and inclusion filtering", async
   await expect(
     page.getByRole("link", { name: "Task with ordinary label", exact: true }),
   ).toHaveCount(0);
-  await expect(page.getByText("No tasks here.")).toBeVisible();
+  await expect(page.getByText("No tasks match these filters.")).toBeVisible();
   await page.goto("/today");
   await page.getByRole("combobox", { name: "Filter by label" }).click();
   await page.getByRole("option", { name: "focus", exact: true }).click();

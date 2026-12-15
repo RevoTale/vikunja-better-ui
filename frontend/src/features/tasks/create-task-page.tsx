@@ -1,7 +1,6 @@
 import { useQuery } from "@apollo/client/react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { FieldError } from "@/components/ui/field";
 import {
   ProjectsDocument,
   SessionDocument,
@@ -10,16 +9,10 @@ import {
 } from "@/graphql/graphql";
 import { CreateTaskForm } from "./create-task-form";
 import { CreationLabelWarningPanel, CreationRepairPanel } from "./creation-outcome";
-import { taskTypeLabel } from "./creation-type";
 import { DraftImagesContext } from "./description-images";
 import { defaultJobStart } from "./job-title";
 import { currentDateInTimeZone } from "./local-date-time";
-import { TaskBackLink } from "./task-back-link";
-import {
-  type CreationBaseType,
-  type CreationType,
-  hasTaskFormErrors,
-} from "./task-form-validation";
+import type { CreationBaseType, CreationType } from "./task-form-validation";
 import { isInternalTaskLabel } from "./task-label-options";
 import { useCreatedDescription } from "./use-created-description";
 import { useCreatedTaskResult } from "./use-created-task-result";
@@ -71,23 +64,12 @@ export function CreateTaskPage({
 
   return (
     <section className="mx-auto max-w-2xl">
-      <TaskBackLink returnTo={returnTo} className="mb-4" />
-      <h1 className="font-serif text-3xl font-semibold">New {taskTypeLabel(baseType)}</h1>
-      {error ? (
-        <div
-          className="mt-5 rounded-md border border-destructive/40 bg-destructive/5 p-3"
-          role="alert"
-        >
-          <FieldError>{error}</FieldError>
-        </div>
-      ) : null}
-      <p className="min-h-5 text-sm text-destructive" role="status">
-        {hasTaskFormErrors(fieldErrors) ? "Check the highlighted fields below." : ""}
-      </p>
       <DraftImagesContext.Provider value={images.files}>
         <CreateTaskForm
           key={`${initialDate ?? ""}:${initialProjectID ?? ""}:${initialLabelID ?? ""}:${initialPriority ?? ""}`}
           type={baseType}
+          returnTo={returnTo}
+          error={error}
           onFrequencyChange={(recurring) => {
             setError("");
             setFieldErrors({});
@@ -116,16 +98,19 @@ function useCreationSettings(
     data: sessionData,
     loading: sessionLoading,
     error: sessionError,
+    refetch: retrySession,
   } = useQuery(SessionDocument);
   const {
     data: projectData,
     loading: projectsLoading,
     error: projectsError,
+    refetch: retryProjects,
   } = useQuery(ProjectsDocument);
   const {
     data: labelsData,
     loading: labelsLoading,
     error: labelsError,
+    refetch: retryLabels,
   } = useQuery(TaskLabelsDocument, {
     skip: !initialLabelID,
     fetchPolicy: "cache-and-network",
@@ -152,7 +137,13 @@ function useCreationSettings(
     defaultProject,
     csrfToken: sessionData?.session.csrfToken,
     settingsLoading: sessionLoading || projectsLoading,
-    settingsError: sessionError ?? projectsError,
+    settingsError: sessionError ?? projectsError ?? labelsError,
+    initialLabelsFailed: Boolean(initialLabelID && labelsError && !labelsData),
+    onRetry: () => {
+      if (sessionError) void retrySession().catch(() => undefined);
+      if (projectsError) void retryProjects().catch(() => undefined);
+      if (initialLabelID && labelsError) void retryLabels().catch(() => undefined);
+    },
     initialLabels,
     initialLabelsLoading: Boolean(initialLabelID && labelsLoading && !labelsData && !labelsError),
   };
@@ -161,7 +152,7 @@ function useCreationSettings(
 function DescriptionProgress({ images }: { images: ReturnType<typeof useCreatedDescription> }) {
   return (
     <section>
-      <h1>Task created</h1>
+      <h1 className="page-title">Task created</h1>
       <a href={`/tasks/${images.taskId}`} target="_blank" rel="noreferrer">
         Open task #{images.taskId}
       </a>

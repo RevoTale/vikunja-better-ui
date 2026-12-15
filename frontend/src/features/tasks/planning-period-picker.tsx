@@ -1,8 +1,8 @@
-import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { DatePickerField } from "./date-picker-field";
 import { type PlanningPeriod, planningRangeLabel } from "./planning-dates";
 import type { PlanningSearch } from "./planning-search";
+import { SegmentedControl } from "./segmented-control";
 
 export function PlanningPeriodPicker({
   search,
@@ -17,33 +17,26 @@ export function PlanningPeriodPicker({
 }) {
   return (
     <div className="mt-4 grid gap-3">
-      <fieldset className="flex flex-wrap gap-2" aria-label="Completion period">
-        {(
-          [
-            ["week", "This week"],
-            ["month", "This month"],
-            ["year", "This year"],
-            ["custom", "Custom"],
-          ] as const
-        ).map(([value, label]) => (
-          <Button
-            key={value}
-            variant={search.period === value ? "secondary" : "outline"}
-            aria-pressed={search.period === value}
-            onClick={() => {
-              const { from: _from, through: _through, ...filters } = search;
-              onChange({
-                ...filters,
-                period: value,
-                ...(value === "custom" ? period : {}),
-                page: 1,
-              });
-            }}
-          >
-            {label}
-          </Button>
-        ))}
-      </fieldset>
+      <SegmentedControl<PlanningSearch["period"]>
+        label="Completion period"
+        className="grid grid-cols-2 min-[460px]:flex min-[460px]:w-fit"
+        value={search.period}
+        options={[
+          ["week", "This week"],
+          ["month", "This month"],
+          ["year", "This year"],
+          ["custom", "Custom"],
+        ]}
+        onChange={(value) => {
+          const { from: _from, through: _through, ...filters } = search;
+          onChange({
+            ...filters,
+            period: value,
+            ...(value === "custom" ? period : {}),
+            page: 1,
+          });
+        }}
+      />
       {search.period === "custom" ? (
         <div className="grid max-w-lg gap-3 sm:grid-cols-2">
           {(

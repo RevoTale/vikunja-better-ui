@@ -12,7 +12,7 @@ export function InlineEditorActions({
   saveDisabled?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2 [&>button]:min-h-11">
       <Button
         type="submit"
         size="sm"
@@ -22,7 +22,7 @@ export function InlineEditorActions({
       </Button>
       <Button
         type="button"
-        variant="ghost"
+        variant="outline"
         size="sm"
         disabled={editor.pending || disabled}
         onClick={editor.cancel}

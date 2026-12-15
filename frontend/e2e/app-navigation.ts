@@ -58,7 +58,7 @@ test("login restores the requested route and core navigation is accessible", asy
   await expectBrandTimezone(page);
   await page.getByRole("link", { name: "New timed session" }).click();
   await expect(page).toHaveURL(/\/tasks\/new\?type=job/);
-  await expect(page.getByRole("heading", { name: "New one-time task" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New timed session" })).toBeVisible();
   await expect(page.getByLabel("Schedule a timed session", { exact: true })).toBeChecked();
   await expect(page.getByLabel("Title (optional)")).toBeFocused();
   await expect(datePickerButton(page, "Start date")).toBeVisible();

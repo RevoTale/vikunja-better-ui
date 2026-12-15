@@ -23,8 +23,10 @@ import "./discussion.css";
 export function DiscussionThread({
   taskId,
   linkedCommentId,
+  embedded = false,
 }: {
   taskId: string;
+  embedded?: boolean;
   linkedCommentId?: string | undefined;
 }) {
   const { session, comments, access, list, page, setPage, order, setOrder, refresh } =
@@ -32,6 +34,7 @@ export function DiscussionThread({
   const [reply, setReply] = useState<{ quote: string } | null>(null);
   const navigation = useReplyNavigation(linkedCommentId, Boolean(list));
   const current = navigation.current;
+  const ComposerTitle = embedded ? "h3" : "h2";
 
   function startReply(comment: DiscussionCommentFragment) {
     setReply({ quote: replyQuote(comment.id, comment.bodyHtml) });
@@ -96,7 +99,9 @@ export function DiscussionThread({
         }}
       />
       <section id="discussion-composer" className="scroll-mt-28 space-y-3 pb-6">
-        <h2 className="text-lg font-semibold">Add a comment</h2>
+        <ComposerTitle className={embedded ? "text-sm font-semibold" : "section-title"}>
+          Add a comment
+        </ComposerTitle>
         {access ? (
           <CommentComposer
             key={`${taskId}:${access.authorId}`}

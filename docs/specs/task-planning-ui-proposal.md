@@ -49,14 +49,28 @@ the completion instant. Better UI derives the next local start from the final
 due day, including after a late completion or Skip. A checked repair must not
 renew the task twice. [Upstream renewal implementation](https://github.com/go-vikunja/vikunja/blob/v2.7.0/pkg/models/tasks.go#L1710-L1877)
 
+The creation heading and the Create button follow the current draft. **Do once**
+with **Schedule a timed session** shows **New timed session** and **Create timed session**.
+Switching to **Repeat** changes both to a recurring timed session and keeps the
+typed title. The optional one-time title hint uses the configured clock. When the
+title is blank, **Preview Vikunja fields** shows the exact generated value,
+for example `Job 16-12-2026 - 09:00`. Existing titles are unchanged.
+
 New task and full Edit share three sections. **Task** contains the title
 and an **Add description** disclosure, then project, priority and **Schedule a timed session**. An existing description opens on
 edit. Frequency stays above the sections, as in main. **Plan** contains dates, timed session fields and
 schedule adjustments. Each section has its own paper-colored surface in both themes.
 The small info button beside each section title opens its explanation.
-**Labels** shows selected labels as chips. **Add or create labels** or **Edit or create labels**
+**Labels** shows selected labels with the same outline as in task lists and
+Properties. **Add or create labels** or **Edit or create labels**
 opens the picker. Typing a name offers to create that label or select an
-existing match. Save is available below the sections.
+existing match.
+
+**Back** on New task returns to the originating view. **Back to task** on Edit
+returns to the saved task. **Cancel** follows the same path from the bottom
+of each form, beside Create or **Save changes** on wide screens and directly
+below it on phones. If the initial settings read fails, **Retry** requests
+the missing settings without submitting the form.
 
 At the bottom of New task and full Edit, **Preview Vikunja fields** reads the current draft
 without saving. It shows the date boundaries, deadline, recurrence values,
@@ -73,7 +87,10 @@ An ordinary label such as `1h` can record estimated effort separately.
 the supported one-month scheduled cycle. A sentence previews the rule.
 **Schedule a timed session** adds a start time, duration and completion window.
 
-Full Edit keeps the main Start, End and Due date/time controls directly visible. Inline Planning preserves clock times while changing dates. Save applies the draft; Cancel discards it. Full Edit and inline Type share the **Do once / Repeat** choice.
+Full Edit shows **Available from**, **Planned finish** and **Deadline** for
+one-time tasks and **Start**, **End** and **Due** for timed sessions or repeats.
+Inline Planning preserves clock times while changing dates. Save applies the
+draft. Cancel discards it. Full Edit and inline Type share the **Do once / Repeat** choice.
 A day selected in the weekly ledger or day navigation initializes a one-day
 plan. The optional Deadline has its own control.
 
@@ -83,8 +100,26 @@ day from November 1 through 30. Its two-hour estimate can go in the description.
 A deadline may be on or after the planned finish day and retains its exact
 time. Editing another property preserves existing timestamp precision, even
 when an imported task starts and finishes within the same minute.
-In the full editor, set exact Start/End times directly. **Shift schedule** can also move a deadline-only task. Moving
-the deadline before the planned finish day displays an error before saving.
+Moving the deadline before the planned finish day displays an error before saving.
+
+### Shifting dates in the draft
+
+New task offers **Shift deadline** for a one-time task with a deadline,
+**Shift first due date** for a flexible repeat or **Shift start** for a timed
+session. The first two leave the selected availability dates in place.
+For timed sessions, duration and extra time still determine the end and due time.
+
+For a deadline without a time, a whole number of days moves the calendar
+date and keeps the time empty. Any other offset starts at 23:59 in the
+profile timezone and yields a timed deadline at minute precision.
+[ADR-009](../decisions/0009-task-planning-windows.md#shifting-a-deadline-without-a-time--2026-12-15)
+records the boundary.
+
+Full Edit names the single date when only one is available. For two or more
+dates, **Shift schedule** lets you select **Whole schedule** or one field by
+its displayed name. The preview uses the same names. **Apply shift to fields**
+changes the draft and clears the shift amount. Use Create or **Save changes**
+to write the result. See the [deadline example](task-scheduling-examples.md#перенести-лише-дедлайн-на-годину).
 
 ## Finding work
 

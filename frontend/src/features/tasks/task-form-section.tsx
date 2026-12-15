@@ -23,7 +23,7 @@ export function TaskFormSection({
       className="min-w-0 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-5"
     >
       <div className="flex items-center gap-1">
-        <h2 id={id} className="text-sm font-semibold">
+        <h2 id={id} className="section-title">
           {title}
         </h2>
         <Popover>

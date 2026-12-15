@@ -9,7 +9,16 @@ creation memory is read or written. Discussion draft recovery is unaffected.
 Manual per-field reuse from Vikunja is described in
 [the replacement specification](../specs/task-value-reuse.md); it never applies
 values automatically.
-The remainder of this ADR records the former design, not current behavior.
+The original decision below records the former design.
+
+### Protect the current creation form — 2026-12-15
+
+The user wanted to prevent losing a draft when tapping the global creation
+action a second time. A form opened for a specific day could reopen without
+that date, remount and lose the title. Hide the global action on the creation
+page, including when opened with filters. Keep the draft in the mounted form
+only. The [current creation context](../specs/task-value-reuse.md) describes
+how to check the initial values. Automatic recall remains superseded.
 
 ## Date
 

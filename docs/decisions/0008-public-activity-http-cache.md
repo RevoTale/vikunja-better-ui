@@ -225,6 +225,27 @@ browser and shared HTTP caches. Offline activity data requires a separately
 approved, visibly stale snapshot policy; private GraphQL data remains excluded
 from service-worker storage.
 
+### Activity navigation and presentation — 2026-12-15
+
+- The user wants to move between History and either activity view without
+  losing the signed-in navigation. Once the session is authenticated, show
+  the application header, sidebar or mobile bar with More selected on phones.
+  The old Back to app link opened More even on desktop. New task → Back
+  now returns to the originating activity view.
+- Keep the standalone public page, enabled public links and source footer
+  for anonymous visitors. Only the signed-in layout mounts profile and
+  navigation count queries. The cacheable HTML and JSON stay independent
+  of the visitor. A pending private read still labels any public preview.
+- Use the snapshot timezone and configured clock for both Snapshot times.
+  Show calendar dates like 15 Dec 2026 in the public HTML and charts, with
+  shorter labels on chart axes. Keep machine dates in JSON and HTML attributes.
+  Chart segments and legends use the task priority palette by value. Urgent
+  stays orange and Do now stays red even when a category is absent.
+- Check both routes anonymously and after signing in. A signed-in switch
+  between them must use GraphQL without a public snapshot request.
+  [Browser checks](../../frontend/e2e/app-navigation-more.spec.ts) ·
+  [Public activity checks](../../frontend/e2e/public-activity.spec.ts)
+
 ## Alternatives considered
 
 ### Keep public activity on GraphQL POST
@@ -286,3 +307,7 @@ The implementation is covered by these required checks:
 8. test `APP_PUBLIC_URL` validation and prove its absence keeps root out of the
    index and sitemap;
 9. keep `.env.example` and README operational text aligned with runtime behavior.
+- When navigation leaves cached public HTML for a private route, load the
+  private document so editor styles and local media use its existing CSP.
+  Within the private shell, navigation stays client-side. Return links to
+  Activity carry no query string, matching the fixed public routes.

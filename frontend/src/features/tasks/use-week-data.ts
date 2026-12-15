@@ -6,7 +6,11 @@ import { currentDateInTimeZone } from "./local-date-time";
 import { useTaskRefreshFeedback } from "./use-task-refresh-feedback";
 import type { WeekSearch } from "./week-search";
 
-export type WeekPageProps = { search: WeekSearch; setSearch: (next: WeekSearch) => void };
+export type WeekPageProps = {
+  search: WeekSearch;
+  setSearch: (next: WeekSearch) => void | Promise<void>;
+};
+export type WeekData = ReturnType<typeof useWeekData>;
 
 type WeekAnchor = { start: string; end: string; date: string | null };
 export function useWeekData(search: WeekSearch) {
@@ -52,8 +56,12 @@ export function useWeekData(search: WeekSearch) {
     session: session.data?.session,
     sessionError: session.error,
     projectError: projects.error,
-    error: query.error,
     refetch: query.refetch,
+    retry() {
+      if (session.error) void session.refetch().catch(() => undefined);
+      if (projects.error) void projects.refetch().catch(() => undefined);
+      if (query.error && !week) void query.refetch().catch(() => undefined);
+    },
     loading: query.loading || (session.loading && !session.data),
     projectOptions: [
       { value: "all", label: "All projects" },

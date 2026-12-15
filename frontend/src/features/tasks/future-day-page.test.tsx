@@ -34,6 +34,7 @@ it("reuses the parent session for day actions without querying its metadata", ()
       navigation={null}
       session={session}
       sessionError={undefined}
+      retrySession={vi.fn()}
     />,
   );
 

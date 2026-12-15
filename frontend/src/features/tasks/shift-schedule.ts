@@ -57,17 +57,23 @@ export function shiftSchedule(
     if (!value || (target !== "all" && target !== field)) continue;
     const dateOnly = value.length === 10;
     if (dateOnly && minutes % 1440 === 0) {
-      const shifted = new Date(Date.parse(`${value}T12:00:00Z`) + minutes * 60000)
-        .toISOString()
-        .slice(0, 10);
-      if (!isValidLocalDate(shifted))
-        throw new Error("The resulting date is outside the supported range.");
-      result[field] = shifted;
+      result[field] = shiftCalendarDay(value, minutes);
       continue;
     }
-    result[field] = shiftLocalDateTime(dateOnly ? `${value}T00:00` : value, minutes, timezone);
+    // Vikunja resolves untimed deadlines to the end of the local day.
+    const base = field === "due" ? "23:59" : "00:00";
+    result[field] = shiftLocalDateTime(dateOnly ? `${value}T${base}` : value, minutes, timezone);
   }
   return result;
+}
+
+function shiftCalendarDay(value: string, minutes: number) {
+  const shifted = new Date(Date.parse(`${value}T12:00:00Z`) + minutes * 60000)
+    .toISOString()
+    .slice(0, 10);
+  if (!isValidLocalDate(shifted))
+    throw new Error("The resulting date is outside the supported range.");
+  return shifted;
 }
 
 export function shiftLocalDateTime(value: string, minutes: number, timezone: string): string {

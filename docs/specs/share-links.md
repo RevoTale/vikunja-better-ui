@@ -6,6 +6,11 @@ Implemented under [ADR-011](../decisions/0011-share-links.md).
   current URL with its query and hash, excluding returnTo. No creation/edit draft
   fields, credentials or content are serialized. Links reflect current data when
   opened; they are not snapshots. Task detail labels this control Share task.
+- [Schedule](weekly-ledger.md#day-and-week-schedule) retains the selected
+  project, date, view and both grid filters. For example,
+  `/week?project=7&week=2026-12-16&view=day&recurringOnly=true&hideCompleted=true`
+  opens 16 December in Day, showing recurring work and hiding completed
+  tasks. Full hours lasts while the schedule is open and is omitted.
 - Task: Share task icon in the task detail top bar.
   It points to /tasks/{id} without the sender's navigation context.
 - Comment: visible Share beside Reply points to the existing deep-link route.

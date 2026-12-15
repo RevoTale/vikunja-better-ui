@@ -30,12 +30,12 @@ export function LoadFailure({
         {onRetry ? (
           <Button
             type="button"
-            variant="outline"
+            variant="default"
             size="sm"
             disabled={retryDisabled}
             onClick={onRetry}
           >
-            <RotateCcw aria-hidden="true" /> Try again
+            <RotateCcw aria-hidden="true" /> Retry
           </Button>
         ) : null}
         <ReloadPageButton />

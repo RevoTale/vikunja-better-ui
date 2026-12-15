@@ -22,14 +22,15 @@ export function EditTaskSchedule({
   flexible: boolean;
   invalidPlanning: string | null;
 }) {
+  const labels = scheduleFieldLabels(flexible);
   return (
     <>
-      <ScheduleShift fields={schedule} timezone={timezone} onChange={setSchedule} />
+      <ScheduleShift fields={schedule} labels={labels} timezone={timezone} onChange={setSchedule} />
       {(["start", "end", "due"] as const).map((field) => (
         <EditDateTimeField
           key={field}
           name={field}
-          label={scheduleFieldLabels(flexible)[field]}
+          label={labels[field]}
           value={schedule[field] ?? ""}
           defaultDate={today}
           onChange={(value) => setSchedule((current) => ({ ...current, [field]: value }))}

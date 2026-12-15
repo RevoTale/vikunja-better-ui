@@ -2,6 +2,7 @@ import { useQuery } from "@apollo/client/react";
 import { LoadFailure } from "@/components/load-failure";
 import { LoadingPlaceholder } from "@/components/loading-placeholder";
 import { formatDateTime } from "@/features/tasks/format-date-time";
+import { taskStatus } from "@/features/tasks/task-status";
 import { TaskDetailsDocument } from "@/graphql/graphql";
 import { useTwelveHourTime } from "@/lib/time-format-context";
 import { graphQLErrorMessage } from "@/lib/user-error";
@@ -14,12 +15,12 @@ export function DiscussionHeader({ taskId }: { taskId: string }) {
   const task = data?.task;
   return (
     <header>
-      <h1 className="font-serif text-3xl font-semibold">Discussion</h1>
+      <h1 className="page-title">Discussion</h1>
       {task ? (
         <>
-          <h2 className="mt-2 break-words text-lg font-medium">{task.title}</h2>
+          <h2 className="section-title mt-2 wrap-anywhere">{task.title}</h2>
           <p className="text-sm text-muted-foreground">
-            {task.project.title} · {task.isDone ? "Completed" : "Open"}
+            {task.project.title} · {taskStatus(task)}
             {task.dueAt
               ? ` · Due ${formatDateTime(task.dueAt, task.hasDueTime, task.timezone, use12Hours)}`
               : ""}

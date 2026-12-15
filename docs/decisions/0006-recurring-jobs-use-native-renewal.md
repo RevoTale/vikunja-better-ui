@@ -61,3 +61,11 @@ application data store.
 - Partial failure is explicit and repairable without renewing twice.
 - Creation and repair must support more than one exact metadata marker.
 - Weekly projections must project the complete Job interval, not only `dueAt`.
+
+## Consistent next-start hints — 2026-12-15
+
+The user accepted the fix for lists showing 10:30 as the next start of a
+09:00 session. All views describe the same renewal rule. Use the session's
+`startAt` for a fixed local start and the ordinary repeat's `dueAt` for a
+fixed deadline. Neither hint promises a date before completion. See the
+[recurring Jobs contract](../specs/recurring-jobs.md).

@@ -56,7 +56,10 @@ test("signed-in activity filters multiple priorities locally with consistent wee
   await expect(filter.getByText("6 included · 0 excluded", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "On-time completion 50%" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Weekly on-time completion" })).toContainText(
-    "2026-10-05 – 2026-10-11",
+    "5 Oct 2026 – 11 Oct 2026",
+  );
+  await expect(page.getByRole("navigation", { name: "Activity week range" })).toContainText(
+    "5 Oct 2026 – 18 Oct 2026",
   );
   for (const name of ["No priority", "Low", "Medium", "Urgent", "Do now"]) {
     await filter.getByRole("checkbox", { name: `${name}: included`, exact: true }).uncheck();

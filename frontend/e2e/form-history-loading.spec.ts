@@ -48,11 +48,41 @@ test("creation and editing keep their headings and field geometry while loading"
     await page.goto(`${path}/edit`);
     await expect(page.getByRole("heading", { name: "Edit task" })).toBeVisible();
     await expect(page.getByText("Loading task editor")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Cancel" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Back to task" })).toBeVisible();
   } finally {
     releaseTask();
   }
   await expect(title).toHaveValue("Stable task editor");
+  const cancel = page.getByRole("link", { name: "Cancel", exact: true });
+  await expect(cancel).toBeVisible();
+  await expect(cancel).toHaveCSS("min-height", "44px");
+  await expect(page.getByRole("button", { name: "Save changes" })).toHaveCSS("min-height", "44px");
+  await title.fill("Unsubmitted title");
+  await cancel.click();
+  await expect(page).toHaveURL((url) => url.pathname === path);
+  await expect(page.getByRole("heading", { name: "Stable task editor" })).toBeVisible();
+});
+
+test("Retry reads failed creation settings and retains the starting context", async ({ page }) => {
+  await page.goto("/login");
+  await login(page);
+  let projectReads = 0;
+  await page.route("**/graphql", async (route) => {
+    if (graphQLOperation(route.request().postData()) === "Projects") {
+      projectReads++;
+      if (projectReads === 1) {
+        await route.fulfill({ status: 503, json: { errors: [{ message: "Unavailable" }] } });
+        return;
+      }
+    }
+    await route.continue();
+  });
+  await page.goto("/tasks/new?type=job&date=2026-12-16");
+  await expect(page.getByRole("heading", { name: "New timed session" })).toBeVisible();
+  await page.getByRole("alert").getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(page.getByLabel("Title (optional)")).toBeEditable();
+  await expect(page.locator('input[name="startDate"]')).toHaveValue("2026-12-16");
+  expect(projectReads).toBe(2);
 });
 
 test("History keeps the previous page visible during a fresh page request", async ({ page }) => {

@@ -11,6 +11,7 @@ import { PriorityBadge } from "./priority-badge";
 import { scheduleFieldLabels } from "./schedule-field-labels";
 import { taskKindLabels } from "./task-kind-label";
 import { TaskRecurrenceSetting } from "./task-recurrence-setting";
+import { outcomeTimeLabel, taskStatus } from "./task-status";
 import type { InlineTaskEditing } from "./use-inline-task-editing";
 import { visibleTaskLabels } from "./visible-task-labels";
 
@@ -41,7 +42,7 @@ export function TaskProperties({
       aria-label="Task properties"
       className="min-w-0 space-y-4 border-y py-4 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:border-y-0 lg:border-l lg:py-0 lg:pl-6"
     >
-      <h2 className="text-sm font-semibold">Properties</h2>
+      <h2 className="section-title">Properties</h2>
       <dl className="space-y-1">
         <Property label="Status" icon={<Circle />}>
           {status === "Overdue" ? (
@@ -84,11 +85,7 @@ export function TaskProperties({
                 <span className="text-muted-foreground">{emptyLabelsText}</span>
               )}
               {labels.map((label) => (
-                <Badge
-                  key={label.id}
-                  variant="secondary"
-                  className="h-auto whitespace-normal wrap-anywhere"
-                >
+                <Badge key={label.id} variant="outline" className="task-label">
                   {label.title}
                 </Badge>
               ))}
@@ -109,13 +106,6 @@ export function TaskProperties({
       </fieldset>
     </aside>
   );
-}
-
-function taskStatus(task: TaskDetail): string {
-  if (task.completionOutcome === "SKIPPED") return "Skipped";
-  if (task.isDone) return "Completed";
-  if (task.isOverdue) return "Overdue";
-  return "Open";
 }
 
 function hasTimedPlan(task: TaskDetail): boolean {
@@ -167,10 +157,10 @@ function ScheduleProperties({
   const showTimes = !flexible || hasTimedPlan(task);
   return (
     <div className="space-y-2 border-t pt-3">
-      <h3 className="text-xs font-medium text-muted-foreground">Schedule</h3>
+      <h3 className="text-sm font-semibold">Schedule</h3>
       <dl className="space-y-1">
         {task.isDone && task.doneAt ? (
-          <Property label="Completed" icon={<CalendarDays />}>
+          <Property label={outcomeTimeLabel(task)} icon={<CalendarDays />}>
             {format(task.doneAt)}
           </Property>
         ) : null}

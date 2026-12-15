@@ -1,5 +1,4 @@
 import { type FormEvent, useState } from "react";
-import { Button } from "@/components/ui/button";
 import type {
   ProjectsQuery,
   RecurrenceMode,
@@ -16,6 +15,7 @@ import { RecurrenceFields } from "./recurrence-fields";
 import { editReminderAnchors } from "./reminder-anchors";
 import { formReminders, ReminderFields } from "./reminder-fields";
 import { reminderPreviewRows } from "./reminder-preview";
+import { TaskFormActions } from "./task-form-actions";
 import { TaskFormSections } from "./task-form-sections";
 import { TaskFrequencyChoice } from "./task-plan-choice";
 import { usePlanningSchedule } from "./use-planning-schedule";
@@ -24,19 +24,26 @@ type Task = NonNullable<TaskDetailsQuery["task"]>;
 
 export function EditTaskForm({
   task,
+  returnTo,
   projects,
   pending,
+  mediaState: { uploading, setUploading, labelsPending, setLabelsPending },
   onSave,
   csrfToken,
 }: {
   task: Task;
+  returnTo: string;
   csrfToken: string | undefined;
   projects: ProjectsQuery["projects"]["items"];
   pending: boolean;
+  mediaState: {
+    uploading: boolean;
+    setUploading: (value: boolean) => void;
+    labelsPending: boolean;
+    setLabelsPending: (value: boolean) => void;
+  };
   onSave: (input: Omit<UpdateTaskInput, "csrfToken">) => Promise<void>;
 }) {
-  const [uploading, setUploading] = useState(false);
-  const [labelsPending, setLabelsPending] = useState(false);
   const [expectedVersion, setExpectedVersion] = useState(task.version);
   const today = currentDateInTimeZone(task.timezone) ?? "";
   const [recurring, setRecurring] = useState(Boolean(task.recurrenceRule));
@@ -108,9 +115,13 @@ export function EditTaskForm({
             anchors={editReminderAnchors(schedule, values.job)}
           />
         </TaskFormSections>
-        <Button type="submit" disabled={uploading || labelsPending || Boolean(invalidPlanning)}>
-          {pending ? "Saving…" : "Save changes"}
-        </Button>
+        <TaskFormActions
+          label={pending ? "Saving…" : "Save changes"}
+          taskId={task.id}
+          returnTo={returnTo}
+          busy={pending || uploading || labelsPending}
+          disabled={Boolean(invalidPlanning)}
+        />
         <StoragePreview
           readRows={(form) => [
             ...editStorageRows(readDraft(form), task),

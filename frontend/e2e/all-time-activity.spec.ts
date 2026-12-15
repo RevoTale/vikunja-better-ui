@@ -5,6 +5,8 @@ test("public activity all-time is anonymous and uses weekly aggregates", async (
   await page.goto("/all-time-activity");
   await expect(page.getByRole("heading", { name: "All-time activity", exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: "Weekly on-time completion chart" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "About Better Vikunja" })).toBeVisible();
   await expect(page.getByText("Cached for 1 hour.", { exact: false })).toBeVisible();
   const response = await page.request.get("/public/v1/all-time-activity");
   const body = await response.json();
@@ -46,6 +48,10 @@ test("public activity all-time stays bounded without filters or extra requests",
   await page.getByRole("link", { name: "All-time activity" }).click();
   const samples = page.getByRole("list", { name: "Weekly completions" }).getByRole("listitem");
   await expect(samples).toHaveCount(13);
+  const time = process.env["APP_TIME_FORMAT"] === "12h" ? "03:00:00 PM" : "15:00:00";
+  await expect(page.locator('time[datetime="2026-10-15T12:00:00Z"]')).toHaveText(
+    `15 Oct 2026, ${time}`,
+  );
   await expect(page.getByRole("group", { name: "Included priorities" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Earlier weeks" })).toHaveCount(0);
   const countPositions = await samples.evaluateAll((items) =>

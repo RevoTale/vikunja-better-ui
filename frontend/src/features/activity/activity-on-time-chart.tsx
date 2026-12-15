@@ -1,3 +1,4 @@
+import { displayDate } from "@/lib/display-date";
 import { ActivityOnTimePlot } from "./activity-on-time-plot";
 import type { ActivityDayView } from "./activity-view-model";
 import { activityWeekLabel } from "./activity-week-label";
@@ -26,7 +27,7 @@ export function ActivityOnTimeChart({
       className={`${activityOnTimeLayout} border bg-card p-4 sm:p-6`}
       aria-labelledby="on-time-title"
     >
-      <h2 id="on-time-title" className="font-semibold">
+      <h2 id="on-time-title" className="section-title">
         On-time completion{" "}
         <span className="tabular-nums">{percentage(totals.onTime, totals.eligible)}</span>
       </h2>
@@ -41,7 +42,7 @@ export function ActivityOnTimeChart({
         {days.map((day) => (
           <li key={day.date}>
             <time dateTime={day.date}>
-              {cadence === "week" ? activityWeekLabel(day.date).range : day.date}
+              {cadence === "week" ? activityWeekLabel(day.date).range : displayDate(day.date)}
             </time>
             : {percentage(day.completedOnTime, day.completedWithDeadline)} ({day.completedOnTime}/
             {day.completedWithDeadline} completed tasks with deadlines were on time)

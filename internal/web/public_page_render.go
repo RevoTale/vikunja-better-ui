@@ -6,6 +6,7 @@ import (
 	"html"
 	"html/template"
 	"strings"
+	"time"
 )
 
 const (
@@ -135,9 +136,9 @@ const activityContentHTML = `
   </nav>
   <section class="space-y-3" aria-labelledby="activity-summary-title">
     <h2 id="activity-summary-title" class="font-semibold">{{.Total}} tasks completed</h2>
-    <p>{{(index .Days 0).Date}} – {{(index .Days 13).Date}} · {{.Timezone}}</p>
+    <p>{{(index .Days 0).DisplayDate}} – {{(index .Days 13).DisplayDate}} · {{.Timezone}}</p>
     <ol aria-label="Daily completions" class="space-y-1">
-      {{range .Days}}<li><time datetime="{{.Date}}">{{.Date}}</time>: {{.Count}}</li>{{end}}
+      {{range .Days}}<li><time datetime="{{.Date}}">{{.DisplayDate}}</time>: {{.Count}}</li>{{end}}
     </ol>
   </section>
   {{template "source-footer"}}
@@ -157,7 +158,7 @@ const allTimeContentHTML = `
     <h2 id="all-time-summary-title" class="font-semibold">{{.Total}} tasks completed · All time</h2>
     <p>Latest {{len .Weeks}} Monday-start weeks · {{.Timezone}}</p>
     <ol aria-label="Weekly completions" class="space-y-1">
-      {{range .Weeks}}<li>Week of <time datetime="{{.Date}}">{{.Date}}</time>: {{.Count}}</li>{{end}}
+      {{range .Weeks}}<li>Week of <time datetime="{{.Date}}">{{.DisplayDate}}</time>: {{.Count}}</li>{{end}}
     </ol>
   </section>
   {{template "source-footer"}}
@@ -178,6 +179,15 @@ const sourceFooterTemplate = `{{define "source-footer"}}
     <span>Open-source software · View source on GitHub</span>
   </a>
 </footer>{{end}}`
+
+// DisplayDate formats the snapshot's local calendar day without changing its timezone.
+func (day publicActivityDay) DisplayDate() string {
+	date, err := time.Parse(time.DateOnly, day.Date)
+	if err != nil {
+		return day.Date
+	}
+	return date.Format("2 Jan 2006")
+}
 
 func newPublicPageTemplates() publicPageTemplates {
 	return publicPageTemplates{

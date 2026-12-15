@@ -234,3 +234,11 @@ wasteful.
   join an earlier read and incorrectly confirm stale state. Keep permissions,
   task versions, post-write confirmation and recurring reconciliation intact.
 - Audit inventory and measured checks: [Upstream API audit](../specs/upstream-api-audit.md).
+
+## Read recovery and empty results — 2026-12-15
+
+The user requested consistent recovery from the same temporary read failure.
+Offer **Retry** as the primary action for a failed read. Keep Reload page as
+a fallback where available. Retrying never submits a mutation. Distinguish
+an empty list from a successful read narrowed to zero by active filters.
+For example, History explains what will appear before the first completion.

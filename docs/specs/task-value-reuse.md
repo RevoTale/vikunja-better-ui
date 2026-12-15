@@ -29,7 +29,9 @@ requires a selected due date. This extends the existing query without adding
 upstream calls, browser storage, auto-application or per-field history scans.
 
 The global New task action carries valid project and ordinary label IDs from
-supported list filters, plus the selected Today date. Today, Long term and Jobs
+supported list filters, plus a day explicitly selected in Today or Schedule
+→ Day. Week and Week list never infer a date from the displayed week.
+Today, Long term and Jobs
 also carry a selected priority, including `UNSET` (No priority); omitting
 priority means All priorities and normal creation defaults. Future Today
 per-day Add task actions carry the same filters. Weekly per-day actions retain
@@ -37,6 +39,14 @@ their explicit date/project, without importing priority. Filter context initiali
 background metadata reads never remount it or overwrite current values. Resolve
 initial label IDs against accessible ordinary labels before showing editable
 controls; metadata refreshes thereafter do not restore deselected labels.
+
+On narrow screens the header shows **+ New** and keeps the full accessible
+action name, including **New recurring task** and **New timed session**.
+The timezone stays on one line. The creation page omits this action so it
+cannot reopen the form with different defaults. To check, choose a date,
+project, label and priority in Today, open New task and enter a title.
+The header has no second creation link and refreshing label options keeps
+the title and plan intact. [Decision](../decisions/0007-local-task-creation-autofill.md#protect-the-current-creation-form--2026-12-15)
 
 No task values are persisted in browser storage. Discussion drafts are unchanged.
 Verify all four combinations, creator filtering, ordering, history exclusion,

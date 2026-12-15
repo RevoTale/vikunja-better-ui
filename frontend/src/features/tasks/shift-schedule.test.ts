@@ -28,6 +28,13 @@ describe("schedule shifts", () => {
       due: "2026-09-09",
     });
   });
+  it("shifts an untimed deadline from the last minute of its day", () => {
+    const day = { due: "2026-12-18" };
+    expect(shiftSchedule(day, "due", 60, "Europe/Kyiv").due).toBe("2026-12-19T00:59");
+    expect(shiftSchedule(day, "all", -60, "Europe/Kyiv").due).toBe("2026-12-18T22:59");
+    expect(shiftSchedule(day, "all", 1440, "Europe/Kyiv").due).toBe("2026-12-19");
+    expect(shiftSchedule({ due: "2026-12-31" }, "due", 1, "UTC").due).toBe("2027-01-01T00:00");
+  });
   it("uses elapsed hours across DST and rejects ambiguous input", () => {
     expect(shiftSchedule({ start: "2026-03-29T02:30" }, "all", 60, "Europe/Kyiv")).toEqual({
       start: "2026-03-29T04:30",
