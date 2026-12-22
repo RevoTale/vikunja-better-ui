@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.5.4](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.5.4) - 2026-12-22
+
+### ❤️ Thanks to all contributors! ❤️
+
+@l-you
+
+### 🐛 Bug Fixes
+
+- fix(calendar): keep Today stable and order timed sessions by start [[#205](https://github.com/RevoTale/vikunja-better-ui/pull/205)]
+
 ## [4.5.3](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.5.3) - 2026-12-15
 
 ### ❤️ Thanks to all contributors! ❤️
