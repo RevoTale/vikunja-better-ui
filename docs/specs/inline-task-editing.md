@@ -68,3 +68,30 @@ dropped images and files chosen from disk. The editor shows the image at the
 insertion point. Save is unavailable while an existing task upload is pending.
 Creation stages files until the task has an ID. See [ADR-014](../decisions/0014-description-images.md)
 for cancellation and retry behavior.
+
+## Long relationship lists
+
+Apply the [loading decision](../decisions/0005-fresh-task-loading.md#long-relationship-lists--2026-12-22)
+independently to **Subtasks** and **Related tasks**. Leave parent links and
+groups of five or fewer in their original order. For a longer group, show the
+first five open tasks and fill unused slots with completed tasks. Keep the API
+order within each status. Progress counts and exclusions for linking use the
+whole group.
+
+**Show N more** counts the hidden rows. It opens the full group in a scrollable
+dialog. **All**, **Open** and **Done** combine with a case-insensitive title
+search or exact ID. A leading `#` before a number restricts matching to that ID.
+Opening the dialog, searching and filtering make no additional requests.
+Preserve task links and return navigation. Read-only viewers can browse.
+Show IDs in the dialog, in long previews and in any group with duplicate
+titles, even after it shrinks to five. Editing permissions still apply. The
+unlink confirmation shows the target ID and focuses **Cancel**. A history
+snapshot can appear as a related task, but the service rejects changes to
+its links.
+
+After an unlink, keep the current search and update the preview. If the
+follow-up read fails, show the saved result and a read-only retry inside the
+dialog. A later successful read, including after creating a child, replaces
+that result and clears the warning. Closing returns focus to the trigger,
+or the section heading if all remaining links now fit. Browser checks live in
+[relationship-lists.spec.ts](../../frontend/e2e/relationship-lists.spec.ts).

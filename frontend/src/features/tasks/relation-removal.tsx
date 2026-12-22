@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type {
@@ -9,6 +10,7 @@ import type {
 export type RelationRemoval = {
   task: RelatedTaskFieldsFragment;
   kind: TaskRelationKind;
+  finalFocus: () => HTMLElement | null;
 };
 
 export function RelationRemovalDialog({
@@ -28,6 +30,7 @@ export function RelationRemovalDialog({
   change: (input: Omit<SetTaskRelationInput, "csrfToken">) => Promise<boolean>;
   onClose: () => void;
 }) {
+  const cancel = useRef<HTMLButtonElement>(null);
   return (
     <Dialog
       open
@@ -35,11 +38,15 @@ export function RelationRemovalDialog({
         if (!open && !pending) onClose();
       }}
     >
-      <DialogContent>
+      <DialogContent
+        initialFocus={cancel}
+        finalFocus={removal.finalFocus}
+        className="max-h-[90dvh] overflow-y-auto wrap-anywhere"
+      >
         <DialogTitle>Unlink tasks?</DialogTitle>
         <DialogDescription>
-          Remove the relationship between “{title}” and “{removal.task.title}”? Neither task will be
-          deleted.
+          Remove the relationship between “{title}” and “{removal.task.title}” (#{removal.task.id})?
+          Neither task will be deleted.
         </DialogDescription>
         {error ? (
           <p role="alert" className="text-destructive">
@@ -63,7 +70,7 @@ export function RelationRemovalDialog({
         >
           Unlink tasks
         </Button>
-        <Button variant="outline" disabled={pending} onClick={onClose}>
+        <Button ref={cancel} variant="outline" disabled={pending} onClick={onClose}>
           Cancel
         </Button>
       </DialogContent>
