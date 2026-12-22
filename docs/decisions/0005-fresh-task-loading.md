@@ -99,10 +99,8 @@ confirmation that every existing loading state implements it.
   may wrap to two lines or grow further for longer content; never clip text to
   force an exact skeleton height. Responsive regression tests require equal row
   width, position, and height for short content and the controlled two-line fixture.
-  The compact-row check uses the ungrouped Active work list; Today inserts
-  data-dependent section headings after the response arrives. This keeps exact
-  row geometry assertions separate from completion grouping (release check,
-  2026-11-07).
+  Active work tests cover the ungrouped list. [Today rows](#today-rows--2026-12-22)
+  cover delayed profile, initial read and background refresh.
   Badge list items use flex layout so inline baseline space cannot enlarge the
   metadata rows differently across platform fonts. Tests also vary the inherited
   line box without relaxing exact skeleton-to-content geometry checks.
@@ -242,3 +240,22 @@ Offer **Retry** as the primary action for a failed read. Keep Reload page as
 a fallback where available. Retrying never submits a mutation. Distinguish
 an empty list from a successful read narrowed to zero by active filters.
 For example, History explains what will appear before the first completion.
+
+### Today rows — 2026-12-22
+
+- The user reported flashing headings during loading and asked for a clearer
+  overdue indication. The previous Needs attention and Finish today headings
+  arrived with the response and moved the rows beneath them.
+- Keep the day controls in place. For a dated link, reserve the heading,
+  filters and list until the profile identifies the local date. Preserve
+  the fresh read and the existing refresh, retry and empty-state rules.
+- Implementation choice for Today and Finish in period. Keep named regions
+  and use a divider in the normal gap. Use a narrow accent and visible
+  Overdue text. Retain the date, time or interval, completion deadline
+  and a single priority badge. A missed plan has its own status.
+- Check that the first short row matches its placeholder on desktop and
+  mobile. During refresh keep the existing list until the new result arrives.
+  On adjacent days keep the date in the page heading and the count after
+  the list, so loading a day never adds a second heading above the first row.
+  Removing the last earlier task must leave the next first row at the same
+  vertical position. See [calendar order](0009-task-planning-windows.md#ordering-the-days-work--2026-12-22).

@@ -53,10 +53,8 @@ export async function expectTaskRowLayout(page: Page, title: string, label: stri
   await expect(projectBadge).toHaveClass(/bg-secondary/);
   await expect(metadata).toHaveCSS("flex-wrap", "wrap");
   await expect(metadata).toHaveCSS("justify-content", /^(flex|flow)-end$/);
-  await expect(metadata.locator("li").first()).toHaveText(label);
-  await expect(
-    card.locator('[data-slot="task-schedule"]').getByText("High", { exact: true }),
-  ).toBeVisible();
+  await expect(metadata.locator("li").first()).toHaveText("High");
+  await expect(metadata.locator("li").nth(1)).toHaveText(label);
   expect(Math.abs(kindBox.x + kindBox.width - (metadataBox.x + metadataBox.width))).toBeLessThan(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     await page.evaluate(() => document.documentElement.clientWidth),

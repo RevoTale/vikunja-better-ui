@@ -115,8 +115,10 @@ test("task creation and display use the Vikunja timezone", async ({ page }) => {
   await page.goto("/today");
   const taskCard = page.locator('[data-slot="card"]').filter({ hasText: title });
   const schedule = taskCard.locator('[data-slot="task-schedule"]');
-  await expect(schedule).toHaveText("OverdueNo priority");
-  await expect(schedule).not.toContainText(displayShortDate(dueDate));
+  await expect(schedule).toContainText("00:30");
+  await expect(schedule).toContainText(displayShortDate(dueDate));
+  await expect(taskCard.getByText("Overdue", { exact: true })).toBeVisible();
+  await expect(taskCard.getByText("No priority", { exact: true })).toBeVisible();
 });
 
 test("successful creation leaves the next form at defaults and preserves explicit context", async ({

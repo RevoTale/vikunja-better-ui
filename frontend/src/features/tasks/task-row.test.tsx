@@ -100,38 +100,39 @@ describe("task discussion metadata", () => {
 });
 
 describe("overdue task presentation", () => {
-  it("replaces overdue date and time with one priority badge", () => {
+  it("keeps the date and time, with one priority badge in metadata", () => {
     const markup = render();
-    expect(markup).not.toContain("14 Aug");
-    expect(markup).not.toContain("07:30");
+    expect(markup).toContain("14 Aug");
+    expect(markup).toContain("07:30");
     expect(markup.match(/>High</g)).toHaveLength(1);
     expect(markup.indexOf(">Overdue<")).toBeLessThan(markup.indexOf(">High<"));
-    expect(markup.indexOf(">High<")).toBeLessThan(markup.indexOf('data-slot="task-content"'));
-    expect(markup).toContain('<p class="mb-1 text-xs font-medium">Overdue</p>');
+    expect(markup.indexOf(">High<")).toBeGreaterThan(markup.indexOf('data-slot="task-metadata"'));
+    expect(markup).toContain('<span class="font-medium text-destructive">Overdue</span>');
     expect(markup).toContain('<a href="/tasks/1">Read a book</a>');
     expect(markup).not.toContain("line-through");
   });
 
-  it("hides a date-only overdue deadline without inventing a time", () => {
+  it("shows a date-only overdue deadline without inventing a time", () => {
     const markup = render({ dueAt: "2026-08-13T23:59:59Z", hasDueTime: false });
-    expect(markup).not.toContain("13 Aug");
+    expect(markup).toContain("13 Aug");
     expect(markup).not.toContain("23:59");
     expect(markup).toContain("Overdue");
   });
 
-  it("hides the overdue job interval and completion deadline", () => {
+  it("keeps the overdue job interval and completion deadline", () => {
     const markup = render({
       kind: "JOB",
       startAt: "2026-08-14T06:00:00Z",
       endAt: "2026-08-14T07:00:00Z",
     });
-    expect(markup).not.toContain("06:00–07:00");
-    expect(markup).not.toContain("Complete by");
+    expect(markup).toContain("06:00–07:00");
+    expect(markup).toContain("Complete by 07:30");
+    expect(markup).toContain(">Overdue<");
   });
 
-  it("replaces the overdue time in day-grouped rows", () => {
+  it("keeps the overdue time in day-grouped rows", () => {
     const markup = render({}, true);
-    expect(markup).not.toContain("07:30");
+    expect(markup).toContain("07:30");
     expect(markup).not.toContain("14 Aug");
     expect(markup.match(/>High</g)).toHaveLength(1);
   });
@@ -153,9 +154,9 @@ describe("overdue task presentation", () => {
     expect(markup.indexOf(">High<")).toBeGreaterThan(markup.indexOf('data-slot="task-metadata"'));
   });
 
-  it("replaces Anytime in an overdue date-only weekly row", () => {
+  it("keeps Anytime in an overdue date-only weekly row", () => {
     const markup = render({ dueAt: "2026-08-13T23:59:59Z", hasDueTime: false }, true);
-    expect(markup).not.toContain("Anytime");
+    expect(markup).toContain("Anytime");
     expect(markup).toContain("Overdue");
     expect(markup).not.toContain("line-through");
   });

@@ -308,6 +308,11 @@ Limits and defaults:
   label/reminder/relation collections are capped at 100 with truncation flags.
 - `PERIOD`, `COMPLETED_JOBS` and `ALL_JOBS` require inclusive local `from`/`through`
   dates. Job bounds select completion dates; `ALL_JOBS` defaults to start ascending.
+- `list_tasks` with TODAY or PERIOD orders the backlog and each local day's
+  work before pagination. Day obligations in `get_agenda` use the same
+  [order](weekly-ledger.md#active-and-computed-work) within the selected day.
+  Overdue deadlines lead, then session starts and relevant finishes, then
+  date-only work. Passing a planned finish alone does not make a task overdue.
 - Agenda sections independently report completeness/errors. Availability is not
   a reservation; only actual sessions produce overlap pairs (maximum 100).
 - `get_agenda(schedule: true)` uses the shared [Schedule projections](weekly-ledger.md#conditional-forecasts-and-color-cues)

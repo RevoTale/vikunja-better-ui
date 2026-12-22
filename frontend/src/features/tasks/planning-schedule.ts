@@ -6,7 +6,7 @@ import {
   localTaskDate,
   type PlanningPeriod,
   planningRangeLabel,
-  taskFinishInstant,
+  taskFinish,
 } from "./planning-dates";
 import type { ScheduleTask, TaskSchedule } from "./task-schedule";
 
@@ -24,19 +24,18 @@ export function planningSchedule(
 ): TaskSchedule | null {
   if (task.kind !== "ONE_TIME" || !task.endAt) return null;
   const deadline = task.dueAt ? new Date(task.dueAt) : null;
-  // An expired deadline always keeps the existing hard-overdue treatment.
-  if (deadline && !task.isDone && deadline < now) return null;
+  const end = new Date(task.endAt);
+  const overdue = !task.isDone && deadline !== null && deadline < now;
   const today =
     context.period && context.backlog ? currentDateInTimeZone(task.timezone, now) : undefined;
-  if (!context.active && taskFinishInstant(task, context.period, today) !== task.endAt) return null;
-  const end = new Date(task.endAt);
+  if (!context.active && !taskFinish(task, context.period, today)?.planned) return null;
   const missed = !task.isDone && end < now;
   const dateOnly = isWholePlanningDay(task.endAt, task.timezone);
   return {
     date: scheduleDate(end, task.timezone),
     time: dateOnly ? null : displayTime(end, task.timezone, use12Hours),
-    status: planningStatus(task.isDone, missed),
-    urgency: missed ? "soon" : "muted",
+    status: overdue ? "Overdue" : planningStatus(task.isDone, missed),
+    urgency: overdue ? "overdue" : missed ? "soon" : "muted",
     completeBy: planningDetails(task, use12Hours, Boolean(context.active)),
   };
 }

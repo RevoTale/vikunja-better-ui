@@ -105,10 +105,10 @@ test("login restores the requested route and core navigation is accessible", asy
   await expectTaskRowLayout(page, labeledTitle, "focus");
   const overdueRow = page.locator('[data-slot="card"]').filter({ hasText: labeledTitle });
   const schedule = overdueRow.locator('[data-slot="task-schedule"]');
-  await expect(schedule.getByText("High", { exact: true })).toBeVisible();
+  await expect(overdueRow.getByText("High", { exact: true })).toBeVisible();
   await expect(overdueRow.getByText("High", { exact: true })).toHaveCount(1);
-  await expect(schedule).not.toContainText(/\d{2}:\d{2}|\d{2} [A-Z][a-z]{2}/);
-  await expect(schedule.getByText("Overdue", { exact: true })).toHaveCSS(
+  await expect(schedule).toContainText(/\d{1,2} [A-Z][a-z]{2}/);
+  await expect(overdueRow.getByText("Overdue", { exact: true })).toHaveCSS(
     "text-decoration-line",
     "none",
   );

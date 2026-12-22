@@ -46,24 +46,19 @@ export function TaskRow({
   const use12Hours = useTwelveHourTime();
   const schedule = taskSchedule(task, undefined, use12Hours, scheduleContext);
   const overdue = !projection && schedule.urgency === "overdue";
+  const status = projection ? null : schedule.status;
   const hint = showRecurrenceHint ? recurrenceHint(task, use12Hours) : null;
   return (
     <Card
       className={cn(
         "py-0",
-        overdue && "border-destructive/50 bg-destructive/5",
+        overdue && "inset-shadow-[3px_0_0_var(--destructive)]",
         projection && "border-dashed border-muted-foreground/30 bg-muted/40 text-muted-foreground",
       )}
       data-projection={projection || undefined}
     >
       <CardContent className={taskRowContentClassName}>
-        <Schedule
-          schedule={schedule}
-          dayGrouped={dayGrouped}
-          projection={projection}
-          overdue={overdue}
-          priority={task.priority}
-        />
+        <Schedule schedule={schedule} dayGrouped={dayGrouped} projection={projection} />
         <div
           className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3"
           data-slot="task-content"
@@ -77,8 +72,15 @@ export function TaskRow({
             >
               {task.title}
             </Link>
-            {!overdue && schedule.completeBy ? (
-              <p className="mt-1 text-xs text-muted-foreground">{schedule.completeBy}</p>
+            {status || schedule.completeBy ? (
+              <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+                {status && (
+                  <span className={cn("font-medium", urgencyClassName(schedule.urgency))}>
+                    {status}
+                  </span>
+                )}
+                {schedule.completeBy && <span>{schedule.completeBy}</span>}
+              </p>
             ) : null}
             {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
           </div>
@@ -107,7 +109,7 @@ export function TaskRow({
             task={task}
             labels={labels}
             projection={projection}
-            hidePriority={overdue}
+            overdue={overdue}
           />
         </div>
       </CardContent>
@@ -119,14 +121,10 @@ function Schedule({
   schedule,
   dayGrouped,
   projection,
-  overdue,
-  priority,
 }: {
   schedule: ReturnType<typeof taskSchedule>;
   dayGrouped: boolean;
   projection: boolean;
-  overdue: boolean;
-  priority: TaskItem["priority"];
 }) {
   const primary = dayGrouped ? (schedule.time ?? "Anytime") : schedule.date;
   return (
@@ -137,17 +135,8 @@ function Schedule({
       )}
       data-slot="task-schedule"
     >
-      {!projection && schedule.status ? (
-        <p className="mb-1 text-xs font-medium">{schedule.status}</p>
-      ) : null}
-      {overdue ? (
-        <PriorityBadge priority={priority} className="max-w-full whitespace-normal wrap-anywhere" />
-      ) : (
-        <p className="text-sm font-semibold leading-tight">{primary}</p>
-      )}
-      {!overdue && !dayGrouped && schedule.time ? (
-        <p className="mt-1 whitespace-nowrap text-xs">{schedule.time}</p>
-      ) : null}
+      <p className="wrap-anywhere text-sm font-semibold leading-tight">{primary}</p>
+      {!dayGrouped && schedule.time ? <p className="mt-1 text-xs">{schedule.time}</p> : null}
     </div>
   );
 }
@@ -164,23 +153,21 @@ function TaskMetadata({
   task,
   labels,
   projection = false,
-  hidePriority,
+  overdue,
 }: {
   className?: string;
   task: TaskItem;
   labels: ReadonlyArray<TaskItem["labels"][number]>;
   projection?: boolean;
-  hidePriority: boolean;
+  overdue: boolean;
 }) {
   return (
     <ul
       className={cn("flex min-w-0 flex-wrap items-center gap-1.5 [&>li]:flex", className)}
-      aria-label={
-        hidePriority ? "Task labels, project, and type" : "Task priority, labels, project, and type"
-      }
+      aria-label="Task priority, labels, project, and type"
       data-slot="task-metadata"
     >
-      {!hidePriority && task.priority !== "UNSET" ? (
+      {overdue || task.priority !== "UNSET" ? (
         <li className="min-w-0 max-w-full">
           <PriorityBadge className="max-w-full" priority={task.priority} />
         </li>

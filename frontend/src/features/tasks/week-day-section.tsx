@@ -9,26 +9,34 @@ import { type TaskItem, TaskRow } from "./task-row";
 import { formatDayDate, formatDayName } from "./week-date-format";
 import { mergeWeekEntries } from "./week-entries";
 
-export function WeekDaySection({
-  countLoading = false,
-  day,
-  returnTo,
-  completingTaskID,
-  onComplete,
-  isToday,
-  headingLevel,
-  createProjectID,
-}: {
+type DayRowsProps = {
   countLoading?: boolean;
   day: WeekQuery["week"]["days"][number];
   returnTo: string;
   completingTaskID: string | undefined;
   onComplete: (task: TaskItem) => void;
+  createProjectID: string | undefined;
+};
+
+export function DaySummary({ day }: Pick<DayRowsProps, "day">) {
+  return (
+    <p className="mt-1 text-xs text-muted-foreground">
+      {day.tasks.length + day.projections.length === 0
+        ? "No tasks"
+        : `${day.tasks.length} active · ${day.projections.length} computed`}
+    </p>
+  );
+}
+
+export function WeekDaySection({
+  isToday,
+  headingLevel,
+  ...props
+}: DayRowsProps & {
   isToday: boolean;
   headingLevel: 2 | 3;
-  createProjectID: string | undefined;
 }) {
-  const entries = mergeWeekEntries(day.tasks, day.projections, day.date);
+  const { day } = props;
   const Heading = headingLevel === 2 ? "h2" : "h3";
 
   return (
@@ -61,63 +69,75 @@ export function WeekDaySection({
         >
           {formatDayDate(day.date)}
         </time>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {entries.length === 0
-            ? "No tasks"
-            : `${day.tasks.length} active · ${day.projections.length} computed`}
-        </p>
+        <DaySummary day={day} />
       </header>
       <div className="grid content-start gap-2 border-t px-3 py-3 md:border-t-0 md:px-4 md:py-4">
-        {entries.map((entry) =>
-          entry.kind === "task" ? (
-            <TaskRow
-              countLoading={countLoading}
-              key={entry.task.id}
-              task={entry.task}
-              scheduleContext={{ period: { from: day.date, through: day.date } }}
-              returnTo={returnTo}
-              completingTaskID={completingTaskID}
-              onComplete={onComplete}
-              dayGrouped
-              showRecurrenceHint
-            />
-          ) : (
-            <TaskRow
-              key={`${entry.projection.sourceTask.id}:${entry.projection.dueAt}`}
-              task={{
-                ...entry.projection.sourceTask,
-                startAt: entry.projection.startAt,
-                endAt: entry.projection.endAt,
-                dueAt: entry.projection.dueAt,
-                hasDueTime: entry.projection.hasDueTime,
-                isOverdue: false,
-              }}
-              returnTo={returnTo}
-              completingTaskID={completingTaskID}
-              onComplete={onComplete}
-              dayGrouped
-              projection
-            />
-          ),
-        )}
-        <Link
-          to="/tasks/new"
-          search={{
-            ...creationContextFromReturnTo(returnTo),
-            type: "one-time",
-            returnTo,
-            date: day.date,
-            ...(createProjectID ? { project: createProjectID } : {}),
-          }}
-          className={cn(
-            buttonVariants({ variant: "ghost" }),
-            "min-h-11 w-full justify-start px-2 text-muted-foreground md:min-h-8",
-          )}
-          aria-label={`Add task for ${formatDayName(day.date)}, ${formatDayDate(day.date)}`}
-        >
-          <Plus aria-hidden="true" /> Add task
-        </Link>
+        <DayTaskRows {...props} />
       </div>
     </section>
+  );
+}
+
+export function DayTaskRows({
+  countLoading = false,
+  day,
+  returnTo,
+  completingTaskID,
+  onComplete,
+  createProjectID,
+}: DayRowsProps) {
+  const entries = mergeWeekEntries(day.tasks, day.projections, day.date);
+  return (
+    <>
+      {entries.map((entry) =>
+        entry.kind === "task" ? (
+          <TaskRow
+            countLoading={countLoading}
+            key={entry.task.id}
+            task={entry.task}
+            scheduleContext={{ period: { from: day.date, through: day.date } }}
+            returnTo={returnTo}
+            completingTaskID={completingTaskID}
+            onComplete={onComplete}
+            dayGrouped
+            showRecurrenceHint
+          />
+        ) : (
+          <TaskRow
+            key={`${entry.projection.sourceTask.id}:${entry.projection.dueAt}`}
+            task={{
+              ...entry.projection.sourceTask,
+              startAt: entry.projection.startAt,
+              endAt: entry.projection.endAt,
+              dueAt: entry.projection.dueAt,
+              hasDueTime: entry.projection.hasDueTime,
+              isOverdue: false,
+            }}
+            returnTo={returnTo}
+            completingTaskID={completingTaskID}
+            onComplete={onComplete}
+            dayGrouped
+            projection
+          />
+        ),
+      )}
+      <Link
+        to="/tasks/new"
+        search={{
+          ...creationContextFromReturnTo(returnTo),
+          type: "one-time",
+          returnTo,
+          date: day.date,
+          ...(createProjectID ? { project: createProjectID } : {}),
+        }}
+        className={cn(
+          buttonVariants({ variant: "ghost" }),
+          "min-h-11 w-full justify-start px-2 text-muted-foreground md:min-h-8",
+        )}
+        aria-label={`Add task for ${formatDayName(day.date)}, ${formatDayDate(day.date)}`}
+      >
+        <Plus aria-hidden="true" /> Add task
+      </Link>
+    </>
   );
 }

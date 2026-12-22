@@ -40,7 +40,12 @@ describe("mergeWeekEntries", () => {
         { id: "late", dueAt: "2026-08-24T18:00:00Z" },
         { id: "early", dueAt: "2026-08-24T08:00:00Z" },
       ],
-      [{ dueAt: "2026-08-24T12:00:00Z", sourceTask: { id: "expected" } }],
+      [
+        {
+          dueAt: "2026-08-24T12:00:00Z",
+          sourceTask: { kind: "RECURRING" as const, id: "expected" },
+        },
+      ],
     );
 
     expect(entries.map((entry) => entry.kind)).toEqual(["task", "projection", "task"]);
@@ -105,17 +110,19 @@ describe("flexible weekly schedule ordering", () => {
 });
 
 describe("active weekly schedule ordering", () => {
-  it("uses start, otherwise end, otherwise due as each active task's sort time", () => {
+  it("uses booked starts only for sessions and ignores imported end dates on repeats", () => {
     const entries = mergeWeekEntries(
       [
         {
           id: "job",
+          kind: "JOB" as const,
           startAt: "2026-08-24T10:00:00Z",
           endAt: "2026-08-24T11:00:00Z",
           dueAt: "2026-08-24T12:00:00Z",
         },
         {
           id: "end-only",
+          kind: "RECURRING" as const,
           startAt: null,
           endAt: "2026-08-24T09:00:00Z",
           dueAt: "2026-08-24T13:00:00Z",
@@ -132,8 +139,8 @@ describe("active weekly schedule ordering", () => {
 
     expect(entries.map((entry) => (entry.kind === "task" ? entry.task.id : "projection"))).toEqual([
       "due-only",
-      "end-only",
       "job",
+      "end-only",
     ]);
   });
 
@@ -142,18 +149,21 @@ describe("active weekly schedule ordering", () => {
       [
         {
           id: "later-due",
+          kind: "JOB" as const,
           startAt: "2026-08-24T10:00:00Z",
           endAt: "2026-08-24T11:00:00Z",
           dueAt: "2026-08-24T13:00:00Z",
         },
         {
           id: "earlier-due",
+          kind: "JOB" as const,
           startAt: "2026-08-24T10:00:00Z",
           endAt: "2026-08-24T11:00:00Z",
           dueAt: "2026-08-24T12:00:00Z",
         },
         {
           id: "earlier-end",
+          kind: "JOB" as const,
           startAt: "2026-08-24T10:00:00Z",
           endAt: "2026-08-24T10:30:00Z",
           dueAt: "2026-08-24T14:00:00Z",
@@ -174,14 +184,61 @@ describe("active weekly schedule ordering", () => {
       [
         {
           id: "job",
+          kind: "JOB" as const,
           startAt: "2026-08-24T10:00:00Z",
           endAt: "2026-08-24T11:00:00Z",
-          dueAt: "2026-08-24T08:00:00Z",
+          dueAt: "2026-08-24T13:00:00Z",
         },
       ],
-      [{ dueAt: "2026-08-24T09:00:00Z", sourceTask: { id: "computed" } }],
+      [
+        {
+          dueAt: "2026-08-24T09:00:00Z",
+          sourceTask: { kind: "RECURRING" as const, id: "computed" },
+        },
+      ],
     );
 
     expect(entries.map((entry) => entry.kind)).toEqual(["projection", "task"]);
   });
+});
+
+it("merges projected sessions by their own start and repeats by their due time", () => {
+  const entries = mergeWeekEntries(
+    [{ kind: "RECURRING", startAt: "2026-08-24T03:00Z", dueAt: "2026-08-24T09:00Z" }],
+    [
+      {
+        sourceTask: { kind: "RECURRING" },
+        startAt: "2026-08-24T04:00Z",
+        dueAt: "2026-08-24T11:00Z",
+      },
+      {
+        sourceTask: { kind: "JOB" },
+        startAt: "2026-08-24T08:30Z",
+        endAt: "2026-08-24T12:30Z",
+        dueAt: "2026-08-24T13:00Z",
+      },
+    ],
+  );
+  expect(
+    entries.map((entry) => (entry.kind === "task" ? "task" : entry.projection.sourceTask.kind)),
+  ).toEqual(["JOB", "task", "RECURRING"]);
+});
+
+it("keeps date-only priority order after an earlier plan falls outside the selected date", () => {
+  const date = "2026-12-22";
+  const whole = {
+    kind: "ONE_TIME" as const,
+    timezone: "UTC",
+    hasDueTime: false,
+    dueAt: `${date}T23:59:59Z`,
+  };
+  const entries = mergeWeekEntries(
+    [
+      { ...whole, id: "high" },
+      { ...whole, id: "low", endAt: "2026-12-20T11:00:00Z" },
+    ],
+    [],
+    date,
+  );
+  expect(entries.map((entry) => entry.kind === "task" && entry.task.id)).toEqual(["high", "low"]);
 });

@@ -100,3 +100,64 @@ export function fixtureDay(slots: Slot[], index: number) {
   }));
   return { __typename: "WeekDay", date, tasks, projections: [] };
 }
+
+export const session = {
+  __typename: "Session",
+  authenticated: true,
+  csrfToken: null,
+  expiresAt: null,
+  use12HourTime: false,
+  vikunjaUser: {
+    __typename: "VikunjaUser",
+    id: "1",
+    username: "tester",
+    timezone: "Europe/Kyiv",
+    weekStart: 1,
+    defaultProjectId: null,
+  },
+};
+
+export function overlapDays() {
+  const days = sessions.map(fixtureDay);
+  days[1] = fixtureDay(
+    [
+      [8.5, 12.5, "Робота", "Робота"],
+      [9, 0, "Розминка", "Спорт"],
+      [10, 0, "Розминка", "Спорт"],
+      [10, 0, "Вода", "Дім"],
+      [11, 0, "Склянка теплої води", "Дім"],
+      [15, 0, "Розминка", "Спорт"],
+      [15, 0, "Випити води", "Дім"],
+      [15, 0, "Перевірити пошту", "Робота"],
+      [15.25, 0, "Кава", "Дім"],
+    ],
+    1,
+  );
+  days[2] = fixtureDay(
+    [
+      [8.5, 12.5, "Робота", "Робота"],
+      [9, 11, "Зустріч", "Спорт"],
+      [9.5, 10, "Дзвінок", "Навчання"],
+    ],
+    2,
+  );
+  days[0] = fixtureDay(
+    [
+      [9, 12, "Розробка", "Робота"],
+      [10, 10.5, "Дзвінок", "Дім"],
+      [11, 11.5, "Рев’ю", "Спорт"],
+      [13, 14, "Обід", "Дім"],
+    ],
+    0,
+  );
+  const ticket = days[3]?.tasks.find((task) => task.title === "Прання");
+  if (ticket)
+    Object.assign(ticket, {
+      title: "Купити квиток",
+      startAt: "2026-12-17T09:00:00+02:00",
+      endAt: "2026-12-17T11:00:00+02:00",
+      dueAt: "2026-12-17T16:00:00+02:00",
+      hasDueTime: true,
+    });
+  return days;
+}

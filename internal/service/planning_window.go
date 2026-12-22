@@ -52,14 +52,14 @@ func planningFinish(window *PlanningWindowInput, location *time.Location) (time.
 	return ResolveLocalDateTime(window.EndsOn+"T"+window.EndsAtTime, location)
 }
 
-func plannedTaskEnd(task vikunja.Task, classification TaskClassification) time.Time {
+func plannedTaskEnd(task *vikunja.Task, classification TaskClassification) time.Time {
 	if classification.Kind != TaskKindOneTime {
 		return time.Time{}
 	}
 	return task.EndDate
 }
 
-func taskFinishAt(task vikunja.Task, classification TaskClassification) time.Time {
+func taskFinishAt(task *vikunja.Task, classification TaskClassification) time.Time {
 	end := plannedTaskEnd(task, classification)
 	if !end.IsZero() && (task.DueDate.IsZero() || end.Before(task.DueDate)) {
 		return end
@@ -68,7 +68,7 @@ func taskFinishAt(task vikunja.Task, classification TaskClassification) time.Tim
 }
 
 func finishBeforeBoundary(task vikunja.Task, classification TaskClassification, boundary time.Time) bool {
-	finish := taskFinishAt(task, classification)
+	finish := taskFinishAt(&task, classification)
 	return !task.Done && !finish.IsZero() && finish.Before(boundary)
 }
 

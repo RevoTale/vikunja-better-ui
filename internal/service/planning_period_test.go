@@ -27,7 +27,8 @@ func TestPeriodMatchesEitherFinishDateOnceAndKeepsOnlyCurrentBacklog(t *testing.
 		ids  []int64
 	}{
 		{name: "current", now: at(3), ids: []int64{4, 7, 1, 2}},
-		{name: "historical", now: at(31), ids: []int64{7, 1, 2}},
+		// On the same day a hard overdue deadline precedes a missed plan.
+		{name: "historical", now: at(31), ids: []int64{7, 2, 1}},
 		{name: "future", now: at(-2), ids: []int64{7, 1, 2}},
 	} {
 		t.Run(test.name, func(t *testing.T) {

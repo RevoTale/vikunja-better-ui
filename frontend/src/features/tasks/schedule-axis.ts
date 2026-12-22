@@ -2,7 +2,7 @@ import { displayEnd, sessionHeader } from "./schedule-layout";
 import type { LaneBlock } from "./schedule-model";
 
 type Span = Pick<LaneBlock, "start" | "end" | "marker" | "layer"> &
-  Partial<Pick<LaneBlock, "status">>;
+  Partial<Pick<LaneBlock, "status" | "kind">>;
 const pixelsPerMinute = 50 / 60;
 const dayEnd = 24 * 60;
 const gapHeight = 8;
@@ -31,9 +31,9 @@ function isTick(minute: number, start: number) {
   return minute === start || (minute % 60 === 0 && minute - start >= 25);
 }
 
-export function markerRows(count: number, single: boolean) {
+export function markerRows(count: number, single: boolean, plan = false) {
   const paired = single && count === 2;
-  return { paired, rows: paired ? 1 : count, stride: count === 1 && single ? 28 : 48 };
+  return { paired, rows: paired ? 1 : count, stride: count === 1 && single && !plan ? 28 : 48 };
 }
 
 // Reserve the tallest stack across days, not the sum. A deadline at the
@@ -49,7 +49,7 @@ function collectRows(items: Span[], single: boolean) {
     const time = start + (layer?.shift ?? 0);
     if (layer?.inset || marker?.inset) nested.add(time);
     if (marker) {
-      const { rows, stride } = markerRows(marker.count, single);
+      const { rows, stride } = markerRows(marker.count, single, item.kind === "plan");
       stacks.set(start, Math.max(stacks.get(start) ?? 0, rows * stride + (marker.inset ? 5 : 0)));
     } else {
       titles.set(time, Math.max(titles.get(time) ?? 0, sessionHeader(item).height));

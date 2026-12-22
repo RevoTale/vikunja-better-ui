@@ -585,3 +585,29 @@ deadline earlier. For 18 December plus one hour, preview 19 December at
 00:59 in the profile timezone. Whole-day shifts retain a calendar date.
 Applying a shift edits the draft. Saving writes the new `due_date`.
 See [Shifting dates](../specs/task-planning-ui-proposal.md#shifting-dates-in-the-draft).
+
+### Ordering the day's work — 2026-12-22
+
+- The user reported that a four-hour session appeared after the tasks inside
+  its interval. A deadline includes the extra completion time and puts work
+  too late. Keep the finish-based choice of day. Within that day, order booked
+  sessions by start, flexible tasks by the first relevant planned finish or
+  deadline, and ordinary repeats by due time. Availability alone reserves no time.
+- The user chose one 11:00 entry for buying a ticket with a 16:00 deadline.
+  Show both times on one marker when both fall on the same day. Keep the
+  existing Missed plan and Overdue boundaries. No additional reason was given.
+- The user explicitly put unfinished water due at 09:00 above 08:30–12:30
+  work at 09:10 in Today. Keep earlier unfinished days first. Within a day,
+  overdue deadlines lead, then timed work and finally date-only work.
+  The hour grid keeps every slot at its actual time.
+- This supersedes using due time for timed session order in Today and using
+  availability or a projected deadline for the corresponding Week list time.
+  The list orders results before pagination. No stored dates, recurrence
+  rules or completion actions change.
+- Review found two existing forecast differences. Apply the same local-day
+  rule through daylight saving changes and the [session start rule](0006-recurring-jobs-use-native-renewal.md)
+  to monthly previews in both views. The list excludes conditional forecasts
+  as before. When plan and deadline coincide, display one deadline.
+- See the [examples](../specs/task-scheduling-examples.md#робота-вода-і-квиток-в-один-день),
+  [list and grid rules](../specs/weekly-ledger.md#active-and-computed-work)
+  and [loading decision](0005-fresh-task-loading.md#today-rows--2026-12-22).

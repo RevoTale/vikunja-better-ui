@@ -51,23 +51,22 @@ export function taskFinishDate(
   period?: PlanningPeriod,
   today?: string,
 ): string | null {
-  return localTaskDate(taskFinishInstant(task, period, today), task.timezone);
+  return localTaskDate(taskFinish(task, period, today)?.instant ?? null, task.timezone);
 }
 
-export function taskFinishInstant(
-  task: PlanningTask,
-  period?: PlanningPeriod,
-  today?: string,
-): string | null {
+export function taskFinish(task: PlanningTask, period?: PlanningPeriod, today?: string) {
   const backlog = period && today && period.from <= today && today <= period.through;
-  const finishes = [task.kind === "ONE_TIME" ? task.endAt : null, task.dueAt];
-  const eligible = finishes.filter((instant): instant is string => {
-    if (!instant) return false;
-    if (!period) return true;
+  function eligible(instant: string | null) {
+    if (!instant || !period) return instant;
     const date = localTaskDate(instant, task.timezone);
-    return date !== null && date <= period.through && (Boolean(backlog) || date >= period.from);
-  });
-  return eligible.sort((left, right) => Date.parse(left) - Date.parse(right))[0] ?? null;
+    return date && date <= period.through && (backlog || date >= period.from) ? instant : null;
+  }
+
+  const plan = task.kind === "ONE_TIME" ? eligible(task.endAt) : null;
+  const due = eligible(task.dueAt);
+  // An equal deadline takes precedence even if the timestamps use different offsets.
+  if (plan && (!due || Date.parse(plan) < Date.parse(due))) return { instant: plan, planned: true };
+  return due ? { instant: due, planned: false } : null;
 }
 
 export function planningDateLabel(date: string): string {

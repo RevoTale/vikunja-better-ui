@@ -19,7 +19,7 @@ export type Block = {
   caption: string;
   deadline?: string;
   sort: number;
-  kind: "session" | "deadline" | "anytime" | "flexible";
+  kind: "session" | "plan" | "deadline" | "anytime" | "flexible";
 };
 export type LaneBlock = Block & {
   marker?: { inset: number; index: number; count: number };
@@ -56,7 +56,7 @@ function state(task: WeekTaskFragment, projection: Forecast | undefined, now: nu
   if (task.completionOutcome === "SKIPPED") return ["Skipped", "↷"] as const;
   if (task.isDone) return ["Completed", "✓"] as const;
   if (task.dueAt && Date.parse(task.dueAt) < now) return ["Overdue", "!"] as const;
-  if (task.kind !== "JOB" && task.endAt && Date.parse(task.endAt) < now)
+  if (task.kind === "ONE_TIME" && task.endAt && Date.parse(task.endAt) < now)
     return ["Missed plan", "!"] as const;
   if (task.recurrenceRule?.mode === "FROM_COMPLETION") return ["From completion", "↻"] as const;
   return ["Scheduled", ""] as const;
@@ -114,7 +114,7 @@ function blocks(
     start: 0,
     end: 0,
     caption: "",
-    sort: Date.parse(endAt ?? dueAt ?? ""),
+    sort: Date.parse((task.kind === "ONE_TIME" ? endAt : null) ?? dueAt ?? ""),
     kind: "anytime",
   };
   if (task.kind === "JOB" && startAt && endAt) {
@@ -126,44 +126,64 @@ function blocks(
   return unbooked(base, date, clock, forecast ?? task);
 }
 
-function unbooked(
-  base: Block,
-  date: string,
-  clock: Clock,
-  { dueAt, endAt, startAt, hasDueTime }: Forecast | WeekTaskFragment,
-) {
-  const due = clock(dueAt),
-    finish = clock(endAt),
-    start = clock(startAt);
-  const timed = hasDueTime && due?.date === date;
-  const last = due ?? finish;
+function unbooked(base: Block, date: string, clock: Clock, slot: Forecast | WeekTaskFragment) {
+  const due = clock(slot.dueAt);
+  const finish = base.task.kind === "ONE_TIME" ? clock(slot.endAt) : undefined;
+  const start = clock(slot.startAt);
   const first = start ?? finish;
+  const last = due ?? finish;
   const flexible = first && last && first.date !== last.date;
-  const result: Block[] = [];
-  if (timed && due)
-    result.push({
-      ...base,
-      key: `${base.key}-deadline`,
-      kind: "deadline",
-      start: due.minute,
-      end: due.minute,
-      caption: `Due ${due.time}`,
-    });
-  if (flexible || !timed) {
-    base.kind = flexible ? "flexible" : "anytime";
-    const notes = windowNotes(date, start, finish);
-    if (last && flexible) notes.push(endLabel(last, !!due, hasDueTime));
-    base.caption = notes.join(" · ");
-    result.push(base);
-  }
-  return result;
-}
+  const timedFinish = preciseFinish(finish, slot.endAt);
+  const marker = finishMarker(base, date, slot, timedFinish, due);
+  if (!flexible && marker) return [marker];
 
-function windowNotes(date: string, start: ReturnType<Clock>, finish: ReturnType<Clock>) {
+  base.kind = flexible ? "flexible" : "anytime";
   const notes = [];
   if (start?.date === date && start.time !== "00:00") notes.push(`From ${start.time}`);
-  if (finish?.date === date && finish.time !== "23:59") notes.push(`Plan ${finish.time}`);
-  return notes;
+  if (marker?.deadline) notes.push(marker.caption);
+  if (flexible) notes.push(endLabel(last, !!due, due ? slot.hasDueTime : !!timedFinish));
+  base.caption = notes.join(" · ");
+  return marker ? [marker, base] : [base];
+}
+
+function preciseFinish(finish: ReturnType<Clock>, instant: string | null) {
+  if (finish?.time === "23:59" && instant && new Date(instant).getUTCSeconds() === 59) return;
+  return finish;
+}
+
+function finishMarker(
+  base: Block,
+  date: string,
+  { dueAt, endAt, hasDueTime }: Forecast | WeekTaskFragment,
+  finish: ReturnType<Clock>,
+  due: ReturnType<Clock>,
+): Block | undefined {
+  const timedDue = hasDueTime && due?.date === date;
+  if (
+    finish?.date === date &&
+    endAt &&
+    (!timedDue || !dueAt || Date.parse(endAt) < Date.parse(dueAt))
+  ) {
+    const plan: Block = {
+      ...base,
+      key: `${base.key}-plan`,
+      kind: "plan",
+      start: finish.minute,
+      end: finish.minute,
+      caption: `Plan ${finish.time}`,
+    };
+    if (due) plan.deadline = timedDue ? `Due ${due.time}` : endLabel(due, true, hasDueTime);
+    return plan;
+  }
+  if (!timedDue) return;
+  return {
+    ...base,
+    key: `${base.key}-deadline`,
+    kind: "deadline",
+    start: due.minute,
+    end: due.minute,
+    caption: `Due ${due.time}`,
+  };
 }
 
 function endLabel(last: { date: string; time: string }, due: boolean, timed: boolean) {

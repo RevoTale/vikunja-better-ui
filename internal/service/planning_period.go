@@ -48,7 +48,7 @@ func periodHasBacklog(request ListRequest) bool {
 	return !request.Now.Before(request.PeriodFrom) && request.Now.Before(request.PeriodBefore)
 }
 
-func finishInPeriod(task vikunja.Task, classification TaskClassification, request ListRequest) time.Time {
+func finishInPeriod(task *vikunja.Task, classification TaskClassification, request ListRequest) time.Time {
 	finish := time.Time{}
 	for _, date := range []time.Time{plannedTaskEnd(task, classification), task.DueDate} {
 		if date.IsZero() || !date.Before(request.PeriodBefore) ||
@@ -65,17 +65,22 @@ func finishInPeriod(task vikunja.Task, classification TaskClassification, reques
 func filterPlanningPeriod(candidates []taskListCandidate, request ListRequest) []taskListCandidate {
 	filtered := candidates[:0]
 	for _, candidate := range candidates {
-		if !finishInPeriod(*candidate.Task, candidate.Classification, request).IsZero() {
+		if !finishInPeriod(candidate.Task, candidate.Classification, request).IsZero() {
 			filtered = append(filtered, candidate)
 		}
 	}
+	start := request.PeriodFrom.In(request.Location)
 	slices.SortFunc(filtered, func(left, right taskListCandidate) int {
-		leftTime := finishInPeriod(*left.Task, left.Classification, request)
-		rightTime := finishInPeriod(*right.Task, right.Classification, request)
-		if result := leftTime.Compare(rightTime); result != 0 {
-			return result
+		leftTime := finishInPeriod(left.Task, left.Classification, request)
+		rightTime := finishInPeriod(right.Task, right.Classification, request)
+		if !leftTime.Before(start) && !rightTime.Before(start) {
+			leftDay := leftTime.In(request.Location)
+			rightDay := rightTime.In(request.Location)
+			if leftDay.Year() != rightDay.Year() || leftDay.YearDay() != rightDay.YearDay() {
+				return leftTime.Compare(rightTime)
+			}
 		}
-		return comparePriorityTitleID(left, right)
+		return compareCalendarTasks(left, right, leftTime, rightTime, start, request.Now)
 	})
 	return filtered
 }

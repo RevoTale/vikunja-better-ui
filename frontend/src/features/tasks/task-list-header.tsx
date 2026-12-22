@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ProjectsQuery } from "@/graphql/graphql";
+import { cn } from "@/lib/utils";
 import type { ListSearch } from "./list-search";
 import { TaskListFilters } from "./task-list-filters";
 
@@ -31,7 +32,11 @@ export function TaskListHeader({
           {title}
           {titleSuffix}
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+        <p
+          className={cn("mt-1 text-sm text-muted-foreground", navigation && "min-h-10 sm:min-h-5")}
+        >
+          {description}
+        </p>
       </div>
       {navigation}
       <TaskListFilters

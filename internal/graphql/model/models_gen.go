@@ -392,9 +392,10 @@ type Task struct {
 	// Native start_date: available from, or scheduled session start for a Job.
 	StartAt *time.Time `json:"startAt,omitempty"`
 	// Native end_date: planned finish, or scheduled session end for a Job. The window length is not an effort estimate.
-	EndAt            *time.Time           `json:"endAt,omitempty"`
-	RecurrenceRule   *RecurrenceRule      `json:"recurrenceRule,omitempty"`
-	Labels           []*Label             `json:"labels"`
+	EndAt          *time.Time      `json:"endAt,omitempty"`
+	RecurrenceRule *RecurrenceRule `json:"recurrenceRule,omitempty"`
+	Labels         []*Label        `json:"labels"`
+	// An unfinished task past its hard deadline. A missed plan alone never makes it overdue.
 	IsOverdue        bool                 `json:"isOverdue"`
 	Timezone         string               `json:"timezone"`
 	ReferenceLinking *TaskReferenceResult `json:"referenceLinking,omitempty"`
@@ -633,7 +634,7 @@ type VoiceTranscription struct {
 	RetryAfterSeconds int     `json:"retryAfterSeconds"`
 }
 
-// One local calendar day containing persisted tasks and separately identified recurrence projections.
+// One local day of tasks and separate projections. Lists put overdue deadlines first, then sort sessions by actual or projected start and other work by relevant finish. Schedule uses the original time slots even when overdue.
 type WeekDay struct {
 	Date        LocalDate         `json:"date"`
 	Tasks       []*Task           `json:"tasks"`
@@ -651,7 +652,7 @@ type WeekInput struct {
 	Schedule *bool `json:"schedule,omitempty"`
 }
 
-// Read-only forecast. In Schedule, FROM_COMPLETION assumes completion at session end (otherwise due), recalculated on renewal.
+// Read-only forecast. Fixed cycles keep date-only deadlines on local days and anchor sessions to their start. In Schedule, FROM_COMPLETION assumes completion at session end (otherwise due), recalculated on renewal.
 type WeekProjection struct {
 	SourceTask *Task      `json:"sourceTask"`
 	StartAt    *time.Time `json:"startAt,omitempty"`
@@ -971,7 +972,7 @@ type PageIssueCode string
 const (
 	PageIssueCodeResultSetTooLarge PageIssueCode = "RESULT_SET_TOO_LARGE"
 	PageIssueCodeUpstreamPartial   PageIssueCode = "UPSTREAM_PARTIAL"
-	// Schedule retains saved work and valid projections when a recurrence cannot be resolved in local time.
+	// Calendar views retain saved work and valid projections when a recurrence cannot be resolved in local time.
 	PageIssueCodeProjectionUnavailable PageIssueCode = "PROJECTION_UNAVAILABLE"
 )
 
@@ -1514,11 +1515,11 @@ type TaskScope string
 const (
 	// Unfinished recurring tasks, including recurring Jobs.
 	TaskScopeRecurring TaskScope = "RECURRING"
-	// Unfinished work whose effective finish is before tomorrow, including backlog. One-time work uses the earlier planned end or due; other kinds use due.
+	// Unfinished work whose effective finish is before tomorrow, including backlog. One-time work uses the earlier planned end or due. Other kinds use due. Before pagination, earlier days come first, then today's overdue deadlines by priority, timed work by session start or relevant finish, then date-only work.
 	TaskScopeToday TaskScope = "TODAY"
 	// Unfinished valid tasks available at the current instant within a bounded window. Includes short windows and Jobs; use an ordinary Revisit label to select work to revisit.
 	TaskScopeActive TaskScope = "ACTIVE"
-	// Unfinished work with planned finish or due in inclusive from/through dates. A period containing now also includes earlier backlog.
+	// Unfinished work with planned finish or due in inclusive from/through dates. A period containing now also includes earlier backlog. Within each local day use TODAY ordering, including session start.
 	TaskScopePeriod TaskScope = "PERIOD"
 	// Unfinished tasks due before the next configured week boundary, including backlog. Not the projected week query.
 	TaskScopeWeek TaskScope = "WEEK"

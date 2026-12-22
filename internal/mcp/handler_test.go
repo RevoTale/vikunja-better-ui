@@ -73,8 +73,10 @@ func TestTodayDoesNotBecomeActiveWork(t *testing.T) {
 			_, _ = w.Write([]byte(`{"items":[
 {"id":1,"title":"Finish today","project_id":1,"due_date":"2026-11-09T12:00:00Z"},
 {"id":2,"title":"Long plan","project_id":1,
-"start_date":"2026-11-01T00:00:00Z","end_date":"2026-11-30T23:59:59Z"}],
-"page":1,"per_page":1000,"total":2,"total_pages":1}`))
+"start_date":"2026-11-01T00:00:00Z","end_date":"2026-11-30T23:59:59Z"},
+{"id":3,"title":"Work","project_id":1,"labels":[{"title":"vbu:job"}],
+"start_date":"2026-11-09T08:30:00Z","end_date":"2026-11-09T12:30:00Z","due_date":"2026-11-09T13:00:00Z"}],
+"page":1,"per_page":1000,"total":3,"total_pages":1}`))
 		default:
 			t.Errorf("unexpected upstream path %s", r.URL.Path)
 			w.WriteHeader(http.StatusNotFound)
@@ -92,7 +94,7 @@ func TestTodayDoesNotBecomeActiveWork(t *testing.T) {
 		t.Fatal(err)
 	}
 	items := result.Result.StructuredContent.Items
-	if len(items) != 1 || items[0].ID != 1 || !result.Result.StructuredContent.IsComplete {
+	if len(items) != 2 || items[0].ID != 3 || items[1].ID != 1 || !result.Result.StructuredContent.IsComplete {
 		t.Fatalf("wrong Today classification: %s", response.Body)
 	}
 }

@@ -5,14 +5,14 @@ import { LoadFailure } from "@/components/load-failure";
 import { DayDocument, type DayQuery, ProjectsDocument, type SessionQuery } from "@/graphql/graphql";
 import { graphQLErrorMessage } from "@/lib/user-error";
 import type { DaySearch } from "./day-search";
-import { IssueList, ListSettingsError } from "./list-state";
+import { CalendarResult, ListSettingsError } from "./list-state";
 import { TaskActionFeedback } from "./task-action-feedback";
 import { TaskListHeader } from "./task-list-header";
 import { TaskListLoading } from "./task-list-loading";
 import { useTaskListActions } from "./use-task-list-actions";
 import { useTaskRefreshFeedback } from "./use-task-refresh-feedback";
 import { formatDayDate, formatDayName } from "./week-date-format";
-import { WeekDaySection } from "./week-day-section";
+import { DaySummary, DayTaskRows } from "./week-day-section";
 
 type DayPageProps = {
   search: DaySearch;
@@ -63,7 +63,7 @@ export function FutureDayPage({
     <section className="mx-auto w-full max-w-5xl" aria-labelledby="page-title">
       <TaskListHeader
         title={`${formatDayName(date)}, ${formatDayDate(date)}`}
-        description="Real tasks and computed scheduled cycles, assuming earlier cycles are completed."
+        description="Tasks and forecasts assuming earlier cycles are completed."
         projects={projects.data?.projects.items ?? []}
         supportsLabels
         supportsPriority
@@ -71,7 +71,7 @@ export function FutureDayPage({
         setSearch={setSearch}
         navigation={navigation}
       />
-      <div className="mt-4" aria-busy={loading}>
+      <div className="mt-4 sm:mt-6" aria-busy={loading}>
         <ListSettingsError
           taskError={error}
           sessionError={sessionError}
@@ -90,8 +90,6 @@ export function FutureDayPage({
           returnTo={`${location.pathname}${location.searchStr}`}
           completingTaskID={actions.completingTaskID}
           onComplete={actions.markDone}
-          isToday={false}
-          headingLevel={2}
           createProjectID={search.project === "all" ? undefined : search.project}
         />
       </div>
@@ -105,7 +103,7 @@ function DayContent({
   error,
   onRetry,
   ...props
-}: Omit<ComponentProps<typeof WeekDaySection>, "day"> & {
+}: Omit<ComponentProps<typeof DayTaskRows>, "day"> & {
   view: DayQuery["day"] | undefined;
   error: unknown;
   onRetry: () => void;
@@ -116,10 +114,12 @@ function DayContent({
     ) : (
       <TaskListLoading />
     );
-  if (!view.isComplete) return <IssueList issues={view.issues} />;
   return (
-    <div className="overflow-hidden rounded-lg border">
-      <WeekDaySection day={view.day} {...props} />
-    </div>
+    <CalendarResult result={view}>
+      <div className="grid gap-2 sm:gap-3" data-slot="week-day" data-date={view.day.date}>
+        <DayTaskRows day={view.day} {...props} />
+        <DaySummary day={view.day} />
+      </div>
+    </CalendarResult>
   );
 }

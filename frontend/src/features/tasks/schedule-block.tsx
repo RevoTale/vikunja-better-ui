@@ -33,9 +33,10 @@ export function ScheduleBlock({
   const twelve = useTwelveHourTime();
   const text = clockText(caption, twelve);
   const header = kind === "session" ? sessionHeader(block) : undefined;
-  const compact = kind === "deadline" || header?.compact;
+  const compact = kind === "deadline" || kind === "plan" || header?.compact;
   const showStatus = header?.showStatus ?? ["Missed plan", "Overdue", "Skipped"].includes(status);
-  const label = [task.title, text, status, color.name].filter(Boolean).join(" · ");
+  const deadline = kind === "plan" && block.deadline ? clockText(block.deadline, twelve) : "";
+  const label = [task.title, text, deadline, status, color.name].filter(Boolean).join(" · ");
   return (
     <Popover>
       <PopoverTrigger
@@ -53,13 +54,19 @@ export function ScheduleBlock({
       >
         <span className="sc-name">
           {kind === "deadline" && <i>⚑</i>}
+          {kind === "plan" && <i>◇</i>}
           {symbol && <i>{symbol}</i>}
           {compact && !onTick && !deadlineLayout && (
             <time>{text.replace("Due ", "").split("–")[0]}</time>
           )}
           <strong>{task.title}</strong>
         </span>
-        {deadlineLayout && <small>{text.replace("Due ", "")}</small>}
+        {deadlineLayout && (
+          <small>
+            {text.replace(/^(Due|Plan) /, "")}
+            {deadline && <span> · {deadline}</span>}
+          </small>
+        )}
         {text && !compact && <small>{text}</small>}
         {!compact && showStatus && <small>{status}</small>}
       </PopoverTrigger>

@@ -1,4 +1,5 @@
 import { AlertTriangle } from "lucide-react";
+import type { ReactNode } from "react";
 import { LoadFailure } from "@/components/load-failure";
 import { graphQLErrorMessage } from "@/lib/user-error";
 import { cn } from "@/lib/utils";
@@ -50,5 +51,24 @@ export function IssueList({ issues }: { issues: { code: string; message: string 
         </p>
       ))}
     </div>
+  );
+}
+
+export function CalendarResult({
+  result,
+  children,
+}: {
+  result: { isComplete: boolean; issues: { code: string; message: string }[] };
+  children: ReactNode;
+}) {
+  if (result.isComplete) return children;
+  const { issues } = result;
+  const onlyForecasts =
+    issues.length > 0 && issues.every((issue) => issue.code === "PROJECTION_UNAVAILABLE");
+  return (
+    <>
+      <IssueList issues={issues} />
+      {onlyForecasts && children}
+    </>
   );
 }

@@ -54,20 +54,17 @@ additional pages when needed, rather than requiring a particular server page siz
 
 ### Overdue schedule display
 
-Active overdue task rows replace the scheduled date and time with **Overdue**,
-followed by priority underneath. Priority is omitted from the metadata badges to avoid
-duplication; unset priority appears as **No priority**. Overdue Job rows also
-hide their work interval and **Complete by** deadline. Full dates remain on
-the task detail page, where **Overdue** appears as a red outlined badge.
-Overdue tasks sort by highest priority first, then earliest due date/time within
-that priority, with title and ID as deterministic ties. Week keeps this order
-inside each calendar day; future entries remain chronological. Stored dates are
-unchanged.
+Overdue rows keep the date, time or session interval visible. A red accent
+and **Overdue** text flag a missed deadline. Priority appears once alongside
+the other badges, including **No priority** when unset on an overdue task.
+Date-only entries hide the stored end-of-day time.
 
-Date-only deadlines become overdue after their stored end-of-day boundary;
-their synthetic time stays hidden. Week rows use the same priority-first display,
-while retaining their shared day heading. Completed history items, computed
-occurrences and non-overdue schedules retain their dates and times.
+Today keeps earlier unfinished work at the top. Within a day, overdue
+deadlines come first by priority and then due time. Timed sessions follow
+by start alongside other tasks by planned finish or deadline. Date-only
+work comes last. In Schedule, an 11:00 plan with a 16:00 deadline has one
+marker showing both times. See [calendar rules](docs/specs/weekly-ledger.md#active-and-computed-work)
+and [examples](docs/specs/task-scheduling-examples.md#робота-вода-і-квиток-в-один-день).
 
 ## Recurring renewal behavior
 
@@ -215,7 +212,7 @@ The availability row shows the effective start. Choose **Change availability** f
   planned finish. Finish the whole task once; returning for another session does
   not require completing or recreating it.
 - **Today** includes one-time planned finishes and all deadlines before
-  tomorrow. Earlier unfinished work stays in **Needs attention**. **Missed plan**
+  tomorrow. Earlier unfinished work stays above a divider. **Missed plan**
   differs from a red **Overdue** deadline. Reaching the start alone does not
   put a month-wide plan in Today.
 - **More → This month / This year / Custom period** opens **Finish in period**.

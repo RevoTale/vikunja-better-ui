@@ -55,7 +55,7 @@ export function layout(input: Block[]): LaneBlock[] {
     ends = [];
   }
   for (const item of ordered) {
-    if (item.kind === "deadline") {
+    if (item.kind === "deadline" || item.kind === "plan") {
       result.push({ ...item, lane: 0, lanes: 1 });
       continue;
     }
