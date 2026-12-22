@@ -259,3 +259,19 @@ For example, History explains what will appear before the first completion.
   the list, so loading a day never adds a second heading above the first row.
   Removing the last earlier task must leave the next first row at the same
   vertical position. See [calendar order](0009-task-planning-windows.md#ordering-the-days-work--2026-12-22).
+
+### Long relationship lists — 2026-12-22
+
+- The user reported recurring tasks with around 100 subtasks or related tasks.
+  They proposed a button showing how many more links are available and a
+  dialog, so the list no longer pushes later sections far down the page.
+- Implementation choice for each long group on any task. Preview five links,
+  filling open work first, and keep all entries in the dialog. For 61 links,
+  **Show 56 more** opens 61. Keep the existing full progress counts and
+  the warning for multiple parents. No changes to stored links or recurrence.
+- The existing independent read supplies title, ID and completion state.
+  Filter locally and preserve distinct IDs even for identical titles. Reuse
+  the confirmed mutation result with a warning if the follow-up read fails.
+  Retry only the read. Review found that pinning a separate mutation result
+  could hide newly added links. Update the existing Apollo query so later
+  reads take precedence. See the [task page specification](../specs/inline-task-editing.md#long-relationship-lists).

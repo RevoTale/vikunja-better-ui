@@ -13,6 +13,7 @@ const prChromiumSmoke = new RegExp(
   [
     "Schedule home",
     "Today keeps its rows",
+    "long relationship lists keep the task page compact",
     "Today count supports planned finishes and deadlines",
     "date selection crosses month boundaries",
     "daily navigation supports real and computed days",
@@ -38,6 +39,7 @@ const prWebKitSmoke = new RegExp(
     "a completed tap requests microphone access",
     "Schedule home",
     "Today keeps its rows",
+    "long relationship lists keep the task page compact",
     "PWA keeps authenticated reads",
     "PWA caches only the build",
     "PWA keeps Today below the sticky header",
@@ -77,6 +79,7 @@ export default defineConfig({
       testMatch: [
         "schedule-home.spec.ts",
         "today-loading.spec.ts",
+        "relationship-lists.spec.ts",
         "calendar-navigation.spec.ts",
         "form-history-loading.spec.ts",
         "daily-navigation.spec.ts",
@@ -102,6 +105,7 @@ export default defineConfig({
       testMatch: [
         "schedule-home.spec.ts",
         "today-loading.spec.ts",
+        "relationship-lists.spec.ts",
         "form-history-loading.spec.ts",
         "personal-token.spec.ts",
         "pwa-authenticated.spec.ts",
@@ -123,6 +127,7 @@ export default defineConfig({
       testMatch: [
         "schedule-home.spec.ts",
         "today-loading.spec.ts",
+        "relationship-lists.spec.ts",
         "app-navigation-more.spec.ts",
         "loading-shell.spec.ts",
         "pwa-safe-area.spec.ts",
@@ -146,6 +151,7 @@ export default defineConfig({
       testMatch: [
         "schedule-home.spec.ts",
         "today-loading.spec.ts",
+        "relationship-lists.spec.ts",
         "app-navigation-more.spec.ts",
         "form-history-loading.spec.ts",
         "loading-shell.spec.ts",

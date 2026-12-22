@@ -684,6 +684,12 @@ Vikunja relation. Search by title or ID; results are paginated. Open a child to
 navigate back to its parent. Unlinking asks for confirmation and deletes neither
 task.
 
+For more than five subtasks or related tasks, the task page shows five with open
+tasks first. **Show 56 more** opens all 61 links in that group. Filter by status
+or search by title or ID. Enter `#123` for just that ID. The link and the unlink
+confirmation show the ID so repeated titles remain distinguishable. See the
+[task page rules](docs/specs/inline-task-editing.md#long-relationship-lists).
+
 New children copy only project, priority and ordinary labels, once. Expand
 **Properties** to change those values before creating. Dates, Job, recurrence,
 description and internal `vbu:*` labels are not copied. Creation leaves the form
@@ -696,8 +702,9 @@ Validation or access rejections leave the draft editable.
 Better UI rejects self-links, cycles and adding another parent. Multiple parents
 created elsewhere are displayed for explicit cleanup. Checks cannot lock out
 concurrent edits from another Vikunja client. Completing or deleting a parent
-does not complete or delete its children. Relations belong to the live task,
-not completion-history snapshots. History snapshots cannot be linked here.
+does not complete or delete its children. Parent and child links stay on the
+live task. History snapshots can inherit **Related** links during renewal.
+Better UI protects those snapshots from linking and unlinking.
 
 Relations load independently, with one upstream task read for the section.
 Each response is limited to 1,000 supported related-task summaries; hierarchy

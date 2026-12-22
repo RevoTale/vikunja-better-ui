@@ -15,32 +15,40 @@ export function useTaskRelations(taskId: string) {
   const [mutate] = useMutation(SetTaskRelationDocument);
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
-  const [error, setError] = useState("");
+  const [failure, setFailure] = useState<{ message: string; readError?: unknown }>();
 
   async function change(input: Omit<SetTaskRelationInput, "csrfToken">) {
     const csrfToken = session.data?.session.csrfToken;
     if (inFlight.current) return false;
     if (!csrfToken) {
-      setError("Sign in again before changing relationships.");
+      setFailure({ message: "Sign in again before changing relationships." });
       return false;
     }
     inFlight.current = true;
     setPending(true);
-    setError("");
+    setFailure(undefined);
     try {
       const result = await mutate({ variables: { input: { ...input, csrfToken } } });
-      if (!result.data?.setTaskRelation) throw new Error("Missing confirmation");
-      await client.refetchQueries({ include: [TaskRelationshipsDocument] }).catch(() => {
-        setError("Relationship saved. Refresh to update the displayed relationships.");
-      });
+      const confirmed = result.data?.setTaskRelation;
+      if (!confirmed) throw new Error("Missing confirmation");
+      // Keep the confirmed list if the follow-up read fails. Later reads replace it normally.
+      query.updateQuery(() => ({ taskRelationships: confirmed }));
+      await client
+        .refetchQueries({ include: [TaskRelationshipsDocument] })
+        .catch((readError: unknown) => {
+          setFailure({
+            readError,
+            message: "Relationship saved. Refresh to update the displayed relationships.",
+          });
+        });
       return true;
     } catch (caught) {
-      setError(
-        graphQLErrorMessage(
+      setFailure({
+        message: graphQLErrorMessage(
           caught,
           "Relationship could not be confirmed. Refresh before retrying.",
         ),
-      );
+      });
       return false;
     } finally {
       inFlight.current = false;
@@ -48,5 +56,16 @@ export function useTaskRelations(taskId: string) {
     }
   }
 
-  return { query, change, pending, error };
+  async function refresh() {
+    try {
+      await query.refetch();
+      setFailure(undefined);
+    } catch {
+      // The query exposes the read error. Keep any saved-change warning until success.
+    }
+  }
+
+  const error =
+    failure?.readError && failure.readError !== query.error ? "" : (failure?.message ?? "");
+  return { query, change, pending, error, refresh };
 }
