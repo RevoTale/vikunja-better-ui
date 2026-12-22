@@ -62,12 +62,11 @@ export async function workflowJob(page: Page) {
   await findTaskInPaginatedList(page, job);
   const jobCard = page.locator('[data-slot="card"]').filter({ hasText: job });
   await expect(jobCard.getByText(job, { exact: true })).toBeVisible();
-  if (Date.now() >= new Date(jobTask.due_date).getTime()) {
-    await expect(jobCard.locator('[data-slot="task-schedule"]')).toHaveText("OverdueNo priority");
-    await expect(jobCard.getByText("Complete by 12:00", { exact: true })).toHaveCount(0);
-  } else {
-    await expect(jobCard.locator('[data-slot="task-schedule"]')).toContainText("10:15–11:00");
-    await expect(jobCard.getByText("Complete by 12:00", { exact: true })).toBeVisible();
+  await expect(jobCard.locator('[data-slot="task-schedule"]')).toContainText("10:15–11:00");
+  await expect(jobCard.getByText("Complete by 12:00", { exact: true })).toBeVisible();
+  if (Date.now() > new Date(jobTask.due_date).getTime()) {
+    await expect(jobCard.getByText("Overdue", { exact: true })).toBeVisible();
+    await expect(jobCard.getByText("No priority", { exact: true })).toBeVisible();
   }
   await page.goto("/today");
   await findTaskInPaginatedList(page, job);

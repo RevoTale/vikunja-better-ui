@@ -103,6 +103,49 @@ func TestScheduleCalendarDayAcrossDST(t *testing.T) {
 		sunday[1].StartAt.In(location).Hour() != 9 {
 		t.Fatalf("Sunday forecasts = %+v", sunday)
 	}
+	req.Schedule = false
+	list := BuildWeekView([]vikunja.Task{task, job}, req).Days[6].Projections
+	if len(list) != 1 || list[0].HasDueTime || !list[0].DueAt.Equal(sunday[0].DueAt) {
+		t.Fatalf("Week list should retain Sunday's date-only repeat and skip conditional jobs: %+v", list)
+	}
+}
+
+func TestScheduleMonthlyJobProjectsFromStartInBothViews(t *testing.T) {
+	t.Parallel()
+	req := scheduleRequest()
+	req.Now = time.Date(2026, time.January, 31, 9, 0, 0, 0, time.UTC)
+	req.Containing = time.Date(2026, time.March, 3, 12, 0, 0, 0, time.UTC)
+	job := recurringJobAt(req.Now.Add(14*time.Hour), 0, 1)
+	job.ID = 1
+
+	// Jan 31 at 23:00 plus one calendar month normalizes to Mar 3.
+	// The one-hour session ends at midnight and is due an hour later.
+	grid := BuildWeekView([]vikunja.Task{job}, req).Days[1].Projections
+	req.Schedule = false
+	list := BuildWeekView([]vikunja.Task{job}, req).Days[2].Projections
+	if len(grid) != 1 || len(list) != 1 || !list[0].StartAt.Equal(grid[0].StartAt) ||
+		!list[0].EndAt.Equal(grid[0].EndAt) || !list[0].DueAt.Equal(grid[0].DueAt) {
+		t.Fatalf("grid and list disagree for the same monthly session: %+v, %+v", grid, list)
+	}
+}
+
+func TestScheduleRetainsValidDaysWhenASessionCannotBeProjected(t *testing.T) {
+	t.Parallel()
+	req := scheduleRequest()
+	job := recurringJobAt(req.Now, recurrenceDaySeconds, 0)
+	job.ID, job.EndDate = 1, job.StartDate
+	other := vikunja.Task{ID: 2, DueDate: req.Now, RepeatAfter: recurrenceDaySeconds}
+	for _, grid := range []bool{true, false} {
+		req.Schedule = grid
+		view := BuildWeekView([]vikunja.Task{job, other}, req)
+		if view.IsComplete || view.Issue == nil || view.Issue.Code != ListIssueProjectionUnavailable {
+			t.Fatalf("missing projection warning for schedule=%v", grid)
+		}
+		got := view.Days[3].Projections
+		if len(got) != 1 || got[0].Source.Task.ID != other.ID {
+			t.Fatalf("valid occurrence lost for schedule=%v", grid)
+		}
+	}
 }
 
 func TestScheduleSkipsDistantCyclesWithoutLosingLocalDates(t *testing.T) {

@@ -5,6 +5,32 @@ paths instead of adding caches or changing Vikunja semantics.
 
 ## Current baseline
 
+### Today and calendar order — 2026-12-22
+
+Compared acff29b with the new order in the Linux arm64 Dev Container.
+For each version run three processes with 100 iterations of each benchmark
+below. Use `go test -c ./internal/service`, then the test binary with
+`-test.run=^$ -test.bench='^Benchmark(ListActiveTasks|ListWeek|ScheduleWeek)$' -test.benchtime=100x -test.benchmem`.
+The sort reads existing task pointers when selecting finish times to avoid
+copying full Vikunja tasks for each comparison.
+
+| Fixture | Before ms/op | After ms/op | Before → after allocations/op |
+| --- | ---: | ---: | ---: |
+| ListActiveTasks (Today), 5,000 tasks | 4.44–4.51 | 2.77–3.00 | 24 → 24 |
+| ListWeek, 5,000 tasks | 6.89–7.21 | 6.95–7.50 | 54 → 54 |
+| ScheduleWeek/ledger, 1,000 recurring sessions | 3.87–4.53 | 4.42–5.51 | 75 → 75 |
+| ScheduleWeek/schedule, same sessions | 3.06–4.15 | 3.01–4.66 | 61 → 61 |
+
+Across the four fixtures combined, process CPU (user + system) was
+1.81–1.88 s before and 1.65–1.86 s after. Peak RSS was 39,476–42,496 KiB
+before. Afterward two runs peaked at 41,656 and 45,488 KiB and one reached
+91,304 KiB. The higher peak is unexplained. The ledger now resolves each
+session with the same recurrence logic as the grid. These timings do not
+establish a change in user-visible latency. The first two fixtures each
+read five simulated pages, the latter two operate in memory. The paginated
+session-order test checks one upstream read for one page. No production
+traffic, browser CPU or real Vikunja latency was measured.
+
 ### Simultaneous Schedule deadlines — 2026-12-15
 
 The UI used to scan a growing array of session lanes for every deadline.

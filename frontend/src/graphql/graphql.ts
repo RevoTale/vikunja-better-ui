@@ -158,7 +158,7 @@ export type MarkerKind =
 
 /** Why a bounded response cannot be treated as the complete matching result set. */
 export type PageIssueCode =
-  /** Schedule retains saved work and valid projections when a recurrence cannot be resolved in local time. */
+  /** Calendar views retain saved work and valid projections when a recurrence cannot be resolved in local time. */
   | 'PROJECTION_UNAVAILABLE'
   | 'RESULT_SET_TOO_LARGE'
   | 'UPSTREAM_PARTIAL';
@@ -324,11 +324,11 @@ export type TaskScope =
   | 'LONG_TERM'
   /** Unfinished tasks due before next month, including backlog. Use PERIOD for planned-finish membership. */
   | 'MONTH'
-  /** Unfinished work with planned finish or due in inclusive from/through dates. A period containing now also includes earlier backlog. */
+  /** Unfinished work with planned finish or due in inclusive from/through dates. A period containing now also includes earlier backlog. Within each local day use TODAY ordering, including session start. */
   | 'PERIOD'
   /** Unfinished recurring tasks, including recurring Jobs. */
   | 'RECURRING'
-  /** Unfinished work whose effective finish is before tomorrow, including backlog. One-time work uses the earlier planned end or due; other kinds use due. */
+  /** Unfinished work whose effective finish is before tomorrow, including backlog. One-time work uses the earlier planned end or due. Other kinds use due. Before pagination, earlier days come first, then today's overdue deadlines by priority, timed work by session start or relevant finish, then date-only work. */
   | 'TODAY'
   /** Unfinished tasks with no due date; they may still have availability and planned-finish dates. */
   | 'UNSCHEDULED'

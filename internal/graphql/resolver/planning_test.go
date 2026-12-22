@@ -103,3 +103,28 @@ func (client *planningCountStub) TasksPage(context.Context, vikunja.TaskQuery) (
 	}
 	return vikunja.TaskPage{Items: client.items, Total: total, TotalPages: 1, Page: 1, PerPage: 1000}, nil
 }
+
+func TestTodayShowsOverdueWaterBeforeOngoingWorkAndMissedPlan(t *testing.T) {
+	t.Parallel()
+	root, sessions, session, cookie := taskActionResolver(t, &taskActionClientStub{})
+	now := root.now()
+	work := now.Add(-3*time.Hour - 30*time.Minute)
+	root.tasks = &planningCountStub{items: []vikunja.Task{
+		{ID: 1, ProjectID: 7, Title: "Ticket", EndDate: now.Add(-time.Hour), DueDate: now.Add(4 * time.Hour)},
+		{ID: 2, ProjectID: 7, Title: "Work", StartDate: work, EndDate: work.Add(4 * time.Hour),
+			DueDate: now.Add(time.Hour), Labels: []vikunja.Label{{Title: "vbu:job"}}},
+		{ID: 3, ProjectID: 7, Title: "Water", DueDate: now.Add(-3 * time.Hour)},
+	}}
+	withTaskActionContext(t, sessions, session, cookie, func(ctx context.Context) {
+		input := model.TaskListInput{Scope: model.TaskScopeToday, Page: 1, PageSize: 30}
+		page, err := (&queryResolver{root}).Tasks(ctx, input)
+		if err != nil || !page.IsComplete || len(page.Items) != 3 {
+			t.Fatalf("Today page = %+v, error = %v", page, err)
+		}
+		water, job, ticket := page.Items[0], page.Items[1], page.Items[2]
+		if water.ID != "3" || !water.IsOverdue || job.ID != "2" || job.IsOverdue ||
+			ticket.ID != "1" || ticket.IsOverdue || ticket.EndAt.Hour() != 11 || ticket.DueAt.Hour() != 16 {
+			t.Fatalf("unexpected Today order or state: %+v %+v %+v", water, job, ticket)
+		}
+	})
+}

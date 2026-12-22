@@ -46,7 +46,8 @@ export function ScheduleLegend({ days }: { days: ScheduleDay[] }) {
           <li>Inset blocks overlap in time. Open a block for its exact hours.</li>
           <li>✓ Completed · ↷ Skipped</li>
           <li>⚑ Deadline in amber · ! Missed plan or overdue</li>
-          <li>Flags inside a session are due during it. Stacked flags can share a time.</li>
+          <li>◇ Planned finish · The deadline may be later.</li>
+          <li>Markers inside a session can share a time without reserving it.</li>
           <li>Dashed lines mark shortened gaps. Full hours shows all 24 hours.</li>
           <li>◌ Computed · fixed schedule</li>
           <li>↻ From completion</li>
@@ -68,7 +69,9 @@ type Props = {
 };
 
 function deadlineLayout(block: LaneBlock, single: boolean) {
-  if (!block.marker || (single && block.marker.count === 1)) return;
+  if (!block.marker) return;
+  if (block.kind === "plan") return "pair";
+  if (single && block.marker.count === 1) return;
   return single && block.marker.count > 2 ? "stack" : "pair";
 }
 
@@ -80,7 +83,7 @@ function blockStyle(
   const { offset, markerTops } = axis;
   if (block.marker) {
     const { index, count, inset } = block.marker;
-    const { paired, stride } = markerRows(count, single);
+    const { paired, stride } = markerRows(count, single, block.kind === "plan");
     const left = 2 + inset * 13;
     const right = 2 + inset * 5;
     const middle = (left - right) / 2;

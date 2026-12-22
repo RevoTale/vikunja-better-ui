@@ -1,7 +1,6 @@
 package service
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"math"
@@ -117,7 +116,7 @@ func buildWeekView(request WeekRequest, taskGroups ...[]vikunja.Task) WeekResult
 				continue
 			}
 			candidate := taskListCandidate{Task: task, Classification: classification}
-			finish := finishInPeriod(*task, classification, ListRequest{PeriodFrom: start, PeriodBefore: end})
+			finish := finishInPeriod(task, classification, ListRequest{PeriodFrom: start, PeriodBefore: end})
 			if !finish.IsZero() {
 				dayIndex := weekDayIndex(start, finish, location)
 				if dayIndex >= 0 {
@@ -127,8 +126,7 @@ func buildWeekView(request WeekRequest, taskGroups ...[]vikunja.Task) WeekResult
 					)
 				}
 			}
-			appendWeekProjections(&result, candidate, request.Now, location)
-			if !result.IsComplete {
+			if !result.forecastSchedule(candidate, candidate.schedule(), request) {
 				return incompleteWeek(start, end, request.ProjectID, ListIssueTooLarge, nil)
 			}
 		}
@@ -150,13 +148,18 @@ func weekTaskListItem(candidate taskListCandidate) TaskListItem {
 	}
 }
 
+func (item *TaskListItem) candidate() taskListCandidate {
+	return taskListCandidate{Task: &item.Task, Classification: item.Classification, ProjectTitle: item.ProjectTitle}
+}
+
 func compareWeekTaskListItem(now, day time.Time) func(TaskListItem, TaskListItem) int {
 	period := ListRequest{PeriodFrom: day, PeriodBefore: day.AddDate(0, 0, 1)}
 	return func(left TaskListItem, right TaskListItem) int {
-		leftAt := finishInPeriod(left.Task, left.Classification, period)
-		rightAt := finishInPeriod(right.Task, right.Classification, period)
-		return compareDateScope(
-			taskListCandidate{Task: &left.Task}, taskListCandidate{Task: &right.Task}, leftAt, rightAt, now,
+		leftAt := finishInPeriod(&left.Task, left.Classification, period)
+		rightAt := finishInPeriod(&right.Task, right.Classification, period)
+		return compareCalendarTasks(
+			left.candidate(), right.candidate(),
+			leftAt, rightAt, day, now,
 		)
 	}
 }
@@ -232,72 +235,6 @@ func makeCalendarDays(start time.Time, end time.Time) []WeekDay {
 	return days
 }
 
-func appendWeekProjections(
-	result *WeekResult,
-	source taskListCandidate,
-	now time.Time,
-	location *time.Location,
-) {
-	task := source.Task
-	if !source.Classification.Recurring ||
-		(task.RepeatMode != 0 && task.RepeatMode != 1) {
-		return
-	}
-
-	start := result.Start
-	if now.After(start) {
-		start = now
-	}
-	due := firstProjectedDue(*task, start)
-	for ; !due.IsZero() && due.Before(result.End); due = nextProjectedDue(*task, due) {
-		if due.Before(now) {
-			continue
-		}
-		index := weekDayIndex(result.Start, due, location)
-		if index < 0 {
-			continue
-		}
-		if result.projectionCount == maxCalendarProjections {
-			result.IsComplete = false
-			return
-		}
-		projection := WeekProjection{
-			Source: TaskListItem{
-				Task: *task, Classification: source.Classification, ProjectTitle: source.ProjectTitle,
-			},
-			DueAt: due, HasDueTime: !source.Classification.DateOnly,
-		}
-		if source.Classification.Kind == TaskKindJob {
-			projection.StartAt = due.Add(task.StartDate.Sub(task.DueDate))
-			projection.EndAt = due.Add(task.EndDate.Sub(task.DueDate))
-		}
-		result.Days[index].Projections = append(result.Days[index].Projections, projection)
-		result.projectionCount++
-	}
-}
-
-func firstProjectedDue(task vikunja.Task, start time.Time) time.Time {
-	due := nextProjectedDue(task, task.DueDate)
-	if due.IsZero() || !due.Before(start) {
-		return due
-	}
-	if task.RepeatMode == 1 {
-		for due.Before(start) {
-			due = nextProjectedDue(task, due)
-			if due.IsZero() {
-				return due
-			}
-		}
-		return due
-	}
-	step := time.Duration(task.RepeatAfter) * time.Second
-	due = start.Add(-(start.Sub(due) % step))
-	if due.Before(start) {
-		due = due.Add(step)
-	}
-	return due
-}
-
 func nextProjectedDue(task vikunja.Task, due time.Time) time.Time {
 	if task.RepeatMode == 1 {
 		next := due.AddDate(0, 1, 0)
@@ -328,14 +265,20 @@ func weekDayIndex(start time.Time, value time.Time, location *time.Location) int
 }
 
 func compareWeekProjection(left WeekProjection, right WeekProjection) int {
-	if result := left.DueAt.Compare(right.DueAt); result != 0 {
-		return result
+	if left.HasDueTime != right.HasDueTime {
+		if left.HasDueTime {
+			return -1
+		}
+		return 1
 	}
-	if result := cmp.Compare(right.Source.Task.Priority, left.Source.Task.Priority); result != 0 {
-		return result
+	if left.HasDueTime {
+		if result := projectionTime(left).compare(projectionTime(right)); result != 0 {
+			return result
+		}
 	}
-	if result := cmp.Compare(left.Source.Task.Title, right.Source.Task.Title); result != 0 {
-		return result
-	}
-	return cmp.Compare(left.Source.Task.ID, right.Source.Task.ID)
+	return comparePriorityTitleID(left.Source.candidate(), right.Source.candidate())
+}
+
+func projectionTime(item WeekProjection) calendarTimes {
+	return calendarTime(item.Source.Classification.Kind, item.StartAt, item.EndAt, item.DueAt)
 }

@@ -1,5 +1,5 @@
 import { startTransition, useEffect, useMemo, useOptimistic, useState } from "react";
-import { IssueList } from "./list-state";
+import { CalendarResult } from "./list-state";
 import { ScheduleGrid, ScheduleLegend } from "./schedule-grid";
 import { ScheduleLoading } from "./schedule-loading";
 import { localClock, scheduleDay } from "./schedule-model";
@@ -91,22 +91,17 @@ export function SchedulePage({
   onDate: (date: string) => void;
 }) {
   if (!week || !timezone) return <ScheduleLoading single={grid.single} />;
-  const showGrid =
-    week.isComplete || week.issues.some((issue) => issue.code === "PROJECTION_UNAVAILABLE");
   return (
-    <>
-      {!week.isComplete && <IssueList issues={week.issues} />}
-      {showGrid && (
-        <ScheduleGrid
-          full={grid.full}
-          days={grid.days}
-          current={grid.current}
-          selected={grid.selected}
-          dates={week.days.map((d) => d.date)}
-          returnTo={returnTo}
-          onDate={onDate}
-        />
-      )}
-    </>
+    <CalendarResult result={week}>
+      <ScheduleGrid
+        full={grid.full}
+        days={grid.days}
+        current={grid.current}
+        selected={grid.selected}
+        dates={week.days.map((d) => d.date)}
+        returnTo={returnTo}
+        onDate={onDate}
+      />
+    </CalendarResult>
   );
 }

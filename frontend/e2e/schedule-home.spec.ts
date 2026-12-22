@@ -1,60 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
-import { fixtureDay, sessions } from "./schedule-fixture";
+import { overlapDays, session } from "./schedule-fixture";
 
-function overlapDays() {
-  const days = sessions.map(fixtureDay);
-  days[1] = fixtureDay(
-    [
-      [8.5, 12.5, "Робота", "Робота"],
-      [9, 0, "Розминка", "Спорт"],
-      [10, 0, "Розминка", "Спорт"],
-      [10, 0, "Вода", "Дім"],
-      [11, 0, "Склянка теплої води", "Дім"],
-      [15, 0, "Розминка", "Спорт"],
-      [15, 0, "Випити води", "Дім"],
-      [15, 0, "Перевірити пошту", "Робота"],
-      [15.25, 0, "Кава", "Дім"],
-    ],
-    1,
-  );
-  days[2] = fixtureDay(
-    [
-      [8.5, 12.5, "Робота", "Робота"],
-      [9, 11, "Зустріч", "Спорт"],
-      [9.5, 10, "Дзвінок", "Навчання"],
-    ],
-    2,
-  );
-  return days;
-}
-
-async function mockWeek(page: Page, hold?: Promise<void>) {
+async function mockWeek(page: Page, hold?: Promise<void>, twelve = false) {
   const reads: string[] = [];
-  const session = {
-    __typename: "Session",
-    authenticated: true,
-    csrfToken: null,
-    expiresAt: null,
-    use12HourTime: false,
-    vikunjaUser: {
-      __typename: "VikunjaUser",
-      id: "1",
-      username: "tester",
-      timezone: "Europe/Kyiv",
-      weekStart: 1,
-      defaultProjectId: null,
-    },
-  };
   const days = overlapDays();
-  days[0] = fixtureDay(
-    [
-      [9, 12, "Розробка", "Робота"],
-      [10, 10.5, "Дзвінок", "Дім"],
-      [11, 11.5, "Рев’ю", "Спорт"],
-      [13, 14, "Обід", "Дім"],
-    ],
-    0,
-  );
   const week = {
     __typename: "WeekView",
     startsOn: "2026-12-14",
@@ -74,7 +23,7 @@ async function mockWeek(page: Page, hold?: Promise<void>) {
     await route.fulfill({
       json: {
         data: {
-          session,
+          session: { ...session, use12HourTime: twelve },
           projects: { __typename: "ProjectPage", items: [] },
           actionableTaskCount: 3,
           activeWorkTaskCount: 2,
@@ -271,4 +220,37 @@ test("Schedule home keeps the same toolbar and selected state across all three v
     expect(await positions()).toEqual(initial);
   }
   await expect(page.locator('.sc-dates [aria-pressed="true"]')).toHaveText(/16/);
+});
+
+test("Schedule home shows one planned finish with the later deadline", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await mockWeek(page);
+  await page.goto("/week?week=2026-12-17&view=day");
+  const ticket = page.getByRole("button", { name: /Купити квиток/ });
+  await expect(ticket).toHaveCount(1);
+  await expect(ticket).toHaveAttribute("data-kind", "plan");
+  const times = ticket.locator("small");
+  await expect(times).toHaveText("11:00 · Due 16:00");
+  expect(await times.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath("ticket.png") });
+  await ticket.press("Enter");
+  await expect(page.getByText("Due 16:00", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Plan 11:00 .*Scheduled/)).toBeVisible();
+});
+
+test("Schedule home fits both ticket times in a narrow 12-hour week", async ({ page }) => {
+  await mockWeek(page, undefined, true);
+  await page.goto("/week?week=2026-12-17&view=schedule");
+  const ticket = page.getByRole("button", { name: /Купити квиток/ });
+  await expect(ticket.locator("small")).toHaveText("11:00 AM · Due 4:00 PM");
+  await expect(page.locator(".sc-column")).toHaveCount(7);
+  const bounds = await ticket
+    .locator("small, small span")
+    .evaluateAll((elements) =>
+      elements.map((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]),
+    );
+  expect(bounds).toEqual([
+    [0, 0],
+    [0, 0],
+  ]);
 });

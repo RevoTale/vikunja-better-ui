@@ -37,6 +37,25 @@ describe("planning workflow", () => {
       urgency: "overdue",
     });
   });
+  it("shows a single near deadline when the plan ends at that instant", () => {
+    const dueAt = "2026-11-03T13:00:00Z";
+    for (const endAt of [dueAt, "2026-11-03T15:00:00+02:00"]) {
+      expect(taskSchedule({ ...task, endAt, dueAt }, now)).toMatchObject({
+        time: "15:00",
+        status: null,
+        urgency: "soon",
+        completeBy: null,
+      });
+    }
+  });
+  it("keeps the planned time and the later deadline visible after both have passed", () => {
+    const ticket = { ...task, endAt: "2026-11-03T09:00Z", dueAt: "2026-11-03T14:00Z" };
+    expect(taskSchedule(ticket, new Date("2026-11-03T14:01Z"))).toMatchObject({
+      time: "11:00",
+      completeBy: "Deadline 3 Nov, 16:00",
+      status: "Overdue",
+    });
+  });
   it("shows the deadline when it is the reason for appearing in a later period", () => {
     expect(
       taskSchedule(task, now, false, { period: { from: "2026-12-01", through: "2026-12-31" } })

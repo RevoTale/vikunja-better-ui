@@ -22,7 +22,7 @@ export function CompletionTaskList({
     groups[finish && boundary && finish < boundary ? "attention" : "current"].push(task);
   }
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-2 sm:gap-3">
       {(
         [
           ["attention", "Needs attention"],
@@ -30,10 +30,11 @@ export function CompletionTaskList({
         ] as const
       ).map(([key, title]) =>
         groups[key].length ? (
-          <section key={key} aria-label={title} className="grid gap-2 sm:gap-3">
-            {groups.attention.length ? (
-              <h2 className="font-serif text-xl font-semibold">{title}</h2>
-            ) : null}
+          <section
+            key={key}
+            aria-label={title}
+            className="relative grid gap-2 sm:gap-3 not-first:before:absolute not-first:before:inset-x-3 not-first:before:-top-1 not-first:before:border-t not-first:before:border-foreground/20 sm:not-first:before:-top-1.5"
+          >
             {groups[key].map((task) => (
               <TaskRow
                 key={task.id}

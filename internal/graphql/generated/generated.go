@@ -2574,11 +2574,11 @@ enum TaskPriority {
 enum TaskScope {
   "Unfinished recurring tasks, including recurring Jobs."
   RECURRING
-  "Unfinished work whose effective finish is before tomorrow, including backlog. One-time work uses the earlier planned end or due; other kinds use due."
+  "Unfinished work whose effective finish is before tomorrow, including backlog. One-time work uses the earlier planned end or due. Other kinds use due. Before pagination, earlier days come first, then today's overdue deadlines by priority, timed work by session start or relevant finish, then date-only work."
   TODAY
   "Unfinished valid tasks available at the current instant within a bounded window. Includes short windows and Jobs; use an ordinary Revisit label to select work to revisit."
   ACTIVE
-  "Unfinished work with planned finish or due in inclusive from/through dates. A period containing now also includes earlier backlog."
+  "Unfinished work with planned finish or due in inclusive from/through dates. A period containing now also includes earlier backlog. Within each local day use TODAY ordering, including session start."
   PERIOD
   "Unfinished tasks due before the next configured week boundary, including backlog. Not the projected week query."
   WEEK
@@ -2654,7 +2654,7 @@ enum CompletionStatus {
 enum PageIssueCode {
   RESULT_SET_TOO_LARGE
   UPSTREAM_PARTIAL
-  "Schedule retains saved work and valid projections when a recurrence cannot be resolved in local time."
+  "Calendar views retain saved work and valid projections when a recurrence cannot be resolved in local time."
   PROJECTION_UNAVAILABLE
 }
 
@@ -2747,6 +2747,7 @@ type Task {
   endAt: DateTime
   recurrenceRule: RecurrenceRule
   labels: [Label!]!
+  "An unfinished task past its hard deadline. A missed plan alone never makes it overdue."
   isOverdue: Boolean!
   timezone: String!
 }
@@ -2770,7 +2771,7 @@ type TaskPage {
   issues: [TaskPageIssue!]!
 }
 
-"Read-only forecast. In Schedule, FROM_COMPLETION assumes completion at session end (otherwise due), recalculated on renewal."
+"Read-only forecast. Fixed cycles keep date-only deadlines on local days and anchor sessions to their start. In Schedule, FROM_COMPLETION assumes completion at session end (otherwise due), recalculated on renewal."
 type WeekProjection {
   sourceTask: Task!
 	startAt: DateTime
@@ -2779,7 +2780,7 @@ type WeekProjection {
   hasDueTime: Boolean!
 }
 
-"One local calendar day containing persisted tasks and separately identified recurrence projections."
+"One local day of tasks and separate projections. Lists put overdue deadlines first, then sort sessions by actual or projected start and other work by relevant finish. Schedule uses the original time slots even when overdue."
 type WeekDay {
   date: LocalDate!
   tasks: [Task!]!

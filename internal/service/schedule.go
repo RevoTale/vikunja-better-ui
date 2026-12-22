@@ -33,8 +33,9 @@ func buildSchedule(request WeekRequest, groups [][]vikunja.Task) WeekResult {
 			if source.Classification.Kind == TaskKindInvalid {
 				continue
 			}
-			slot := jobSchedule{StartAt: task.StartDate, EndAt: task.EndDate, DueAt: task.DueDate}
-			if !result.placeSchedule(source, slot, time.Time{}) || !result.forecastSchedule(source, slot, request) {
+			slot := source.schedule()
+			first, last := scheduleBounds(source.Classification.Kind, slot)
+			if !result.placeSchedule(source, slot, first, last, false) || !result.forecastSchedule(source, slot, request) {
 				return incompleteWeek(start, end, request.ProjectID, ListIssueTooLarge, nil)
 			}
 		}
@@ -42,9 +43,24 @@ func buildSchedule(request WeekRequest, groups [][]vikunja.Task) WeekResult {
 	return result
 }
 
+func (source taskListCandidate) schedule() jobSchedule {
+	return jobSchedule{StartAt: source.Task.StartDate, EndAt: source.Task.EndDate, DueAt: source.Task.DueDate}
+}
+
+func (source taskListCandidate) projection(slot jobSchedule) WeekProjection {
+	return WeekProjection{
+		Source: weekTaskListItem(source), StartAt: slot.StartAt, EndAt: slot.EndAt,
+		DueAt: slot.DueAt, HasDueTime: !source.Classification.DateOnly,
+	}
+}
+
 func scheduleBounds(kind TaskKind, slot jobSchedule) (time.Time, time.Time) {
 	if kind == TaskKindJob && !slot.StartAt.IsZero() && slot.EndAt.After(slot.StartAt) {
 		return slot.StartAt, slot.EndAt.Add(-time.Nanosecond)
+	}
+	// An ordinary repeat has availability and a deadline, no planned finish.
+	if kind == TaskKindRecurring && !slot.DueAt.IsZero() {
+		slot.EndAt = time.Time{}
 	}
 	first, last := slot.EndAt, slot.DueAt
 	if first.IsZero() || (!last.IsZero() && last.Before(first)) {
@@ -59,11 +75,9 @@ func scheduleBounds(kind TaskKind, slot jobSchedule) (time.Time, time.Time) {
 	return first, last
 }
 
-func (result *WeekResult) placeSchedule(source taskListCandidate, slot jobSchedule, forecastFrom time.Time) bool {
-	first, last := scheduleBounds(source.Classification.Kind, slot)
-	if !forecastFrom.IsZero() && first.Before(forecastFrom) {
-		first = forecastFrom
-	}
+func (result *WeekResult) placeSchedule(
+	source taskListCandidate, slot jobSchedule, first, last time.Time, projected bool,
+) bool {
 	if first.IsZero() || last.Before(result.Start) || !first.Before(result.End) {
 		return true
 	}
@@ -79,11 +93,8 @@ func (result *WeekResult) placeSchedule(source taskListCandidate, slot jobSchedu
 			return false
 		}
 		result.projectionCount++
-		if !forecastFrom.IsZero() {
-			day.Projections = append(day.Projections, WeekProjection{
-				Source: weekTaskListItem(source), StartAt: slot.StartAt, EndAt: slot.EndAt,
-				DueAt: slot.DueAt, HasDueTime: !source.Classification.DateOnly,
-			})
+		if projected {
+			day.Projections = append(day.Projections, source.projection(slot))
 		} else {
 			day.Items = append(day.Items, weekTaskListItem(source))
 		}
@@ -91,9 +102,17 @@ func (result *WeekResult) placeSchedule(source taskListCandidate, slot jobSchedu
 	return true
 }
 
-func (result *WeekResult) forecastSchedule(source taskListCandidate, slot jobSchedule, request WeekRequest) bool {
+func (source taskListCandidate) canForecast(schedule bool) bool {
 	task := source.Task
-	if task.Done || !source.Classification.Recurring || slot.DueAt.IsZero() {
+	if task.Done || !source.Classification.Recurring || task.DueDate.IsZero() {
+		return false
+	}
+	// Only the grid previews cycles that depend on future completion.
+	return schedule || task.RepeatMode == 0 || task.RepeatMode == 1
+}
+
+func (result *WeekResult) forecastSchedule(source taskListCandidate, slot jobSchedule, request WeekRequest) bool {
+	if !source.canForecast(request.Schedule) {
 		return true
 	}
 	from := request.Now
@@ -104,7 +123,7 @@ func (result *WeekResult) forecastSchedule(source taskListCandidate, slot jobSch
 		return true
 	}
 	slot = scheduleAnchor(source, slot, from, request.Location)
-	for range maxCalendarProjections {
+	for range maxCalendarProjections + 1 {
 		next, ok := nextScheduleSlot(source, slot, request.Location)
 		if !ok || slot.DueAt.IsZero() || !next.DueAt.After(slot.DueAt) {
 			// One unresolvable series must not erase other work or saved history.
@@ -112,11 +131,17 @@ func (result *WeekResult) forecastSchedule(source taskListCandidate, slot jobSch
 			result.Issue = &ListIssue{Code: ListIssueProjectionUnavailable, ProjectID: request.ProjectID}
 			return true
 		}
-		first, last := scheduleBounds(source.Classification.Kind, next)
+		first, last := next.DueAt, next.DueAt
+		if request.Schedule {
+			first, last = scheduleBounds(source.Classification.Kind, next)
+		}
 		if !first.Before(result.End) {
 			return true
 		}
-		if !last.Before(from) && !result.placeSchedule(source, next, from) {
+		if first.Before(from) {
+			first = from
+		}
+		if !last.Before(from) && !result.placeSchedule(source, next, first, last, true) {
 			return false
 		}
 		slot = next
@@ -143,11 +168,15 @@ func scheduleAnchor(source taskListCandidate, slot jobSchedule, from time.Time, 
 		}
 		return slot
 	}
-	first := firstProjectedDue(*task, from)
-	if first.IsZero() {
-		return jobSchedule{}
+	first := nextProjectedDue(*task, slot.DueAt)
+	if first.IsZero() || !first.Before(from) {
+		return slot
 	}
-	previous := first.Add(-time.Duration(task.RepeatAfter) * time.Second)
+	step := time.Duration(task.RepeatAfter) * time.Second
+	previous := from.Add(-(from.Sub(first) % step))
+	if previous.Equal(from) {
+		previous = previous.Add(-step)
+	}
 	if source.Classification.Kind == TaskKindJob {
 		slot.StartAt = previous.Add(slot.StartAt.Sub(slot.DueAt))
 		slot.EndAt = previous.Add(slot.EndAt.Sub(slot.DueAt))

@@ -125,11 +125,16 @@ to write the result. See the [deadline example](task-scheduling-examples.md#пе
 
 | Destination | Unfinished tasks shown |
 | --- | --- |
-| Today | One-time planned finishes and deadlines today. Earlier unfinished work appears under Needs attention. |
+| Today | One-time planned finishes and deadlines today. Earlier unfinished work stays above a divider in the Needs attention region. |
 | Active work | Work whose window contains now, including managed repeats through their due time. Earliest ending windows come first by default. |
 | More → This month / This year | Tasks with a planned finish or deadline in the selected calendar period, including earlier unfinished backlog for the current period. |
 | More → Custom period | The same completion list with explicit inclusive From and Through dates. Past or future periods show only matching dates. |
 | Week | The existing daily ledger, including one-time planned finishes and due-based recurring projections. |
+
+[Day ordering](weekly-ledger.md#active-and-computed-work) puts overdue deadlines
+before sessions and other timed tasks. Rows retain the original time and show
+Overdue or Missed plan beside the task. The [loading treatment](../decisions/0005-fresh-task-loading.md#today-rows--2026-12-22)
+keeps group names accessible without inserting headings above loaded rows.
 
 For the November picnic, Active work offers a place to return to it during
 the month. It appears in November's completion list and enters Today on

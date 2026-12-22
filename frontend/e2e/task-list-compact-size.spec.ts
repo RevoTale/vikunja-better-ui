@@ -53,7 +53,7 @@ for (const compact of [true, false]) {
       await gate;
       await route.fulfill({ response, json: body });
     });
-    // Compare row geometry in an ungrouped list; Today adds data-dependent headings.
+    // Compare the ungrouped list here. today-loading.spec.ts covers grouped rows.
     await page.goto("/active?project=all&page=1");
     const skeletons = page.locator('[data-slot="task-loading-row"]');
     await expect(skeletons).toHaveCount(3);

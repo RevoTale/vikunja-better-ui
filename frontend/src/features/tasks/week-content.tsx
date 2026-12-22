@@ -1,5 +1,5 @@
 import type { WeekQuery } from "@/graphql/graphql";
-import { IssueList } from "./list-state";
+import { CalendarResult, IssueList } from "./list-state";
 import { TaskListLoading } from "./task-list-loading";
 import type { TaskItem } from "./task-row";
 import { groupCurrentWeekDays } from "./week-day-groups";
@@ -27,15 +27,51 @@ export function WeekContent({
   createProjectID,
 }: WeekContentProps) {
   if (loading && !dataLoaded) return <TaskListLoading />;
-  if (!week?.isComplete) return <IssueList issues={week?.issues ?? []} />;
+  if (!week) return <IssueList issues={[]} />;
 
   const currentWeek = today ? groupCurrentWeekDays(week.days, today) : undefined;
 
   return (
     <div className="overflow-hidden rounded-lg border">
-      {currentWeek ? (
-        <>
-          {currentWeek.earlier.map((day) => (
+      <CalendarResult result={week}>
+        {currentWeek ? (
+          <>
+            {currentWeek.earlier.map((day) => (
+              <WeekDaySection
+                countLoading={loading}
+                key={day.date}
+                day={day}
+                returnTo={returnTo}
+                completingTaskID={completingTaskID}
+                onComplete={onComplete}
+                isToday={false}
+                headingLevel={2}
+                createProjectID={createProjectID}
+              />
+            ))}
+            <WeekDaySection
+              countLoading={loading}
+              day={currentWeek.today}
+              returnTo={returnTo}
+              completingTaskID={completingTaskID}
+              onComplete={onComplete}
+              isToday
+              headingLevel={3}
+              createProjectID={createProjectID}
+            />
+            <WeekDayGroup
+              countLoading={loading}
+              id="week-upcoming"
+              title="Upcoming"
+              days={currentWeek.upcoming}
+              returnTo={returnTo}
+              completingTaskID={completingTaskID}
+              onComplete={onComplete}
+              createProjectID={createProjectID}
+            />
+          </>
+        ) : (
+          week.days.map((day) => (
             <WeekDaySection
               countLoading={loading}
               key={day.date}
@@ -47,43 +83,9 @@ export function WeekContent({
               headingLevel={2}
               createProjectID={createProjectID}
             />
-          ))}
-          <WeekDaySection
-            countLoading={loading}
-            day={currentWeek.today}
-            returnTo={returnTo}
-            completingTaskID={completingTaskID}
-            onComplete={onComplete}
-            isToday
-            headingLevel={3}
-            createProjectID={createProjectID}
-          />
-          <WeekDayGroup
-            countLoading={loading}
-            id="week-upcoming"
-            title="Upcoming"
-            days={currentWeek.upcoming}
-            returnTo={returnTo}
-            completingTaskID={completingTaskID}
-            onComplete={onComplete}
-            createProjectID={createProjectID}
-          />
-        </>
-      ) : (
-        week.days.map((day) => (
-          <WeekDaySection
-            countLoading={loading}
-            key={day.date}
-            day={day}
-            returnTo={returnTo}
-            completingTaskID={completingTaskID}
-            onComplete={onComplete}
-            isToday={false}
-            headingLevel={2}
-            createProjectID={createProjectID}
-          />
-        ))
-      )}
+          ))
+        )}
+      </CalendarResult>
     </div>
   );
 }

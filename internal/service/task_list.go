@@ -11,9 +11,9 @@ import (
 const daysPerWeek = 7
 
 const (
-	todayOverdue = iota
-	todayTimed
-	todayDateOnly
+	dayOverdue = iota
+	dayTimed
+	dayDateOnly
 )
 
 // TaskScope selects a list's filtering and ordering policy.
@@ -221,8 +221,11 @@ func compareScopedTask(
 	case TaskScopeActive:
 		return compareActiveFinish
 	case TaskScopeToday:
-		return func(left taskListCandidate, right taskListCandidate) int {
-			return compareToday(left, right, now, location)
+		start := nextLocalDay(now, location).AddDate(0, 0, -1)
+		return func(left, right taskListCandidate) int {
+			leftAt := taskFinishAt(left.Task, left.Classification)
+			rightAt := taskFinishAt(right.Task, right.Classification)
+			return compareCalendarTasks(left, right, leftAt, rightAt, start, now)
 		}
 	case TaskScopeWeek, TaskScopeMonth:
 		return func(left taskListCandidate, right taskListCandidate) int {
@@ -251,39 +254,74 @@ func compareTaskID(left taskListCandidate, right taskListCandidate) int {
 	return cmp.Compare(left.Task.ID, right.Task.ID)
 }
 
-func compareToday(left, right taskListCandidate, now time.Time, location *time.Location) int {
-	leftAt := taskFinishAt(*left.Task, left.Classification)
-	rightAt := taskFinishAt(*right.Task, right.Classification)
-	leftGroup := todayGroup(left, leftAt, now, location)
-	rightGroup := todayGroup(right, rightAt, now, location)
+// Membership uses the finish. Only timed sessions have a booked start.
+// Keep the backlog ahead of this period even when the page boundary splits it.
+func compareCalendarTasks(left, right taskListCandidate, leftAt, rightAt, start, now time.Time) int {
+	leftEarlier, rightEarlier := leftAt.Before(start), rightAt.Before(start)
+	if leftEarlier != rightEarlier {
+		if leftEarlier {
+			return -1
+		}
+		return 1
+	}
+	if leftEarlier {
+		return comparePriorityDateTitleID(left, right, leftAt, rightAt)
+	}
+	leftGroup := dayGroup(left, leftAt, now, start.Location())
+	rightGroup := dayGroup(right, rightAt, now, start.Location())
 	if result := cmp.Compare(leftGroup, rightGroup); result != 0 {
 		return result
 	}
-
 	switch leftGroup {
-	case todayOverdue:
-		return comparePriorityDateTitleID(left, right, leftAt, rightAt)
-	case todayTimed:
-		return compareDatePriorityTitleID(left, right, leftAt, rightAt)
-	default:
-		return comparePriorityTitleID(left, right)
+	case dayOverdue:
+		return comparePriorityDateTitleID(left, right, left.Task.DueDate, right.Task.DueDate)
+	case dayTimed:
+		if result := left.calendarTime(leftAt).compare(right.calendarTime(rightAt)); result != 0 {
+			return result
+		}
 	}
+	return comparePriorityTitleID(left, right)
 }
 
-func todayGroup(item taskListCandidate, finish, now time.Time, location *time.Location) int {
-	if finish.Before(now) {
-		return todayOverdue
+type calendarTimes struct {
+	start, end, deadline time.Time
+}
+
+func (times calendarTimes) compare(other calendarTimes) int {
+	if order := times.start.Compare(other.start); order != 0 {
+		return order
+	}
+	if order := times.end.Compare(other.end); order != 0 {
+		return order
+	}
+	return times.deadline.Compare(other.deadline)
+}
+
+func (item taskListCandidate) calendarTime(finish time.Time) calendarTimes {
+	return calendarTime(item.Classification.Kind, item.Task.StartDate, item.Task.EndDate, finish)
+}
+
+func calendarTime(kind TaskKind, start, end, finish time.Time) calendarTimes {
+	if kind == TaskKindJob && !start.IsZero() && end.After(start) {
+		return calendarTimes{start, end, finish}
+	}
+	return calendarTimes{finish, finish, finish}
+}
+
+func dayGroup(item taskListCandidate, finish, now time.Time, location *time.Location) int {
+	if !item.Task.DueDate.IsZero() && item.Task.DueDate.Before(now) {
+		return dayOverdue
 	}
 	dateOnly := item.Classification.DateOnly
-	if !finish.Equal(item.Task.DueDate) {
+	if item.Classification.Kind == TaskKindOneTime && finish.Equal(item.Task.EndDate) {
 		const lastHour, lastMinute, lastSecond = 23, 59, 59
 		hour, minute, second := finish.In(location).Clock()
 		dateOnly = hour == lastHour && minute == lastMinute && second == lastSecond
 	}
-	if !dateOnly {
-		return todayTimed
+	if dateOnly {
+		return dayDateOnly
 	}
-	return todayDateOnly
+	return dayTimed
 }
 
 func compareDateScope(left, right taskListCandidate, leftAt, rightAt, now time.Time) int {

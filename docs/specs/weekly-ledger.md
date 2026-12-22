@@ -53,12 +53,20 @@ task. It:
 - is never persisted or sent to Vikunja as a task; and
 - is recalculated from fresh Vikunja data on every Week query.
 
-Active and computed entries share one chronological order. Active tasks compare
-start time first, then end time, then due time for Jobs and recurring schedules;
-absent values fall through to the next available schedule time. Flexible
-one-time work uses the finish/deadline relevant to its displayed day, not the
-start of a broad window. Computed occurrences use their projected due time.
-Date-only work is shown as `Anytime` without inventing a time.
+Today and Finish in period keep earlier unfinished work above the selected
+range. Within that backlog use descending priority, then the earliest finish.
+Keep local days chronological in period and Week lists. For each day use the
+[calendar order](../decisions/0009-task-planning-windows.md#ordering-the-days-work--2026-12-22).
+
+1. Open tasks past a hard deadline come first by descending priority, then
+   earliest deadline. A missed plan alone stays in its timed or date-only group.
+2. Merge live and computed work by time. Use session start, then end and
+   deadline for tied starts. For one-time work use the earlier relevant
+   planned finish or deadline on that day. Ordinary repeats use their due
+   time. Availability and imported repeat end dates never book time.
+3. Date-only work follows as `Anytime`. Within each source use descending
+   priority, then title and ID for ties. At equal times real tasks precede
+   projections. Sort real work before paging.
 
 ## Projection rules
 
@@ -67,6 +75,13 @@ occurrence into the selected week. An overdue live occurrence remains visible
 exactly once under its original due-date day. Only computed due instants at or
 after the current instant are shown: missed theoretical occurrences are not
 backfilled, while the next interval-aligned occurrences remain visible.
+The grid and list advance date-only daily or weekly repeats by local calendar
+days, including at daylight saving transitions. Scheduled monthly sessions
+advance from their start and retain their duration and extra time. A session
+crossing midnight occupies its actual grid interval and belongs to the
+completion list on its due date. When a one-time plan and deadline are the
+same instant, show just the deadline in the list and grid.
+
 Completing the overdue task then refreshes the Week view from Vikunja's
 resulting live due date.
 
@@ -110,6 +125,9 @@ days include earlier recurrence sources even inside the current week. Project
 and ordinary-label filters are applied upstream. Both calendar views stop at
 10,000 computed occurrences and report an incomplete/too-large result, never a
 silently truncated schedule. This bounds unusually short recurrence intervals.
+When just a recurrence forecast fails, Day, Week list and the grid show a
+warning and keep valid entries. An incomplete upstream read or a size limit
+still prevents presenting partial rows.
 
 ## Accessibility and responsive behavior
 
@@ -210,6 +228,12 @@ week never requires an additional request per task.
   `end_date`. A 07:00–08:00 workout leaves 08:00 free even if its completion
   deadline is 08:30. Show a standalone 12:00 deadline (`due_date`) as a marker
   without assigning any duration.
+- Show a precise one-time planned finish as ◇ at its local time. When a
+  later deadline falls on the same day, show it on that marker, for example
+  **11:00 · Due 16:00**. An earlier or equal timed deadline takes precedence.
+  Local 23:59:59 means a whole-day plan. An explicit 23:59 remains timed.
+  Keep a later day's deadline on its own date and the existing multi-day
+  summary below. Passing a deadline changes its status in place.
 - Group dated tasks without a specific time below their day. A flexible
   availability window does not reserve the entire interval.
 - Reuse the distinction between live tasks and computed occurrences above.

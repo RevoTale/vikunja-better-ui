@@ -26,12 +26,17 @@ func newConceptCatalog() conceptCatalog {
 		"planning": `start_date means available from; end_date means planned finish; due_date is the deadline.
 A month-long window does not mean a month of effort. A separate effort estimate is unsupported.
 One-time Today uses the earlier planned end or deadline, including backlog.
+A plan at 11:00 with a 16:00 deadline stays at 11:00. Only passing 16:00 makes it overdue.
 Example: shop once this month -> a planning window through month-end; not today's obligation.
 Finish shopping by 12:00 -> a timed deadline. Shop starting at 12:00 for one hour -> a Job.
 The phrase 'at 12:00' alone needs clarification before choosing start versus deadline.`,
 		"views": `TODAY is unfinished work to finish today or earlier. ACTIVE is valid windows covering now,
 including short tasks and Jobs. PERIOD uses planned finish or due in inclusive bounds; backlog is included
-only if the period contains now. WEEK/MONTH list scopes are due-based; calendars project recurrence.
+only if the period contains now. Within each day, overdue deadlines lead by priority, followed by timed
+work and then date-only work. Jobs sort by session start, one-time work by relevant finish and ordinary
+repeats by deadline. Availability alone never sets a list time.
+WEEK/MONTH list scopes are due-based. Calendar previews keep date-only repeats on local days
+and advance scheduled sessions from their start.
 UNSCHEDULED means no due, not no plan. LONG_TERM means no due or due more than seven days away.`,
 		"jobs": `A Job is a booked session: start < end < due. Duration ends at end_date; extra completion time
 ends at due_date. Jobs may recur. Flexible windows are not reservations. Overlapping sessions conflict;

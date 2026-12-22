@@ -1,67 +1,75 @@
 import type { TaskKind } from "@/graphql/graphql";
-import { taskFinishInstant } from "./planning-dates";
+import { isWholePlanningDay, taskFinish } from "./planning-dates";
 
 export type WeekEntry<Task, Projection> =
   { kind: "task"; task: Task } | { kind: "projection"; projection: Projection };
+
+type WeekProjection = {
+  sourceTask: { kind?: TaskKind };
+  hasDueTime?: boolean;
+  startAt?: string | null;
+  endAt?: string | null;
+  dueAt: string;
+};
 
 type WeekTaskSchedule = {
   kind?: TaskKind;
   timezone?: string;
   isOverdue?: boolean;
+  hasDueTime?: boolean;
   startAt?: string | null;
   endAt?: string | null;
   dueAt: string | null;
 };
 
-export function mergeWeekEntries<
-  Task extends WeekTaskSchedule,
-  Projection extends { dueAt: string },
->(tasks: Task[], projections: Projection[], date?: string): Array<WeekEntry<Task, Projection>> {
-  return [
-    ...tasks.map((task): WeekEntry<Task, Projection> => ({ kind: "task", task })),
-    ...projections.map(
-      (projection): WeekEntry<Task, Projection> => ({ kind: "projection", projection }),
-    ),
-  ].sort((left, right) => {
-    const leftOverdue = left.kind === "task" && left.task.isOverdue === true;
-    const rightOverdue = right.kind === "task" && right.task.isOverdue === true;
-    if (leftOverdue !== rightOverdue) return leftOverdue ? -1 : 1;
-    // The server owns priority/due/title/ID ordering. Do not reorder overdue
-    // tasks by start time while merging the future computed occurrences.
-    if (leftOverdue && rightOverdue) return 0;
-    const timeOrder = compareTimes(weekEntryTimes(left, date), weekEntryTimes(right, date));
-    if (timeOrder !== 0 || left.kind === right.kind) return timeOrder;
-    return left.kind === "task" ? -1 : 1;
-  });
+export function mergeWeekEntries<Task extends WeekTaskSchedule, Projection extends WeekProjection>(
+  tasks: Task[],
+  projections: Projection[],
+  date?: string,
+): Array<WeekEntry<Task, Projection>> {
+  return (
+    [
+      ...tasks.map((task): WeekEntry<Task, Projection> => ({ kind: "task", task })),
+      ...projections.map(
+        (projection): WeekEntry<Task, Projection> => ({ kind: "projection", projection }),
+      ),
+    ]
+      .map((entry) => ({ entry, times: weekEntryTimes(entry, date) }))
+      // Stable sorting keeps server ties intact and live rows before projections.
+      .sort((left, right) => compareTimes(left.times, right.times))
+      .map(({ entry }) => entry)
+  );
 }
 
 function compareTimes(left: [number, number, number], right: [number, number, number]): number {
-  return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
+  return left[0] - right[0] || left[1] - right[1] || left[2] - right[2] || 0;
 }
 
-function weekEntryTimes<Task extends WeekTaskSchedule, Projection extends { dueAt: string }>(
+function weekEntryTimes<Task extends WeekTaskSchedule, Projection extends WeekProjection>(
   entry: WeekEntry<Task, Projection>,
   date?: string,
 ): [number, number, number] {
-  if (entry.kind === "projection") {
-    const due = timestamp(entry.projection.dueAt);
-    return [due, due, due];
+  // Overdue rows already follow server priority and deadline order.
+  if (entry.kind === "task" && entry.task.isOverdue) return [Number.MIN_SAFE_INTEGER, 0, 0];
+  const slot = entry.kind === "projection" ? entry.projection : entry.task;
+  const kind = entry.kind === "projection" ? entry.projection.sourceTask.kind : entry.task.kind;
+  const { startAt, endAt, dueAt } = slot;
+  const due = slot.hasDueTime === false ? Number.POSITIVE_INFINITY : timestamp(dueAt);
+  if (kind === "JOB" && startAt && endAt) {
+    const start = Date.parse(startAt);
+    const end = Date.parse(endAt);
+    if (end > start) return [start, end, due];
   }
+  const finish = entry.kind === "task" ? listFinish(entry.task, date, due) : due;
+  return [finish, finish, finish];
+}
 
-  const { kind, endAt, dueAt, timezone } = entry.task;
-  if (kind === "ONE_TIME" && timezone && date) {
-    const finish = timestamp(
-      taskFinishInstant(
-        { kind, endAt: endAt ?? null, dueAt, timezone },
-        { from: date, through: date },
-      ),
-    );
-    return [finish, finish, finish];
-  }
-
-  const due = timestamp(entry.task.dueAt);
-  const end = timestamp(entry.task.endAt ?? entry.task.dueAt);
-  return [timestamp(entry.task.startAt ?? entry.task.endAt ?? entry.task.dueAt), end, due];
+function listFinish(task: WeekTaskSchedule, date: string | undefined, due: number) {
+  const { kind, endAt, dueAt, timezone } = task;
+  if (kind !== "ONE_TIME" || !endAt || !timezone || !date) return due;
+  const finish = taskFinish({ kind, endAt, dueAt, timezone }, { from: date, through: date });
+  if (!finish?.planned) return due;
+  return isWholePlanningDay(endAt, timezone) ? Number.POSITIVE_INFINITY : Date.parse(endAt);
 }
 
 function timestamp(value: string | null): number {

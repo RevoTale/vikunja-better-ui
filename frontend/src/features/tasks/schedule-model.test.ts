@@ -153,3 +153,67 @@ describe("Schedule overlaps", () => {
     expect(hours[9999]?.marker).toEqual({ index: 0, count: 1, inset: 0 });
   });
 });
+
+describe("planned finish markers", () => {
+  const ticket = {
+    ...task,
+    title: "Ticket",
+    startAt: "2026-12-18T07:00Z",
+    endAt: "2026-12-18T09:00Z",
+    dueAt: "2026-12-18T14:00Z",
+  };
+  function show(overrides: Partial<WeekTaskFragment> = {}, at = now) {
+    return scheduleDay(
+      { date, tasks: [{ ...ticket, ...overrides }], projections: [] },
+      clock,
+      at,
+      false,
+      false,
+    );
+  }
+  it("keeps the ticket at 11:00 while only its deadline at 16:00 controls overdue", () => {
+    for (const [time, status] of [
+      ["09:00", "Scheduled"],
+      ["11:00", "Scheduled"],
+      ["11:01", "Missed plan"],
+      ["12:00", "Missed plan"],
+      ["16:00", "Missed plan"],
+      ["16:01", "Overdue"],
+    ]) {
+      const result = show({}, Date.parse(`${date}T${time}:00+02:00`));
+      expect(result.hours).toMatchObject([
+        {
+          kind: "plan",
+          start: 660,
+          end: 660,
+          caption: "Plan 11:00",
+          deadline: "Due 16:00",
+          status,
+        },
+      ]);
+      expect(result.anytime).toHaveLength(0);
+      expect(result.flexible).toHaveLength(0);
+    }
+  });
+  it("keeps an earlier hard deadline and ignores availability on ordinary repeats", () => {
+    expect(show({ dueAt: "2026-12-18T08:00Z" }).hours).toMatchObject([
+      { kind: "deadline", caption: "Due 10:00" },
+    ]);
+    expect(show({ kind: "RECURRING" }, Date.parse("2026-12-18T10:00Z")).hours).toMatchObject([
+      { kind: "deadline", start: 960, status: "Scheduled" },
+    ]);
+  });
+  it("keeps the time on earlier days in a multi-day plan without a deadline", () => {
+    const result = show({ endAt: "2026-12-19T09:00:00Z", dueAt: null });
+    expect(result.hours).toHaveLength(0);
+    expect(result.flexible[0]?.caption).toContain("19 Dec 11:00");
+  });
+  it("distinguishes a real 23:59 plan from the whole-day sentinel", () => {
+    expect(show({ endAt: "2026-12-18T21:59:00Z", dueAt: null }).hours).toMatchObject([
+      { kind: "plan", start: 1439 },
+    ]);
+    const allDay = show({ endAt: "2026-12-18T21:59:59Z", dueAt: null });
+    expect(allDay.hours).toHaveLength(0);
+    expect(allDay.anytime[0]?.caption).toBe("From 09:00");
+  });
+});
