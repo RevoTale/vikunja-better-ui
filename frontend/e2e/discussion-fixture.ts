@@ -31,6 +31,10 @@ export async function discussionFixture(page: Page) {
   );
   await page.goto(`/tasks/${id}`);
   await page.getByRole("link", { name: "Open separately: Discussion", exact: true }).click();
+  // The task page still has its own Comment textbox while the discussion route loads.
+  await expect(
+    page.getByRole("heading", { name: "Discussion", level: 1, exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Comment", exact: true })).toBeVisible();
   return { taskId: id, csrfToken };
 }
