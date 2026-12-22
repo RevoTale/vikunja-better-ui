@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.6.0](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.6.0) - 2026-12-22
+
+### ❤️ Thanks to all contributors! ❤️
+
+@l-you
+
+### 📈 Enhancement
+
+- feat(tasks): preview and search long lists of subtasks and related tasks [[#208](https://github.com/RevoTale/vikunja-better-ui/pull/208)]
+
+### Misc
+
+- test(discussion): wait for the standalone page before typing [[#211](https://github.com/RevoTale/vikunja-better-ui/pull/211)]
+
 ## [4.5.4](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.5.4) - 2026-12-22
 
 ### ❤️ Thanks to all contributors! ❤️
