@@ -277,8 +277,11 @@ week never requires an additional request per task.
   and Week in Schedule. Do not exclude all of Long term. An unfinished
   task with a planned finish and no deadline can appear in both views.
 - Keep tasks tied to one day without a specific time in the first group.
-- In the second group, show flexible tasks under each covered day, including
-  the last. A Monday–Friday errand appears in five columns as one task.
+- **Flexible work** shows only unfinished tasks (`isDone: false`) under each
+  covered day, including the last. A Monday–Friday errand appears in five
+  columns. Completing it removes it from all five and their counts regardless
+  of **Hide completed**. Timed markers still follow the [completed block
+  rules](#completed-blocks).
   Show the four nearest finishes per day and a control with the remaining
   count. Expanding Wednesday leaves the other columns unchanged. Day uses
   the same rule for its selected date.

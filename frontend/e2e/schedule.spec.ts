@@ -57,17 +57,23 @@ test("schedule keeps the ledger, explains predictions and supports narrow day na
   await expect(page.locator('[data-slot="week-day"]')).toHaveCount(7);
 });
 
-test("flexible work expands per day and leaves the hours free", async ({ page }) => {
+test("flexible work expands per day, excludes completed tasks and leaves the hours free", async ({
+  page,
+}) => {
   await page.goto("/login");
   await login(page);
   const monday = addCalendarDays(mondayOfWeek(localDate()), 21);
   const prefix = `Errand ${Date.now()}`;
-  for (let i = 5; i > 0; i--) {
+  for (let i = 6; i > 0; i--) {
     await createTask(page, "one-time task", `${prefix} ${i}`, async () => {
       await selectDate(page, "Planned finish", addCalendarDays(monday, i));
       await selectDate(page, "Available from", monday);
     });
   }
+  await page.getByRole("button", { name: "Complete task", exact: true }).click();
+  await expect(page.getByRole("complementary", { name: "Task properties" })).toContainText(
+    "Completed",
+  );
   await page.goto(`/week?week=${monday}&view=schedule`);
   const stacks = page
     .locator(".sc-group")
@@ -75,9 +81,10 @@ test("flexible work expands per day and leaves the hours free", async ({ page })
     .locator(".sc-stack");
   const expand = stacks.first().getByRole("button", { name: /more$/ });
   await expect(expand).toBeVisible();
-  await expect(stacks.first().getByText(`${prefix} 5`, { exact: true })).toHaveCount(0);
+  await expect(stacks.first().getByText(`${prefix} 6`, { exact: true })).toHaveCount(0);
   await expand.click();
-  await expect(stacks.first().getByText(`${prefix} 5`, { exact: true })).toBeVisible();
+  await expect(stacks.first().getByText(`${prefix} 6`, { exact: true })).toBeVisible();
+  await expect(stacks.getByText(`${prefix} 1`, { exact: true })).toHaveCount(0);
   await expect(stacks.nth(1).getByRole("button", { name: /more$/ })).toHaveAttribute(
     "aria-expanded",
     "false",

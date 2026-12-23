@@ -106,6 +106,29 @@ describe("Schedule", () => {
     ]);
   });
 });
+describe("Flexible work", () => {
+  const open = { ...task, startAt: "2026-12-14T07:00:00Z" };
+  const done = { ...open, id: "2", isDone: true };
+  const completed: WeekTaskFragment = { ...done, id: "3", completionOutcome: "COMPLETED" };
+
+  it("shows only unfinished tasks on every covered day, even before the outcome refreshes", () => {
+    for (const day of ["2026-12-14", "2026-12-16", date]) {
+      const input = { date: day, tasks: [open, done, completed], projections: [] };
+      for (const hide of [false, true]) {
+        const result = scheduleDay(input, clock, now, false, hide);
+        expect(result.flexible.map((block) => block.task.id)).toEqual([open.id]);
+        expect(result.anytime).toEqual([]);
+      }
+    }
+  });
+  it("keeps the timed marker until Hide completed is on", () => {
+    const day = { date, tasks: [completed], projections: [] };
+    const result = scheduleDay(day, clock, now, false, false);
+    expect(result.flexible).toEqual([]);
+    expect(result.hours).toMatchObject([{ kind: "deadline", status: "Completed" }]);
+    expect(scheduleDay(day, clock, now, false, true).hours).toEqual([]);
+  });
+});
 describe("Schedule overlaps", () => {
   it("layers sessions, separates simultaneous labels and leaves touching sessions free", () => {
     const session = (id: string, start: string, end: string) => ({
