@@ -202,6 +202,12 @@ export function scheduleDay(
   const hours: Block[] = [],
     anytime: Block[] = [],
     flexible: Block[] = [];
+  function addBlock(row: Block) {
+    if (row.kind === "flexible") {
+      if (!row.task.isDone) flexible.push(row);
+    } else if (row.kind === "anytime") anytime.push(row);
+    else hours.push(row);
+  }
   function add(task: WeekTaskFragment, projection?: Forecast) {
     if (hide && task.completionOutcome === "COMPLETED") return;
     if (
@@ -210,11 +216,7 @@ export function scheduleDay(
       !task.labels.some((l) => l.title === "vbu:recurrence-history")
     )
       return;
-    for (const row of blocks(task, projection, day.date, clock, now)) {
-      if (row.kind === "anytime") anytime.push(row);
-      else if (row.kind === "flexible") flexible.push(row);
-      else hours.push(row);
-    }
+    for (const row of blocks(task, projection, day.date, clock, now)) addBlock(row);
   }
   for (const task of day.tasks) add(task);
   for (const projection of day.projections) add(projection.sourceTask, projection);

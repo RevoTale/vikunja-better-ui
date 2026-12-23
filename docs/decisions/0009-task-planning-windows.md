@@ -611,3 +611,13 @@ See [Shifting dates](../specs/task-planning-ui-proposal.md#shifting-dates-in-the
 - See the [examples](../specs/task-scheduling-examples.md#робота-вода-і-квиток-в-один-день),
   [list and grid rules](../specs/weekly-ledger.md#active-and-computed-work)
   and [loading decision](0005-fresh-task-loading.md#today-rows--2026-12-22).
+
+### Unfinished tasks in Flexible work — 2026-12-24
+
+- The user clarified that Flexible work should show only tasks still to do.
+  This narrows the default visibility of completed work in Day and Week.
+  Keep timed markers under the existing Hide completed control.
+- Completing a Monday–Friday errand removes it from all five columns of
+  [Flexible work](../specs/weekly-ledger.md#groups-below-the-hours), even
+  with Hide completed off. Undo restores it. Use the existing Vikunja
+  `done` flag exposed as `isDone`.
