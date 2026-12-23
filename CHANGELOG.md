@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.6.1](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.6.1) - 2026-12-23
+
+### ❤️ Thanks to all contributors! ❤️
+
+@l-you
+
+### 🐛 Bug Fixes
+
+- fix(schedule): show only unfinished tasks in Flexible work [[#214](https://github.com/RevoTale/vikunja-better-ui/pull/214)]
+
 ## [4.6.0](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.6.0) - 2026-12-22
 
 ### ❤️ Thanks to all contributors! ❤️
