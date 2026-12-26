@@ -6,4 +6,4 @@ minimumReleaseAgeExclude:
   - "@types/react@19.3.4"
 
 overrides:
-  "graphql-config@6.0.0>minimatch": "11.0.13"
+  "graphql-config@6.0.0>minimatch": "11.0.19"
