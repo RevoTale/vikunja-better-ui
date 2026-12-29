@@ -43,7 +43,8 @@ ends at due_date. Jobs may recur. Flexible windows are not reservations. Overlap
 overlapping availability alone does not.`,
 		repairRecurrence: `One live task stores the native rule. Completion renews it and creates a history snapshot.
 FROM_COMPLETION and SCHEDULED_CYCLE differ. Clock preservation is for eligible timed day/week rules.
-Projections are calculated, not independent tasks. Skip advances the displayed occurrence into skipped history.`,
+Projections are calculated, not independent tasks. Skip advances the displayed occurrence into skipped history.
+Save History before copying all direct Related links, including links to historical tasks.`,
 		"reminders": `Vikunja owns notifications. Relative anchors: start_date, end_date, due_date; signed seconds
 (-7200 = two hours before). Absolute reminders store an instant. Never invent a missing anchor.
 Omission preserves on edit; [] clears. Recurrence renews reminders; snapshots have none.
@@ -54,7 +55,8 @@ Filter and sort before pagination.`,
 		"editing": `Read the current version before editing. Change only delegated fields; do not silently shift
 deadline, recurrence or reminders. A conflict requires a fresh read. At 12:00 is ambiguous: clarify start
 then versus finish by then. Completed history is read-only.`,
-		"recovery": `Confirmed completion may still need metadata/history repair. Do not repeat completion.
+		"recovery": `Confirmed completion may still need metadata/history repair. Do not repeat completion or Skip.
+A partial result with historyTaskId has saved the outcome. Repair only adds missing Related links to that entry.
 Undo exists only when an unexpired capability is returned; recurring completion and skip have no Undo.
 Recovery is caller/state scoped. Uncertain writes must be reconciled, not blindly retried.`,
 		"relations": `Parents, children and related tasks are native links, not time containment. Cycles,

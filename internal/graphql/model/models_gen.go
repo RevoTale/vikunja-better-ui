@@ -62,16 +62,17 @@ type CompleteTaskInput struct {
 	ExpectedDueAt     *time.Time `json:"expectedDueAt,omitempty"`
 }
 
-// Confirmed completion/skip and optional next occurrence. Undo is available only where returned; recurring completion has no Undo.
+// Confirmed completion or skip and optional next occurrence. Recurrence has no Undo. On partial success inspect remainingRepairSteps before using repairCapability.
 type CompletionPayload struct {
-	Status               CompletionStatus `json:"status"`
-	CompletedTask        *Task            `json:"completedTask,omitempty"`
-	NextOccurrence       *Task            `json:"nextOccurrence,omitempty"`
-	UndoUntil            *time.Time       `json:"undoUntil,omitempty"`
-	UndoCapability       *string          `json:"undoCapability,omitempty"`
-	RepairCapability     *string          `json:"repairCapability,omitempty"`
-	MissingMarkers       []MarkerKind     `json:"missingMarkers"`
-	RemainingRepairSteps []RepairStep     `json:"remainingRepairSteps"`
+	Status CompletionStatus `json:"status"`
+	// Completed work or its snapshot on full success. Null while any repair is pending.
+	CompletedTask        *Task        `json:"completedTask,omitempty"`
+	NextOccurrence       *Task        `json:"nextOccurrence,omitempty"`
+	UndoUntil            *time.Time   `json:"undoUntil,omitempty"`
+	UndoCapability       *string      `json:"undoCapability,omitempty"`
+	RepairCapability     *string      `json:"repairCapability,omitempty"`
+	MissingMarkers       []MarkerKind `json:"missingMarkers"`
+	RemainingRepairSteps []RepairStep `json:"remainingRepairSteps"`
 }
 
 // Create a timed session: end = start + duration; due = end + completion window. Both intervals must be positive. Recurrence is optional.
@@ -1145,7 +1146,9 @@ func (e RecurrenceUnit) MarshalJSON() ([]byte, error) {
 type RepairStep string
 
 const (
-	RepairStepCreateHistorySnapshot       RepairStep = "CREATE_HISTORY_SNAPSHOT"
+	RepairStepCreateHistorySnapshot RepairStep = "CREATE_HISTORY_SNAPSHOT"
+	// History is saved. Repair only adds missing Related links to the confirmed snapshot.
+	RepairStepCopyRelatedLinks            RepairStep = "COPY_RELATED_LINKS"
 	RepairStepAttachJob                   RepairStep = "ATTACH_JOB"
 	RepairStepAttachDateOnly              RepairStep = "ATTACH_DATE_ONLY"
 	RepairStepAttachRecurrenceHistory     RepairStep = "ATTACH_RECURRENCE_HISTORY"
@@ -1158,6 +1161,7 @@ const (
 
 var AllRepairStep = []RepairStep{
 	RepairStepCreateHistorySnapshot,
+	RepairStepCopyRelatedLinks,
 	RepairStepAttachJob,
 	RepairStepAttachDateOnly,
 	RepairStepAttachRecurrenceHistory,
@@ -1170,7 +1174,7 @@ var AllRepairStep = []RepairStep{
 
 func (e RepairStep) IsValid() bool {
 	switch e {
-	case RepairStepCreateHistorySnapshot, RepairStepAttachJob, RepairStepAttachDateOnly, RepairStepAttachRecurrenceHistory, RepairStepAttachSkipped, RepairStepNormalizeDue, RepairStepNormalizeJobSchedule, RepairStepAttachFixedDueTime, RepairStepAttachRecurringAvailability:
+	case RepairStepCreateHistorySnapshot, RepairStepCopyRelatedLinks, RepairStepAttachJob, RepairStepAttachDateOnly, RepairStepAttachRecurrenceHistory, RepairStepAttachSkipped, RepairStepNormalizeDue, RepairStepNormalizeJobSchedule, RepairStepAttachFixedDueTime, RepairStepAttachRecurringAvailability:
 		return true
 	}
 	return false

@@ -10,6 +10,7 @@ import (
 
 	"github.com/RevoTale/vikunja-better-ui/internal/auth"
 	"github.com/RevoTale/vikunja-better-ui/internal/graphql/model"
+	"github.com/RevoTale/vikunja-better-ui/internal/service"
 	"github.com/RevoTale/vikunja-better-ui/internal/vikunja"
 )
 
@@ -106,6 +107,32 @@ func TestRecurringRepairStepsIncludeDueNormalizationFirst(t *testing.T) {
 		if steps[index] != want[index] {
 			t.Fatalf("recurringRepairSteps() = %#v, want %#v", steps, want)
 		}
+	}
+}
+
+func TestConfirmedHistoryReportsOnlyLinkRepair(t *testing.T) {
+	t.Parallel()
+	root, _, session, _ := taskActionResolver(t, &taskActionClientStub{})
+	root.capabilities = service.NewCapabilityManager([]byte("01234567890123456789012345678901"), root.now)
+	live := vikunja.Task{ID: 9, ProjectID: 7, Title: "Run", RepeatAfter: 86400, DueDate: root.now().Add(24 * time.Hour)}
+	result := service.RecurringCompletion{
+		LiveTask: live, Snapshot: vikunja.Task{ID: 12}, RepairRequired: true,
+		RepairGrant: service.RecurringRepairGrant{TaskID: 9, ProjectID: 7, SnapshotID: 12, LiveETag: "live",
+			Outcome: service.CompletionOutcomeSkipped, CompletionKey: "key",
+			RenewedDoneAt: root.now(), NativeDueAt: live.DueDate, RepeatAfter: live.RepeatAfter},
+	}
+	payload, err := root.recurringCompletionPayload(session,
+		vikunja.User{Settings: vikunja.UserSettings{Timezone: "UTC"}}, []vikunja.Project{{ID: 7}}, result)
+	if err != nil || payload.Status != model.CompletionStatusConfirmedRepairRequired || payload.RepairCapability == nil {
+		t.Fatalf("expected recoverable link failure: %v", err)
+	}
+	if payload.CompletedTask != nil || payload.NextOccurrence.ID != "9" || len(payload.MissingMarkers) != 0 ||
+		len(payload.RemainingRepairSteps) != 1 || payload.RemainingRepairSteps[0] != model.RepairStepCopyRelatedLinks {
+		t.Fatal("confirmed history must not request new markers or a new snapshot")
+	}
+	grant, err := root.capabilities.ParseRecurringRepair(session.ID, *payload.RepairCapability)
+	if err != nil || grant.SnapshotID != 12 {
+		t.Fatalf("wrong link repair scope: %v", err)
 	}
 }
 

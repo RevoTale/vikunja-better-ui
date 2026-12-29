@@ -38,6 +38,9 @@ func findSnapshotCandidate(
 	if err != nil {
 		return vikunja.Task{}, false, err
 	}
+	if page.TotalPages > 1 || int64(len(page.Items)) != page.Total {
+		return vikunja.Task{}, false, vikunja.ErrRejectedResponse
+	}
 	var matching []vikunja.Task
 	metadata := completionMetadata(key)
 	for _, task := range page.Items {
@@ -110,13 +113,14 @@ func createSnapshot(
 	key string,
 	outcome CompletionOutcome,
 ) (vikunja.Task, error) {
-	historyMarker, err := ResolveMarker(ctx, client, recurrenceHistoryLabel)
+	lookup := markerLookup{client: client}
+	historyMarker, err := lookup.resolve(ctx, recurrenceHistoryLabel)
 	if err != nil {
 		return vikunja.Task{}, err
 	}
 	var skippedMarker vikunja.Label
 	if outcome == CompletionOutcomeSkipped {
-		skippedMarker, err = ResolveMarker(ctx, client, skippedLabel)
+		skippedMarker, err = lookup.resolve(ctx, skippedLabel)
 		if err != nil {
 			return vikunja.Task{}, err
 		}
@@ -140,29 +144,16 @@ func createSnapshot(
 		if err := client.AttachLabel(ctx, created.ID, label.ID); err != nil {
 			return vikunja.Task{}, err
 		}
-		created.Labels = append(created.Labels, label)
 	}
 	if err := client.AttachLabel(ctx, created.ID, historyMarker.ID); err != nil {
 		return vikunja.Task{}, err
 	}
-	created.Labels = append(created.Labels, historyMarker)
 	if outcome == CompletionOutcomeSkipped {
 		if err := client.AttachLabel(ctx, created.ID, skippedMarker.ID); err != nil {
 			return vikunja.Task{}, err
 		}
-		created.Labels = append(created.Labels, skippedMarker)
 	}
-	return finalizeRelatedSnapshot(ctx, client, before.ID, created.ID, key, outcome)
-}
-
-func finalizeRelatedSnapshot(
-	ctx context.Context, client recurringCompletionClient, liveID, snapshotID int64,
-	key string, outcome CompletionOutcome,
-) (vikunja.Task, error) {
-	if err := copySnapshotRelations(ctx, client, liveID, snapshotID); err != nil {
-		return vikunja.Task{}, err
-	}
-	return finalizeSnapshot(ctx, client, snapshotID, key, outcome)
+	return finalizeSnapshot(ctx, client, created.ID, before.ProjectID, key, outcome)
 }
 
 func snapshotLabelAllowed(title string) bool {
@@ -173,7 +164,7 @@ func snapshotLabelAllowed(title string) bool {
 func finalizeSnapshot(
 	ctx context.Context,
 	client recurringCompletionClient,
-	taskID int64,
+	taskID, projectID int64,
 	key string,
 	outcome CompletionOutcome,
 ) (vikunja.Task, error) {
@@ -181,8 +172,7 @@ func finalizeSnapshot(
 	if err != nil {
 		return vikunja.Task{}, err
 	}
-	if task.RepeatAfter != 0 || task.RepeatMode != 0 ||
-		!strings.Contains(task.Description, completionMetadata(key)) {
+	if task.ID != taskID || task.ProjectID != projectID || !matchesHistoryRecord(task, key, outcome) {
 		return vikunja.Task{}, vikunja.ErrRejectedResponse
 	}
 	if !task.Done {
@@ -192,6 +182,7 @@ func finalizeSnapshot(
 		}
 		if _, err := client.PatchTaskChecked(ctx, taskID, vikunja.TaskPatch{Done: &done}, vikunja.TaskCheck{
 			Done: new(false), RepeatAfter: &task.RepeatAfter, RepeatMode: &task.RepeatMode,
+			ProjectID: &task.ProjectID, Updated: &task.Updated, Description: &task.Description, DueDate: &task.DueDate,
 		}); err != nil {
 			return vikunja.Task{}, taskPatchError(err)
 		}
@@ -200,10 +191,18 @@ func finalizeSnapshot(
 			return vikunja.Task{}, err
 		}
 	}
-	if !snapshotMatchesOutcome(task, outcome) || !strings.Contains(task.Description, completionMetadata(key)) {
+	if task.ID != taskID || task.ProjectID != projectID || !snapshotMatchesOutcome(task, outcome) ||
+		!strings.Contains(task.Description, completionMetadata(key)) {
 		return vikunja.Task{}, vikunja.ErrRejectedResponse
 	}
 	return task, nil
+}
+
+func matchesHistoryRecord(task vikunja.Task, key string, outcome CompletionOutcome) bool {
+	return task.RepeatAfter == 0 && task.RepeatMode == 0 && hasLabel(task.Labels, recurrenceHistoryLabel) &&
+		hasLabel(task.Labels, skippedLabel) == (outcome == CompletionOutcomeSkipped) &&
+		!hasLabel(task.Labels, fixedDueTimeLabel) && !hasLabel(task.Labels, recurringAvailabilityLabel) &&
+		strings.Contains(task.Description, completionMetadata(key))
 }
 
 func validSnapshot(task vikunja.Task) bool {

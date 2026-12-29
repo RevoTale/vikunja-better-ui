@@ -98,7 +98,7 @@ func TestRecurringRepairCapabilityIsOpaqueAndRoundTrips(t *testing.T) {
 	now := time.Date(2026, time.August, 12, 12, 0, 0, 0, time.UTC)
 	manager := NewCapabilityManager([]byte("01234567890123456789012345678901"), func() time.Time { return now })
 	want := RecurringRepairGrant{
-		TaskID: 9, ProjectID: 7, LiveETag: `"v2"`, CompletionKey: "completion-key",
+		TaskID: 9, SnapshotID: 12, ProjectID: 7, LiveETag: `"v2"`, CompletionKey: "completion-key",
 		DueAt: now.Add(-time.Hour), StartAt: now.Add(-2 * time.Hour), EndAt: now.Add(-90 * time.Minute),
 		Outcome: CompletionOutcomeSkipped, RenewedDoneAt: now,
 		NativeStartAt: now.Add(46 * time.Hour), NativeEndAt: now.Add(47 * time.Hour),

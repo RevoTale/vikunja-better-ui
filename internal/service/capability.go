@@ -15,6 +15,8 @@ import (
 	"io"
 	"strings"
 	"time"
+
+	"github.com/RevoTale/vikunja-better-ui/internal/vikunja"
 )
 
 const (
@@ -49,7 +51,9 @@ type MarkerRepairGrant struct {
 
 // RecurringRepairGrant binds snapshot recovery to an occurrence and its renewed schedule.
 type RecurringRepairGrant struct {
-	TaskID        int64
+	TaskID int64
+	// SnapshotID binds link-only repair to an already confirmed history entry.
+	SnapshotID    int64
 	ProjectID     int64
 	LiveETag      string
 	CompletionKey string
@@ -169,7 +173,7 @@ func (manager *CapabilityManager) IssueRecurringRepair(sessionID string, grant R
 	payload := recurringRepairCapabilityPayload{
 		Version: capabilityVersion, Purpose: recurringRepairPurpose, SessionID: sessionID,
 		TaskID: grant.TaskID, ProjectID: grant.ProjectID, LiveETag: grant.LiveETag,
-		CompletionKey: grant.CompletionKey, Outcome: grant.Outcome,
+		CompletionKey: grant.CompletionKey, Outcome: grant.Outcome, SnapshotID: grant.SnapshotID,
 		DueAt: formatOptionalInstant(grant.DueAt), StartAt: formatOptionalInstant(grant.StartAt),
 		EndAt: formatOptionalInstant(grant.EndAt), RenewedDoneAt: formatOptionalInstant(grant.RenewedDoneAt),
 		NativeStartAt: formatOptionalInstant(grant.NativeStartAt), NativeEndAt: formatOptionalInstant(grant.NativeEndAt),
@@ -189,7 +193,7 @@ func (manager *CapabilityManager) ParseRecurringRepair(sessionID string, token s
 	}
 	grant := RecurringRepairGrant{
 		TaskID: payload.TaskID, ProjectID: payload.ProjectID, LiveETag: payload.LiveETag,
-		CompletionKey: payload.CompletionKey, Outcome: payload.Outcome,
+		CompletionKey: payload.CompletionKey, Outcome: payload.Outcome, SnapshotID: payload.SnapshotID,
 		RepeatAfter: payload.RepeatAfter, RepeatMode: payload.RepeatMode,
 	}
 	if err := parseOptionalInstantFields(
@@ -350,10 +354,23 @@ func validMarkerRepairGrant(sessionID string, grant MarkerRepairGrant) bool {
 
 func validRecurringRepairGrant(sessionID string, grant RecurringRepairGrant) bool {
 	validOutcome := grant.Outcome == CompletionOutcomeCompleted || grant.Outcome == CompletionOutcomeSkipped
-	boundRenewal := !grant.RenewedDoneAt.IsZero() && !grant.NativeDueAt.IsZero() && grant.RepeatAfter > 0 &&
-		(grant.RepeatMode == 0 || grant.RepeatMode == 1 || grant.RepeatMode == 2)
 	return sessionID != "" && grant.TaskID > 0 && grant.ProjectID > 0 && grant.LiveETag != "" &&
-		grant.CompletionKey != "" && validOutcome && (legacyRecurringGrant(grant) || boundRenewal)
+		grant.SnapshotID >= 0 && grant.SnapshotID != grant.TaskID && grant.CompletionKey != "" && validOutcome &&
+		(legacyRecurringGrant(grant) || boundRecurringGrant(grant))
+}
+
+func boundRecurringGrant(grant RecurringRepairGrant) bool {
+	if grant.RenewedDoneAt.IsZero() || grant.NativeDueAt.IsZero() {
+		return false
+	}
+	switch grant.RepeatMode {
+	case vikunja.RepeatModeMonthly:
+		return grant.RepeatAfter >= 0
+	case vikunja.RepeatModeScheduled, vikunja.RepeatModeFromCompletion:
+		return grant.RepeatAfter > 0
+	default:
+		return false
+	}
 }
 
 func legacyRecurringGrant(grant RecurringRepairGrant) bool {
@@ -403,6 +420,7 @@ type recurringRepairCapabilityPayload struct {
 	Purpose       string            `json:"purpose"`
 	SessionID     string            `json:"sid"`
 	TaskID        int64             `json:"task_id"`
+	SnapshotID    int64             `json:"snapshot_id,omitempty"`
 	ProjectID     int64             `json:"project_id"`
 	LiveETag      string            `json:"live_etag"`
 	CompletionKey string            `json:"completion_key"`

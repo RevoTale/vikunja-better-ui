@@ -99,8 +99,10 @@ non-recurring Job snapshot to History for each occurrence.
 History snapshots copy task fields, permitted labels and **Related** links only.
 Comments and subtasks are never copied. Native renewal keeps the same live task
 ID, so its existing discussion and subtask relationships remain on that live
-series. A failed related-link copy uses the existing History repair flow; retrying
-does not create another occurrence or duplicate confirmed links.
+series. Complete and Skip save the outcome in History before copying links,
+including links to earlier History entries. If only links are missing, use
+**Repair** to add them to the same entry. If the response was lost, check the
+next due date and History before taking another action.
 
 The next Job interval is always coherent:
 

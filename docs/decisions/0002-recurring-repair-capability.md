@@ -35,3 +35,24 @@ completed snapshot to return yet.
 - A page reload can discard the in-memory repair action. The next completion
   still reconciles by the deterministic history key before creating anything.
 - Repair capabilities must never be logged or exposed in URLs.
+
+## Keep saved outcomes when copying links fails — 2026-12-28
+
+- A user reported a skipped occurrence back in Today as an incomplete History
+  entry. An interrupted link copy reproduces this state. The original cause of
+  the interruption is unknown.
+- The user wants the regular schedule preserved, the current Related links
+  retained and a simple fix. This includes links to earlier History entries.
+  No further reason for retaining those links was given.
+- Complete and Skip now finish and verify the marked snapshot before copying
+  links. This replaces the implementation that copied links while it was open.
+  It keeps the existing recurrence, Skip and expiry rules.
+- When only links fail, the existing capability binds the confirmed snapshot ID.
+  It may fill missing links only. A deleted entry stays deleted. A stale Skip
+  never starts recovery. There is no new recovery action after reload.
+- With 17 of 23 links saved, the entry remains in History. Repair adds six
+  missing links, or five if the upstream accepted the next write and lost its
+  response. Neither path changes the renewed task's deadline.
+
+See [recurring tasks](../specs/mvp.md#recurring-tasks) and
+[Skip](0003-skipped-recurring-occurrences.md).

@@ -70,7 +70,7 @@ func TestRecurringAvailabilityRepairDoesNotRenewAgain(t *testing.T) {
 	key := "availability-repair"
 	snapshot := vikunja.Task{ID: 12, ProjectID: 7, Done: true, DoneAt: now,
 		Description: completionMetadata(key), Labels: []vikunja.Label{{ID: 6, Title: recurrenceHistoryLabel}}}
-	client := &recurringClientStub{searchPage: vikunja.TaskPage{Items: []vikunja.Task{snapshot}}}
+	client := &recurringClientStub{searchPage: vikunja.TaskPage{Items: []vikunja.Task{snapshot}, Total: 1, TotalPages: 1}}
 	client.reads = []taskRead{{task: native, etag: `"v2"`}, {task: target, etag: `"v3"`},
 		{task: snapshot, etag: `"snapshot"`}}
 	grant := RecurringRepairGrant{TaskID: 9, ProjectID: 7, CompletionKey: key, Outcome: CompletionOutcomeCompleted,
@@ -113,10 +113,14 @@ func TestRecurringAvailabilityFailureReturnsRepairForCompleteAndSkip(t *testing.
 		run  func(*recurringClientStub, *CapabilityManager) (RecurringCompletion, error)
 	}{
 		{"complete", func(client *recurringClientStub, capabilities *CapabilityManager) (RecurringCompletion, error) {
-			return CompleteRecurring(t.Context(), client, capabilities, 9, before.DueDate, time.UTC)
+			return RecordRecurringOccurrence(t.Context(), client, capabilities, RecurringOccurrence{
+				TaskID: 9, ExpectedDueAt: before.DueDate, Location: time.UTC, Outcome: CompletionOutcomeCompleted,
+			})
 		}},
 		{"skip", func(client *recurringClientStub, capabilities *CapabilityManager) (RecurringCompletion, error) {
-			return SkipRecurring(t.Context(), client, capabilities, 9, before.DueDate, time.UTC)
+			return RecordRecurringOccurrence(t.Context(), client, capabilities, RecurringOccurrence{
+				TaskID: 9, ExpectedDueAt: before.DueDate, Location: time.UTC, Outcome: CompletionOutcomeSkipped,
+			})
 		}},
 	} {
 		t.Run(action.name, func(t *testing.T) {

@@ -21,43 +21,57 @@ func RepairRecurringSnapshot(
 	if !repairLiveStateMatches(live, metadata.ETag, grant) {
 		return RecurringCompletion{}, ErrTaskStateChanged
 	}
-	live, err = repairRenewedSchedule(ctx, client, live, metadata.ETag, grant)
+	// Once the outcome is confirmed, repair may only fill missing links.
+	// Never recreate a deleted snapshot or change the series on a link retry.
+	var snapshot vikunja.Task
+	if grant.SnapshotID > 0 {
+		snapshot, _, err = client.Task(ctx, grant.SnapshotID)
+		if err == nil && snapshot.ID != grant.SnapshotID {
+			return RecurringCompletion{}, vikunja.ErrRejectedResponse
+		}
+	} else {
+		live, err = repairRenewedSchedule(ctx, client, live, metadata.ETag, grant)
+		if err == nil {
+			snapshot, err = repairHistoryEntry(ctx, client, live, grant)
+		}
+	}
 	if err != nil {
 		return RecurringCompletion{}, err
 	}
+	if snapshot.ProjectID != grant.ProjectID || !snapshotMatchesOutcome(snapshot, grant.Outcome) ||
+		!strings.Contains(snapshot.Description, completionMetadata(grant.CompletionKey)) {
+		return RecurringCompletion{}, vikunja.ErrRejectedResponse
+	}
+	if err := copySnapshotRelations(ctx, client, live.ID, snapshot.ID); err != nil {
+		return RecurringCompletion{}, err
+	}
+	return RecurringCompletion{LiveTask: live, Snapshot: snapshot, CompletionKey: grant.CompletionKey}, nil
+}
+
+func repairHistoryEntry(
+	ctx context.Context, client recurringCompletionClient, live vikunja.Task, grant RecurringRepairGrant,
+) (vikunja.Task, error) {
 	candidate, found, err := findSnapshotCandidate(ctx, client, grant.ProjectID, grant.CompletionKey)
 	if err != nil {
-		return RecurringCompletion{}, err
+		return vikunja.Task{}, err
 	}
 	if !found {
 		before := live
 		before.DueDate = grant.DueAt
 		before.StartDate = grant.StartAt
 		before.EndDate = grant.EndAt
-		candidate, err = createSnapshot(ctx, client, before, grant.CompletionKey, grant.Outcome)
-		if err != nil {
-			return RecurringCompletion{}, err
-		}
-		return RecurringCompletion{LiveTask: live, Snapshot: candidate, CompletionKey: grant.CompletionKey}, nil
+		return createSnapshot(ctx, client, before, grant.CompletionKey, grant.Outcome)
 	}
 	if candidate.RepeatAfter != 0 || candidate.RepeatMode != 0 {
-		return RecurringCompletion{}, errors.New("completion key belongs to a non-snapshot task")
+		return vikunja.Task{}, errors.New("completion key belongs to a non-snapshot task")
 	}
 	if grant.Outcome == CompletionOutcomeCompleted && hasLabel(candidate.Labels, skippedLabel) {
-		return RecurringCompletion{}, errors.New("completion key belongs to a skipped snapshot")
+		return vikunja.Task{}, errors.New("completion key belongs to a skipped snapshot")
 	}
 	if err := attachMissingSnapshotLabels(ctx, client, live.Labels, &candidate, grant.Outcome); err != nil {
-		return RecurringCompletion{}, err
+		return vikunja.Task{}, err
 	}
-	confirmed, err := finalizeRelatedSnapshot(ctx, client, live.ID, candidate.ID, grant.CompletionKey, grant.Outcome)
-	if err != nil {
-		return RecurringCompletion{}, err
-	}
-	if !snapshotMatchesOutcome(confirmed, grant.Outcome) ||
-		!strings.Contains(confirmed.Description, completionMetadata(grant.CompletionKey)) {
-		return RecurringCompletion{}, vikunja.ErrRejectedResponse
-	}
-	return RecurringCompletion{LiveTask: live, Snapshot: confirmed, CompletionKey: grant.CompletionKey}, nil
+	return finalizeSnapshot(ctx, client, candidate.ID, grant.ProjectID, grant.CompletionKey, grant.Outcome)
 }
 
 func repairRenewedSchedule(
@@ -80,7 +94,7 @@ func repairRenewedSchedule(
 }
 
 func repairLiveStateMatches(live vikunja.Task, etag string, grant RecurringRepairGrant) bool {
-	if live.Done || !ClassifyTask(live).Recurring {
+	if live.ID != grant.TaskID || live.ProjectID != grant.ProjectID || live.Done || !ClassifyTask(live).Recurring {
 		return false
 	}
 	if !grant.TargetStartAt.IsZero() && grant.TargetEndAt.IsZero() &&

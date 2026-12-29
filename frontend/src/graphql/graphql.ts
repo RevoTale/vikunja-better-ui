@@ -202,6 +202,8 @@ export type RepairStep =
   | 'ATTACH_RECURRENCE_HISTORY'
   | 'ATTACH_RECURRING_AVAILABILITY'
   | 'ATTACH_SKIPPED'
+  /** History is saved. Repair only adds missing Related links to the confirmed snapshot. */
+  | 'COPY_RELATED_LINKS'
   | 'CREATE_HISTORY_SNAPSHOT'
   | 'NORMALIZE_DUE'
   | 'NORMALIZE_JOB_SCHEDULE';

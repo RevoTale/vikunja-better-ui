@@ -290,6 +290,13 @@ with individual desktop clients and model accuracy remain unverified.
 | `set_task_relation`, `create_subtask`, `create_label` | Existing relation rules, inheritance and ordinary labels |
 | `list_comments`, `create_comment`, `update_comment`, `delete_comment` | Native discussion and author permissions |
 
+For recurring `complete_task` and `skip_occurrence`, a partial result with
+`historyTaskId` means the outcome is saved. The warning identifies missing
+Related links. Call `repair_task` with the returned `repairKind` as `kind` and
+`repairCapability` as `capability` to fill only those gaps. See
+[ADR-002](../decisions/0002-recurring-repair-capability.md). After a lost
+response, read the series and History before acting.
+
 Permissions are enforced by native routes, not tool discovery. All calls require
 `mcp:access`. Calendar reads need user profile and task reads; filtered views also
 need accessible projects and relevant label metadata. Context needs project/label
