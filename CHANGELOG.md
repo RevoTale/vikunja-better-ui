@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.6.2](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.6.2) - 2026-12-29
+
+### ❤️ Thanks to all contributors! ❤️
+
+@l-you
+
+### 🐛 Bug Fixes
+
+- fix(recurrence): save skipped and completed occurrences before copying links [[#220](https://github.com/RevoTale/vikunja-better-ui/pull/220)]
+
 ## [4.6.1](https://github.com/RevoTale/vikunja-better-ui/releases/tag/v4.6.1) - 2026-12-23
 
 ### ❤️ Thanks to all contributors! ❤️
