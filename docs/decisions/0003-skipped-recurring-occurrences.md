@@ -127,3 +127,11 @@ Check `completionOutcome` before `isDone`. Label `doneAt` **Skipped at** for
 a skip and **Completed at** for a completion. Preserve **Overdue** for open,
 overdue tasks. The existing snapshot labels and writes stay unchanged.
 See [Discussion](../specs/task-discussion.md).
+
+## Interrupted Skip — 2026-12-28
+
+A saved Skip must stay out of Today when a Related link fails. Keep all direct
+Related links and the same single action. [ADR-002](0002-recurring-repair-capability.md#keep-saved-outcomes-when-copying-links-fails--2026-12-28)
+records the shared Complete and Skip decision. A lost response still requires
+checking the next deadline and History before acting. See the
+[training example](../specs/task-scheduling-examples.md#пропустити-тренування).

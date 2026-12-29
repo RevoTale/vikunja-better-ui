@@ -1,6 +1,9 @@
 import { useMutation } from "@apollo/client/react";
 import { SkipRecurringTaskDocument, type SkipRecurringTaskInput } from "@/graphql/graphql";
-import { graphQLErrorMessage } from "@/lib/user-error";
+import { recurringActionError } from "./completion-feedback";
+
+const uncertainSkip =
+  "Skip could not be confirmed. Check the next due date and History before acting.";
 
 export function useSkipRequest(
   onChanged: () => Promise<unknown>,
@@ -11,14 +14,9 @@ export function useSkipRequest(
     try {
       const payload = (await skip({ variables: { input } })).data?.skipRecurringTask;
       if (payload) return payload;
-      setError("The Skip response was incomplete. Reload the page before taking another action.");
+      setError(uncertainSkip);
     } catch (caught) {
-      setError(
-        graphQLErrorMessage(
-          caught,
-          "Skip could not be confirmed. The task was refreshed before you try again.",
-        ),
-      );
+      setError(recurringActionError(caught, uncertainSkip));
     }
     await onChanged().catch(() => undefined);
     return undefined;

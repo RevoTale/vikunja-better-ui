@@ -26,9 +26,11 @@ func (resolver *Resolver) completeRecurringTask(
 	if input.ExpectedDueAt == nil {
 		return nil, clientError("VALIDATION_FAILED", "The recurring occurrence due date is required.")
 	}
-	result, err := service.CompleteRecurring(
-		ctx, resolver.tasks, resolver.capabilities, taskID, *input.ExpectedDueAt, location,
-	)
+	action := service.RecurringOccurrence{
+		TaskID: taskID, ExpectedDueAt: *input.ExpectedDueAt, Location: location,
+		Outcome: service.CompletionOutcomeCompleted, FinishAfterDisconnect: true,
+	}
+	result, err := service.RecordRecurringOccurrence(ctx, resolver.tasks, resolver.capabilities, action)
 	if err != nil {
 		return nil, completionClientError(resolver, err)
 	}
@@ -53,6 +55,13 @@ func (resolver *Resolver) recurringCompletionPayload(
 		if capabilityErr != nil {
 			resolver.logError("issue recurring repair capability", capabilityErr)
 			return nil, clientError("INTERNAL", "Recurring task repair could not be authorized.")
+		}
+		if result.Snapshot.ID > 0 {
+			return &model.CompletionPayload{
+				Status: model.CompletionStatusConfirmedRepairRequired, NextOccurrence: liveTask,
+				RepairCapability: &capability, MissingMarkers: []model.MarkerKind{},
+				RemainingRepairSteps: []model.RepairStep{model.RepairStepCopyRelatedLinks},
+			}, nil
 		}
 		return &model.CompletionPayload{
 			Status:           model.CompletionStatusConfirmedRepairRequired,

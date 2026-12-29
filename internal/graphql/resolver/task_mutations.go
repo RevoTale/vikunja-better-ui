@@ -209,9 +209,10 @@ func (r *mutationResolver) SkipRecurringTask(
 	if err != nil {
 		return nil, err
 	}
-	result, err := service.SkipRecurring(
-		ctx, r.tasks, r.capabilities, taskID, input.ExpectedDueAt, location,
-	)
+	result, err := service.RecordRecurringOccurrence(ctx, r.tasks, r.capabilities, service.RecurringOccurrence{
+		TaskID: taskID, ExpectedDueAt: input.ExpectedDueAt, Location: location,
+		Outcome: service.CompletionOutcomeSkipped, FinishAfterDisconnect: true,
+	})
 	if err != nil {
 		return nil, completionClientError(r.Resolver, err)
 	}

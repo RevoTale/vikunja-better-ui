@@ -55,9 +55,11 @@ export function useTaskDetailActions(
       if (!payload) return;
       setRepairCapability(payload.repairCapability ?? undefined);
       setNotice(
-        payload.status === "CONFIRMED_REPAIR_REQUIRED"
-          ? "This occurrence was skipped and renewed. Its due time or History still needs repair."
-          : "This occurrence was skipped and the next one is ready.",
+        payload.status === "CONFIRMED"
+          ? "This occurrence was skipped and the next one is ready."
+          : payload.remainingRepairSteps.includes("COPY_RELATED_LINKS")
+            ? "Skip saved in History. Some related links still need repair."
+            : "This occurrence was skipped and renewed. Its due time or History still needs repair.",
       );
       await refreshAffectedTasks(
         "The occurrence was skipped, but refreshed task data could not be loaded.",

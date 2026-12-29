@@ -629,10 +629,17 @@ Vikunja for History.
    reconciled against Vikunja before any retry. The key contains no secret or
    task content. Snapshot reads and writes use HTML format because Vikunja's
    Markdown conversion removes HTML comments.
-7. Return `CONFIRMED` only after the renewed live task and completed marked
-   snapshot are both proven. `completedTask` is the snapshot and
-   `nextOccurrence` is the renewed live task, even though the latter retains the
-   original upstream ID.
+7. Refetch the completed, marked snapshot and verify its project, key and
+   outcome. Then copy each direct Related link once, including links to older
+   snapshots. Do not copy parent or subtask relationships.
+8. Return `CONFIRMED` when the live renewal, History and links are confirmed.
+   `completedTask` is the snapshot. `nextOccurrence` keeps the live task ID.
+
+The browser request remains cancellable through the checked renewal write.
+Once Vikunja acknowledges that write, the handler continues synchronously
+even after a browser disconnect, for at most 30 seconds or the earlier server
+deadline. MCP retains caller cancellation throughout. Neither path retries a
+renewal automatically.
 
 If native renewal succeeds but snapshot creation, marker attachment, or
 date-only normalization is incomplete, return `CONFIRMED_REPAIR_REQUIRED` with
@@ -640,6 +647,15 @@ a session-bound repair capability. Repair first searches Vikunja for the
 completion key, skips satisfied steps, and never repeats native completion. It
 creates a snapshot only after proving none exists. An unknown or partial read
 never authorizes creation.
+
+If only the link copy fails, the outcome is already in History. The GraphQL
+response has `status=CONFIRMED_REPAIR_REQUIRED`, `completedTask=null`,
+the renewed `nextOccurrence`, `missingMarkers=[]` and
+`remainingRepairSteps=[COPY_RELATED_LINKS]`. Send the returned capability and
+CSRF token to `repairTaskMetadata`. This grant binds the snapshot ID, project,
+outcome, completion key and renewal. Repair rereads the links on both tasks and
+adds only missing Related links. It never recreates a deleted entry or changes
+the schedule. See [ADR-002](../decisions/0002-recurring-repair-capability.md).
 
 The UI does not use optimistic completion, confirmation, automatic mutation
 retry, or Undo for recurring tasks. It clearly reports that renewal succeeded
@@ -661,9 +677,9 @@ recurring completion:
    recurring completion workflow. Vikunja's native behavior is authoritative,
    including advancement past multiple overdue fixed intervals.
 4. Create or reconcile the same non-recurring completed history snapshot.
-5. Attach both `vbu:recurrence-history` and `vbu:skipped` to the snapshot before
-   reporting confirmed success. Never attach `vbu:skipped` to the renewed live
-   task.
+5. Attach both `vbu:recurrence-history` and `vbu:skipped` before completing
+   the snapshot. Verify it as skipped before copying Related links. Never
+   attach `vbu:skipped` to the renewed live task.
 6. Return the skipped snapshot as `completedTask`, with
    `completionOutcome=SKIPPED`, and the renewed live task as `nextOccurrence`.
 

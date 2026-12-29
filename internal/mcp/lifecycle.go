@@ -52,11 +52,13 @@ func finishTask(ctx context.Context, input completionInput, skip bool) (*sdk.Cal
 		if input.ExpectedDueAt == nil || input.ExpectedDueAt.IsZero() {
 			return nil, completionOutput{}, errorsForTool("Read the current occurrence and supply expectedDueAt.")
 		}
-		action := service.CompleteRecurring
+		outcome := service.CompletionOutcomeCompleted
 		if skip {
-			action = service.SkipRecurring
+			outcome = service.CompletionOutcomeSkipped
 		}
-		result, actionErr := action(ctx, c.client, c.capabilities, task.ID, *input.ExpectedDueAt, location)
+		result, actionErr := service.RecordRecurringOccurrence(ctx, c.client, c.capabilities, service.RecurringOccurrence{
+			TaskID: task.ID, ExpectedDueAt: *input.ExpectedDueAt, Location: location, Outcome: outcome,
+		})
 		if actionErr != nil {
 			return nil, completionOutput{}, uncertainWrite("Completion/skip", actionErr)
 		}
@@ -79,6 +81,9 @@ func recurringResult(c *caller, user vikunja.User, result service.RecurringCompl
 	if result.RepairRequired {
 		output.Mutation.Status = statusRepair
 		output.Mutation.RepairKind = repairRecurrence
+		if result.Snapshot.ID > 0 {
+			output.Mutation.Warning = "History saved. Repair missing related links only. Do not repeat completion or skip."
+		}
 		capability, err := c.capabilities.IssueRecurringRepair(c.principal, result.RepairGrant)
 		if err != nil {
 			output.Mutation.Warning = "Renewal happened; recovery unavailable. Do not complete again."
@@ -139,13 +144,13 @@ func repairTask(ctx context.Context, _ *sdk.CallToolRequest, input recoveryInput
 func addLifecycleTools(server *sdk.Server) {
 	addTool(server, writeTool("complete_task",
 		"Complete requested work. Recurrence needs current expectedDueAt; renews and archives "+
-			"once. Read before retrying."), completeTask)
+			"once. History is saved before Related links. Use repair_task for partial work."), completeTask)
 	addTool(server, writeTool("skip_occurrence",
 		"Skip only the displayed recurring occurrence using expectedDueAt; advances series "+
-			"with skipped history, no Undo."), skipOccurrence)
+			"with skipped history before Related links. No Undo. Check History after a lost response."), skipOccurrence)
 	addTool(server, writeTool("undo_completion",
 		"Undo a non-recurring completion using its unexpired caller-bound capability."), undoCompletion)
 	addTool(server, writeTool("repair_task",
 		"Finish previously authorized partial work using its returned kind and capability; "+
-			"never repeat completion."), repairTask)
+			"a confirmed historyTaskId needs only missing Related links. Never repeat completion or skip."), repairTask)
 }

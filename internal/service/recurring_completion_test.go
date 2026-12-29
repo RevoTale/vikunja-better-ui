@@ -45,7 +45,9 @@ func TestCompleteRecurringRenewsSameTaskAndCreatesSnapshot(t *testing.T) {
 		created:    vikunja.Task{ID: 12, ProjectID: 7, Title: "Water"},
 		labels:     []vikunja.Label{{ID: 6, Title: recurrenceHistoryLabel}},
 	}
-	result, err := CompleteRecurring(context.Background(), client, capabilities, 9, beforeDue, time.UTC)
+	result, err := RecordRecurringOccurrence(context.Background(), client, capabilities, RecurringOccurrence{
+		TaskID: 9, ExpectedDueAt: beforeDue, Location: time.UTC, Outcome: CompletionOutcomeCompleted,
+	})
 	if err != nil {
 		t.Fatalf("CompleteRecurring() error = %v", err)
 	}
@@ -105,6 +107,7 @@ func TestSkipRecurringCreatesSkippedSnapshotWithoutMarkingLiveTask(t *testing.T)
 		{ID: 6, Title: recurrenceHistoryLabel},
 		{ID: 8, Title: skippedLabel},
 	}
+	created.Labels = confirmed.Labels
 	client := &recurringClientStub{
 		reads: []taskRead{
 			{task: before, etag: `"v1"`}, {task: renewed, etag: `"v2"`}, {task: renewed, etag: `"v2"`},
@@ -118,7 +121,9 @@ func TestSkipRecurringCreatesSkippedSnapshotWithoutMarkingLiveTask(t *testing.T)
 		},
 	}
 
-	result, err := SkipRecurring(context.Background(), client, capabilities, 9, before.DueDate, time.UTC)
+	result, err := RecordRecurringOccurrence(context.Background(), client, capabilities, RecurringOccurrence{
+		TaskID: 9, ExpectedDueAt: before.DueDate, Location: time.UTC, Outcome: CompletionOutcomeSkipped,
+	})
 	if err != nil {
 		t.Fatalf("SkipRecurring() error = %v", err)
 	}
@@ -164,6 +169,7 @@ func TestCompleteRecurringKeepsDueTimeOnCompletionRelativeDate(t *testing.T) {
 	confirmed.Done = true
 	confirmed.DoneAt = actionAt
 	confirmed.Labels = []vikunja.Label{{ID: 6, Title: recurrenceHistoryLabel}}
+	created.Labels = confirmed.Labels
 	client := &recurringClientStub{
 		reads: []taskRead{
 			{task: before, etag: `"v1"`},
@@ -178,7 +184,9 @@ func TestCompleteRecurringKeepsDueTimeOnCompletionRelativeDate(t *testing.T) {
 		labels:     []vikunja.Label{{ID: 6, Title: recurrenceHistoryLabel}},
 	}
 
-	result, err := CompleteRecurring(context.Background(), client, capabilities, 9, beforeDue, location)
+	result, err := RecordRecurringOccurrence(context.Background(), client, capabilities, RecurringOccurrence{
+		TaskID: 9, ExpectedDueAt: beforeDue, Location: location, Outcome: CompletionOutcomeCompleted,
+	})
 	if err != nil {
 		t.Fatalf("CompleteRecurring() error = %v", err)
 	}
@@ -231,6 +239,7 @@ func TestCompleteRecurringJobKeepsStartTimeOfDayAndJobHistory(t *testing.T) {
 		StartDate: before.StartDate, EndDate: before.EndDate, DueDate: before.DueDate,
 		Labels: []vikunja.Label{{ID: 1, Title: jobLabel}, {ID: 6, Title: recurrenceHistoryLabel}},
 	}
+	created.Labels = confirmed.Labels
 	client := &recurringClientStub{
 		searchPage: vikunja.TaskPage{Items: []vikunja.Task{}, Page: 1, PerPage: 1000},
 		created:    created,
@@ -245,7 +254,9 @@ func TestCompleteRecurringJobKeepsStartTimeOfDayAndJobHistory(t *testing.T) {
 		{task: confirmed, etag: `"snapshot-v2"`},
 	}
 
-	result, err := CompleteRecurring(context.Background(), client, capabilities, before.ID, before.DueDate, time.UTC)
+	result, err := RecordRecurringOccurrence(context.Background(), client, capabilities, RecurringOccurrence{
+		TaskID: before.ID, ExpectedDueAt: before.DueDate, Location: time.UTC, Outcome: CompletionOutcomeCompleted,
+	})
 	if err != nil {
 		t.Fatalf("CompleteRecurring() error = %v", err)
 	}
@@ -300,7 +311,9 @@ func TestCompleteRecurringRejectsInvalidFixedDueTimeTargetBeforeWrite(t *testing
 		func() time.Time { return actionAt },
 	)
 
-	_, err = CompleteRecurring(context.Background(), client, capabilities, 9, before.DueDate, location)
+	_, err = RecordRecurringOccurrence(context.Background(), client, capabilities, RecurringOccurrence{
+		TaskID: 9, ExpectedDueAt: before.DueDate, Location: location, Outcome: CompletionOutcomeCompleted,
+	})
 	if !errors.Is(err, ErrNonexistentLocalTime) || client.patchCalls != 0 {
 		t.Fatalf("CompleteRecurring() error = %v, patches = %d", err, client.patchCalls)
 	}
@@ -330,7 +343,9 @@ func TestCompleteRecurringReturnsRepairAfterFixedDueTimePatchFailure(t *testing.
 		func() time.Time { return actionAt },
 	)
 
-	result, err := CompleteRecurring(context.Background(), client, capabilities, 9, before.DueDate, time.UTC)
+	result, err := RecordRecurringOccurrence(context.Background(), client, capabilities, RecurringOccurrence{
+		TaskID: 9, ExpectedDueAt: before.DueDate, Location: time.UTC, Outcome: CompletionOutcomeCompleted,
+	})
 	if err != nil {
 		t.Fatalf("CompleteRecurring() error = %v", err)
 	}
@@ -366,7 +381,9 @@ func TestCompleteRecurringReconcilesExistingSnapshotWithoutCreating(t *testing.T
 		},
 		searchPage: vikunja.TaskPage{Items: []vikunja.Task{snapshot}, Total: 1, Page: 1, PerPage: 1000, TotalPages: 1},
 	}
-	result, err := CompleteRecurring(context.Background(), client, capabilities, 9, before.DueDate, time.UTC)
+	result, err := RecordRecurringOccurrence(context.Background(), client, capabilities, RecurringOccurrence{
+		TaskID: 9, ExpectedDueAt: before.DueDate, Location: time.UTC, Outcome: CompletionOutcomeCompleted,
+	})
 	if err != nil || result.Snapshot.ID != 12 || client.createCalls != 0 {
 		t.Fatalf("CompleteRecurring() = %#v, %v, creates=%d", result, err, client.createCalls)
 	}
@@ -388,9 +405,9 @@ func TestCompleteRecurringRejectsStaleOccurrenceBeforeWrite(t *testing.T) {
 		func() time.Time { return dueAt.Add(-time.Hour) },
 	)
 
-	_, err := CompleteRecurring(
-		context.Background(), client, capabilities, 9, dueAt.Add(-24*time.Hour), time.UTC,
-	)
+	_, err := RecordRecurringOccurrence(context.Background(), client, capabilities, RecurringOccurrence{
+		TaskID: 9, ExpectedDueAt: dueAt.Add(-24 * time.Hour), Location: time.UTC, Outcome: CompletionOutcomeCompleted,
+	})
 	if !errors.Is(err, ErrTaskStateChanged) || client.patchCalls != 0 {
 		t.Fatalf("CompleteRecurring() error = %v, patches = %d", err, client.patchCalls)
 	}

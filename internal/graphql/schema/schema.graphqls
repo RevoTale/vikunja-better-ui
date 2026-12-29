@@ -87,6 +87,8 @@ enum MarkerKind {
 "Remaining recovery work after a partially confirmed mutation. Use its scoped repair capability, not a fresh completion."
 enum RepairStep {
   CREATE_HISTORY_SNAPSHOT
+  "History is saved. Repair only adds missing Related links to the confirmed snapshot."
+  COPY_RELATED_LINKS
   ATTACH_JOB
   ATTACH_DATE_ONLY
   ATTACH_RECURRENCE_HISTORY
@@ -265,9 +267,10 @@ type TaskMutationPayload {
   repairCapability: String
 }
 
-"Confirmed completion/skip and optional next occurrence. Undo is available only where returned; recurring completion has no Undo."
+"Confirmed completion or skip and optional next occurrence. Recurrence has no Undo. On partial success inspect remainingRepairSteps before using repairCapability."
 type CompletionPayload {
   status: CompletionStatus!
+  "Completed work or its snapshot on full success. Null while any repair is pending."
   completedTask: Task
   nextOccurrence: Task
   undoUntil: DateTime
@@ -562,9 +565,9 @@ type Mutation {
   createRecurringTask(input: CreateRecurringTaskInput!): TaskMutationPayload!
   "Create a timed session with positive duration and completion buffer; recurrence is independent."
   createJob(input: CreateJobInput!): TaskMutationPayload!
-  "Complete once. Recurring work renews and records history; inspect repair state rather than repeating completion."
+  "Complete once. Recurring work renews and records History before copying Related links. Use the returned repair capability for partial work."
   completeTask(input: CompleteTaskInput!): CompletionPayload!
-  "Advance only the expected recurring occurrence and record it as skipped; no Undo."
+  "Advance only the expected recurring occurrence and save it as skipped before copying Related links. No Undo. After a lost response check the series and History before acting."
   skipRecurringTask(input: SkipRecurringTaskInput!): CompletionPayload!
   "Change clock preservation for an eligible timed day/week recurrence from completion."
   setRecurringKeepDueTime(input: SetRecurringKeepDueTimeInput!): TaskMutationPayload!
@@ -572,7 +575,7 @@ type Mutation {
   deleteTask(input: DeleteTaskInput!): DeleteTaskPayload!
   "Reopen only the unchanged supported completion authorized by its unexpired session-bound capability."
   undoTaskCompletion(input: UndoTaskCompletionInput!): TaskMutationPayload!
-  "Finish the specific recovery steps in an unexpired session-bound capability without repeating the original mutation."
+  "Finish the specific steps in an unexpired session-bound capability. A link repair fills gaps on the same confirmed snapshot without renewing or recreating anything."
   repairTaskMetadata(input: RepairTaskMetadataInput!): TaskMutationPayload!
 }
 

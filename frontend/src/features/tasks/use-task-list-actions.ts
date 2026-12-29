@@ -3,9 +3,21 @@ import { useState } from "react";
 
 import { CompleteTaskDocument } from "@/graphql/graphql";
 import { graphQLErrorMessage } from "@/lib/user-error";
-import { completionFeedback } from "./completion-feedback";
+import { completionFeedback, recurringActionError } from "./completion-feedback";
 import type { TaskItem } from "./task-row";
 import { useTaskRecovery } from "./use-task-recovery";
+
+function completionFailure(task: TaskItem, error?: unknown) {
+  return task.recurrenceRule
+    ? recurringActionError(
+        error,
+        "Completion could not be confirmed. Check the next due date and History before acting.",
+      )
+    : graphQLErrorMessage(
+        error,
+        "Completion could not be confirmed. Refresh the task before trying again.",
+      );
+}
 
 export function useTaskListActions(csrfToken: string | undefined, refetch: () => Promise<unknown>) {
   const [notice, setNotice] = useState("");
@@ -43,7 +55,7 @@ export function useTaskListActions(csrfToken: string | undefined, refetch: () =>
       });
       const payload = result.data?.completeTask;
       if (!payload) {
-        setNotice("Completion could not be confirmed. Refresh the task before trying again.");
+        setNotice(completionFailure(task));
         await refetch().catch(() => undefined);
         return;
       }
@@ -53,12 +65,7 @@ export function useTaskListActions(csrfToken: string | undefined, refetch: () =>
       if (feedback.undo) recovery.setUndo(feedback.undo);
       await refreshAfter(feedback.notice);
     } catch (caught) {
-      setNotice(
-        graphQLErrorMessage(
-          caught,
-          "Completion failed. The task was refreshed so you can safely try again.",
-        ),
-      );
+      setNotice(completionFailure(task, caught));
       await refetch().catch(() => undefined);
     } finally {
       setCompletingTaskID(undefined);

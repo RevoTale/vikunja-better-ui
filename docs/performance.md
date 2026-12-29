@@ -5,6 +5,23 @@ paths instead of adding caches or changing Vikunja semantics.
 
 ## Current baseline
 
+### Saving a recurring occurrence — 2026-12-28
+
+`BenchmarkSkipWithRelatedTasks` uses one ordinary label, two existing markers
+and 23 direct links, including 21 closed targets. The service test counts
+38 upstream calls for Skip and 37 for Complete. Skip previously needed 39
+by inspection. Resolving both markers from one catalogue saves one read.
+All 23 link writes still run sequentially. If the 18th response is lost,
+Repair reads both tasks and both link sets, then writes only five or six gaps.
+
+Linux arm64, Go 1.27.5, five logical processors, three runs of 100,000
+iterations against the in-memory client before and after the change. The
+browser path now includes a bounded context. Allocations changed from 60 to
+62 per operation and bytes from 13,316 to 12,867–12,868. Process CPU was
+0.78–0.94 s before and 0.76–0.83 s after. A separate run sampled peak RSS at
+30,464 and 29,584 KiB respectively. Peaks varied across runs. This fixture
+does not measure production latency, network costs or browser memory.
+
 ### Today and calendar order — 2026-12-22
 
 Compared acff29b with the new order in the Linux arm64 Dev Container.

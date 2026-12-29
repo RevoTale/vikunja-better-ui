@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { api, type VikunjaTask } from "./app-api";
+import { blockBrowserVikunjaCalls, createTask, login } from "./app-actions";
+import { api, searchTasks, type VikunjaTask } from "./app-api";
 import { projectID, vikunjaToken, vikunjaURL } from "./app-fixture";
 
 type RelatedTask = VikunjaTask & { related_tasks: Record<string, VikunjaTask[]> };
@@ -109,4 +110,44 @@ test("pinned Vikunja accepts concurrent comment and relation writes", async () =
   } finally {
     for (const id of created) expect((await write(`/tasks/${id}`, "DELETE")).ok).toBe(true);
   }
+});
+
+test("a marked Skip snapshot can be closed without advancing the live series", async ({ page }) => {
+  await blockBrowserVikunjaCalls(page);
+  await page.goto("/today");
+  await login(page);
+  const title = `Skip with related history ${Date.now()}`;
+  const liveID = Number(await createTask(page, "recurring task", title));
+  const target = await task("Earlier session");
+  expect((await write(`/tasks/${target}`, "PATCH", { done: true })).ok).toBe(true);
+  expect((await relate(liveID, target, "related")).ok).toBe(true);
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
+  await expect(
+    page.getByText("This occurrence was skipped and the next one is ready."),
+  ).toBeVisible();
+  const renewed = await api<RelatedTask>(`/tasks/${liveID}`);
+  const history = (await searchTasks(title)).filter(
+    (item) => item.title === title && item.id !== liveID,
+  );
+  expect(history).toHaveLength(1);
+  const entry = history[0];
+  if (!entry) throw new Error("Missing skipped history entry");
+  const path = `/tasks/${entry.id}`;
+  const saved = await api<RelatedTask>(path);
+  expect(saved.done).toBe(true);
+  expect(saved.repeat_after).toBe(0);
+  expect(saved.related_tasks["related"]?.map((item) => item.id)).toEqual([target]);
+
+  // Reproduce an older client stopping after the Skip labels were attached.
+  expect((await write(path, "PATCH", { done: false })).ok).toBe(true);
+  await page.goto(path);
+  await expect(page.getByText("Invalid: history snapshot is incomplete")).toBeVisible();
+  expect((await write(path, "PATCH", { done: true })).ok).toBe(true);
+  await page.reload();
+  await expect(page.getByText("Skipped", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Invalid: history snapshot is incomplete")).toHaveCount(0);
+  expect((await api<RelatedTask>(path)).related_tasks["related"]?.map((item) => item.id)).toEqual([
+    target,
+  ]);
+  expect(await api<RelatedTask>(`/tasks/${liveID}`)).toEqual(renewed);
 });

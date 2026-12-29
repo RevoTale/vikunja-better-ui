@@ -30,7 +30,9 @@ func TestSkipRecurringRejectsUnboundOccurrenceWithoutWrites(t *testing.T) {
 			capabilities := NewCapabilityManager(
 				[]byte("01234567890123456789012345678901"), func() time.Time { return dueAt },
 			)
-			_, err := SkipRecurring(context.Background(), client, capabilities, 9, testCase.expected, time.UTC)
+			_, err := RecordRecurringOccurrence(context.Background(), client, capabilities, RecurringOccurrence{
+				TaskID: 9, ExpectedDueAt: testCase.expected, Location: time.UTC, Outcome: CompletionOutcomeSkipped,
+			})
 			if !errors.Is(err, ErrTaskStateChanged) {
 				t.Fatalf("SkipRecurring() error = %v, want occurrence conflict", err)
 			}
@@ -62,11 +64,15 @@ func TestSkipRecurringReplayAfterArchiveFailureDoesNotRenewAgain(t *testing.T) {
 	capabilities := NewCapabilityManager(
 		[]byte("01234567890123456789012345678901"), func() time.Time { return completedAt },
 	)
-	result, err := SkipRecurring(context.Background(), client, capabilities, 9, before.DueDate, time.UTC)
+	result, err := RecordRecurringOccurrence(context.Background(), client, capabilities, RecurringOccurrence{
+		TaskID: 9, ExpectedDueAt: before.DueDate, Location: time.UTC, Outcome: CompletionOutcomeSkipped,
+	})
 	if err != nil || !result.RepairRequired || result.Snapshot.ID != 0 {
 		t.Fatalf("failed archive must remain explicit: result=%#v, error=%v", result, err)
 	}
-	_, err = SkipRecurring(context.Background(), client, capabilities, 9, before.DueDate, time.UTC)
+	_, err = RecordRecurringOccurrence(context.Background(), client, capabilities, RecurringOccurrence{
+		TaskID: 9, ExpectedDueAt: before.DueDate, Location: time.UTC, Outcome: CompletionOutcomeSkipped,
+	})
 	if !errors.Is(err, ErrTaskStateChanged) || client.patchCalls != 1 || client.createCalls != 1 {
 		t.Fatalf("replay: error=%v, renewals=%d, archive attempts=%d", err, client.patchCalls, client.createCalls)
 	}
